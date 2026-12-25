@@ -67,6 +67,36 @@ if (step === 'play') {
   const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state'){w.removeEventListener('message',f);done(m.displays.map(d=>d.state+' '+d.error+' '+d.wallpaperId).join('; ')+' player='+m.playerAvailable+' error='+m.error)}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('snapshot'));setTimeout(()=>done('no answer'),8000)})`);
   console.log('Playback:', state);
 }
+if (step === 'steam-empty') {
+  // The step before may have left a settings page open: go back to the tabs.
+  for (let i = 0; i < 8 && !await run(`return !!document.querySelector('[data-view="wallpaperSteam"]')`); ++i) {
+    await run(`document.querySelector('.settings-side-nav__back,[data-action="back"],[data-back]')?.click()`); await pause(700);
+  }
+  await run(`document.querySelector('[data-view="wallpaperSteam"]').click()`);
+  await pause(1500); await picture('steam-pusto.png');
+  if (!/Подпишитесь/.test(await text())) throw new Error('No hint on the empty Steam page');
+}
+// The Steam page is open and the first wallpapers have just been downloaded.
+if (step === 'steam') {
+  const cards = () => run(`return [...document.querySelectorAll('[data-wallpaper-id^="steam-"]')].map(card=>[card.dataset.wallpaperId,card.querySelector('.CardTitle').innerText,card.querySelector('img')?.naturalWidth||0].join(' / '))`);
+  let found = [];
+  for (let i = 0; i < 20 && (found.length < 2 || found.some(card => card.endsWith('/ 0'))); ++i) { await pause(1000); found = await cards(); }
+  await picture('steam.png');
+  console.log('Steam:', found.join('; '));
+  await run(`document.querySelector('[data-wallpaper-id="steam-111"]').click()`); // The film starts by itself.
+  await pause(6000);
+  const film = await run(`const v=document.querySelector('.wallpaper-preview-video');return v.videoWidth+'x'+v.videoHeight+' at '+v.currentTime.toFixed(1)+' s'`);
+  await picture('steam-prosmotr.png');
+  console.log('Preview:', film);
+  await run(`const {createBridge}=await import('./bridge.js');return createBridge().wallpaper('applyAll',{id:'steam-111'})`);
+  await pause(10000);
+  const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state'){w.removeEventListener('message',f);done(m.displays.map(d=>d.state+' '+d.error+' '+d.wallpaperId).join('; ')+' error='+m.error+' steam='+JSON.stringify(m.steam))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('snapshot'));setTimeout(()=>done('no answer'),8000)})`);
+  console.log('Playback from Steam:', state);
+  if (found.length !== 2) throw new Error('Steam wallpapers are not listed');
+  if (found.some(card => card.endsWith('/ 0'))) throw new Error('No pictures on the Steam cards');
+  if (film.startsWith('0x')) throw new Error('The preview does not play');
+  if (!/^playing\s+steam-111/.test(state)) throw new Error('The Steam wallpaper does not play');
+}
 if (step === 'widgets') {
   for (const scope of ['dynamicIsland', 'dock', 'clock', 'calendar', 'weather', 'todayTodo', 'performance', 'countdown', 'pomodoro'])
     { console.log(scope, await send(scope, 'enabled', true)); await pause(1200); }

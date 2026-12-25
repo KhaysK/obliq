@@ -18,6 +18,12 @@ The player for live wallpapers is included.
 
 They are in "My wallpapers". Live: Northern Lights, Mountains in the Mist, Sunset at Sea, House in the Snow, Waves. Still, 4K: Mountain Sunset, Milky Way, Dunes, Pines in the Mist, Dark Waves, Light Waves. All of them were made for this project.
 
+## Wallpapers from Steam
+
+The "Steam" tab shows the live wallpapers you have subscribed to in the Workshop. Steam downloads them by itself; the program reads the files in Steam's folder and changes nothing there.
+
+[Wallpaper Engine](https://store.steampowered.com/app/431960/Wallpaper_Engine/) has to be bought and installed in Steam: without it Steam does not allow the downloads. It does not have to run. Wallpapers of the "video" type work. Scenes, web pages and applications need Wallpaper Engine itself.
+
 ## What differs from Lume
 
 - No Chinese: no texts, fonts, lunar calendar or Chinese services in the interface.

@@ -432,7 +432,10 @@ std::optional<LibraryEntry> Library::Find(const std::string& id) const noexcept 
     try {
         const auto found = std::find_if(items_.begin(), items_.end(),
             [&id](const auto& entry) { return entry.item.id == id; });
-        return found == items_.end() ? std::optional<LibraryEntry>{} : *found;
+        if (found != items_.end()) return *found;
+        const auto fromSteam = std::find_if(steam_.begin(), steam_.end(),
+            [&id](const auto& entry) { return entry.item.id == id; });
+        return fromSteam == steam_.end() ? std::optional<LibraryEntry>{} : *fromSteam;
     } catch (...) { return {}; }
 }
 
@@ -440,6 +443,11 @@ LibraryResult Library::ResolvePlayablePath(const std::string& id) const noexcept
     try {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
+        if (entry->steam) {
+            std::error_code error;
+            if (!fs::is_regular_file(fs::u8path(entry->localPath), error)) return Error("WALLPAPER_FILE_MISSING");
+            return {true, id, entry->localPath, {}};
+        }
         if (!Owned(root_, fs::u8path(entry->localPath))) return Error("WALLPAPER_FILE_MISSING");
         if (entry->protectedMedia) {
             if (!Encrypted(fs::u8path(entry->localPath))) return Error("WALLPAPER_PROTECTED_FILE_INVALID");
@@ -508,6 +516,7 @@ LibraryResult Library::Remove(const std::string& id) noexcept {
     try {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
+        if (entry->steam) return Error("WALLPAPER_STEAM_ITEM");
         if (!Owned(root_, fs::u8path(entry->localPath), false)) return Error("WALLPAPER_LIBRARY_PATH");
         auto previous = items_;
         items_.erase(std::remove_if(items_.begin(), items_.end(),

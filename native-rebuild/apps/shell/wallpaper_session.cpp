@@ -4,6 +4,8 @@
 #include "platform/windows/text_util.h"
 #include "platform/windows/shell_surface.h"
 #include "core/wallpaper/library.h"
+#include "core/wallpaper/steam_workshop.h"
+#include "platform/windows/steam_location.h"
 #include "core/wallpaper/playback_preferences.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/mpv_process_controller.h"
@@ -308,6 +310,7 @@ struct WallpaperSession::Impl {
     lume::wallpaper::PlaybackPreferencesStore preferencesStore{files};
     lume::wallpaper::PlaybackPreferences preferences;
     lume::wallpaper::Library library;
+    lume::wallpaper::SteamWorkshop steam;  // its items are in library
     lume::wallpaper::CatalogCache catalogCache;
     std::vector<lume::wallpaper::CatalogItem> catalog;
     std::vector<MpvDisplay> displays;
@@ -452,7 +455,10 @@ struct WallpaperSession::Impl {
     Impl(HINSTANCE instance,WallpaperSessionOptions options,Notify notify)
         :instance(instance),options(std::move(options)),notify(std::move(notify)),
         performanceSettings(this->options.performanceSettings),
-        library(this->options.root),catalogCache(this->options.root){}
+        library(this->options.root),catalogCache(this->options.root) {
+        // Known before the page opens; the wallpapers are read later.
+        if(this->options.steamDirectory)steam.folder=lume::wallpaper::SteamGamesFolder(this->options.steamDirectory());
+    }
     std::string SettingsPath()const{return (fs::u8path(options.root)/"preferences.json").u8string();}
     void MigrateLegacyDisplayPreferences() {
         auto next = preferences;
@@ -755,6 +761,21 @@ struct WallpaperSession::Impl {
     static std::string ShownTitle(const std::string& title,std::size_t number) {
         return HasHan(title)?Utf8(Tr(L"Обои"))+" "+std::to_string(number):title;
     }
+    // Looks into Steam's folder again. True when something there has changed.
+    bool ReadSteam() {
+        auto next=lume::wallpaper::ReadSteamWorkshop(options.steamDirectory?options.steamDirectory():std::string{});
+        const auto same=[](const auto& a,const auto& b){return a.item.id==b.item.id&&a.item.title==b.item.title&&
+            a.item.sizeBytes==b.item.sizeBytes&&a.localPath==b.localPath&&a.steamPreview==b.steamPreview;};
+        const auto& now=library.Steam();
+        if(next.status==steam.status&&next.other==steam.other&&next.folder==steam.folder&&
+            std::equal(now.begin(),now.end(),next.items.begin(),next.items.end(),same))return false;
+        library.SetSteam(std::move(next.items));next.items.clear();
+        {
+            std::lock_guard<std::mutex> lock(snapshotMutex);
+            steam=std::move(next);
+        }
+        libraryDirty=true;return true;
+    }
     void Publish(bool complete=false) {
         UpdateResourceMonitor();
         if(complete){catalogDirty=true;libraryDirty=true;}
@@ -790,6 +811,14 @@ struct WallpaperSession::Impl {
             if(entry.item.homeOrder)record["homeOrder"]=*entry.item.homeOrder;
             local.push_back(std::move(record));
         }
+        if(libraryDirty) {
+            std::size_t number=0;
+            const std::string host="https://lume-steam.local/";
+            for(const auto& entry:library.Steam())local.push_back({{"id",entry.item.id},{"title",ShownTitle(entry.item.title,++number)},
+                {"kind",Kind(entry.item.kind)},{"thumbnail",entry.steamPreview.empty()?"":host+lume::wallpaper::UrlPath(entry.steamPreview)},
+                {"url",host+lume::wallpaper::UrlPath(entry.steamFile)},{"bytes",entry.item.sizeBytes},{"official",false},
+                {"missing",false},{"steam",true}});
+        }
         for(const auto& display:displays) {
             const auto pref=std::find_if(preferences.displays.begin(),preferences.displays.end(),[&](const auto& p){return p.display==display.id;});
             const bool has=pref!=preferences.displays.end(),running=controller&&controller->IsRunning(display.id);
@@ -812,7 +841,9 @@ struct WallpaperSession::Impl {
             {"status",networkBusy?"busy":"idle"},{"error",error},{"loadStatus",loadStatus},
             {"playerAvailable",playerAvailable},{"catalogStatus",catalogStatus},{"catalogError",catalogError},
             {"displays",std::move(screens)},{"download",download},{"downloadQueue",std::move(queued)},
-            {"pauseFullscreen",preferences.pauseFullscreen}};
+            {"pauseFullscreen",preferences.pauseFullscreen},
+            {"steam",{{"status",steam.status==lume::wallpaper::SteamWorkshop::Status::Ready?"ready":
+                steam.status==lume::wallpaper::SteamWorkshop::Status::NoEngine?"noEngine":"noSteam"},{"other",steam.other}}}};
         if(catalogDirty){update["catalog"]=std::move(items);catalogDirty=false;}
         if(libraryDirty){update["library"]=std::move(local);libraryDirty=false;}
         if(complete||!snapshot.contains("likedIds"))update["likedIds"]=Json::array();
@@ -1235,6 +1266,8 @@ struct WallpaperSession::Impl {
         case Action::Snapshot:Publish(true);break;
         case Action::Refresh:Refresh();break;
         case Action::RefreshVideos:Refresh(true);break;
+        case Action::RefreshSteam:if(ReadSteam())Publish();break;
+        case Action::OpenSteam:break; // Done in HandlePage, on the UI thread.
         case Action::Download:RequestDownload(command.id,{},requestCancellation);break;
         case Action::Apply:case Action::ApplyAll:RequestApply(command,requestCancellation);break;
         case Action::Like: {
@@ -1650,6 +1683,7 @@ struct WallpaperSession::Impl {
         const auto loaded=library.Load();
         if(!loaded.ok){error=loaded.error;writable=false;loadStatus="failed";}
         else if(!options.includedDirectory.empty())(void)library.InstallIncluded(options.includedDirectory);
+        (void)ReadSteam();
         const auto config=preferencesStore.Load(SettingsPath());
         preferences=config.value;writable=writable&&config.writable;
         loadStatus=writable?(library.Recovered()?"recovered":config.status):"failed";
@@ -1802,6 +1836,16 @@ void WallpaperSession::HandlePage(const ui::WallpaperPageCommand& command,HWND o
         impl_->Complete([self=impl_.get(),command]{self->Command(command,{},0);});
         return;
     }
+    if(command.action==Action::OpenSteam) {
+        if(impl_->options.verification)return;
+        using Status=lume::wallpaper::SteamWorkshop::Status;
+        Status status;
+        {
+            std::lock_guard<std::mutex> lock(impl_->snapshotMutex);
+            status=impl_->steam.status;
+        }
+        lume::platform::windows::OpenSteamWorkshop(status!=Status::NoSteam,status==Status::Ready);return;
+    }
     std::string path;
     if(command.action==Action::Import){if(impl_->options.verification)return;path=ChooseMedia(owner);if(path.empty())return;}
     const auto requestCancellation=impl_->operationCancellation.load();
@@ -1836,6 +1880,10 @@ bool WallpaperSession::IsOfficialId(std::string_view id)const {
 }
 std::wstring WallpaperSession::MediaDirectory()const {
     return impl_->options.root.empty()?std::wstring{}:(fs::u8path(impl_->options.root)/"media").wstring();
+}
+std::wstring WallpaperSession::SteamFolder()const {
+    std::lock_guard<std::mutex> lock(impl_->snapshotMutex);
+    return impl_->steam.folder.empty()?std::wstring{}:fs::u8path(impl_->steam.folder).wstring();
 }
 bool WallpaperSession::HasWork()const{return impl_->work||impl_->initializing||impl_->pendingCommands!=0;}
 void WallpaperSession::Shutdown(){impl_->Shutdown();}

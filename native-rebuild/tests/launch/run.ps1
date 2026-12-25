@@ -19,10 +19,32 @@ foreach ($dll in 'mpv.exe', 'vulkan-1.dll') {
   $s = Get-AuthenticodeSignature "$Program/wallpaper-runtime/$dll"
   "$dll signature: $($s.Status) $($s.SignerCertificate.Subject)"
 }
+# A pretend Steam with Wallpaper Engine on the test machine, nothing chosen in
+# the Workshop yet. Never on a real computer: this replaces Steam's address.
+$steam = Join-Path ([IO.Path]::GetTempPath()) 'Uyut Steam'
+if ($env:CI) {
+  New-Item -ItemType Directory -Force "$steam/steamapps" | Out-Null
+  Set-Content "$steam/steamapps/appmanifest_431960.acf" '"AppState" {}'
+  New-Item -Force 'HKCU:/Software/Valve/Steam' | Out-Null
+  Set-ItemProperty 'HKCU:/Software/Valve/Steam' SteamPath ($steam -replace '\\', '/')
+}
+function Subscribe($number, $type, $title, $file, $preview) {
+  $to = New-Item -ItemType Directory -Force "$steam/steamapps/workshop/content/431960/$number"
+  Copy-Item "$Program/included-wallpapers/previews/$preview.jpg" "$to/preview.jpg"
+  if ($type -eq 'video') { Copy-Item "$Program/included-wallpapers/$preview.mp4" "$to/$file" }
+  @{ type = $type; title = $title; file = $file; preview = 'preview.jpg' } | ConvertTo-Json | Set-Content "$to/project.json"
+}
 $p = Start-Process "$Program/LumeShell.exe" -PassThru -WorkingDirectory $Program
 Start-Sleep 25
 Shot zapusk
 'library', 'russian', 'pages', 'play' | ForEach-Object { Look $_ }
+if ($env:CI) {
+  Look steam-empty
+  Subscribe 111 video 'Снежный дом' 'Снежный дом 1.mp4' snow
+  Subscribe 222 video 'Sea' 'sea.mp4' sea
+  Subscribe 333 scene 'Scene' 'scene.json' dunes
+  Look steam
+}
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 5
 Shot stol-oboi

@@ -987,6 +987,19 @@ select {
   border: 1px solid rgba(47, 125, 246, 0.34);
   background: rgba(0, 0, 0, 0.28);
 }
+.wallpaper-steam-card .wallpaper-import-plus { top: 38%; }
+.wallpaper-card .wallpaper-steam-label {
+  position: absolute;
+  inset: auto 12px 14px;
+  width: auto;
+  text-align: center;
+  text-wrap: balance;
+  padding: 0;
+  background: none;
+  color: rgba(226, 238, 255, 0.92);
+  font-size: 13px;
+  font-weight: 600;
+}
 .wallpaper-import-plus svg {
   width: 24px;
   height: 24px;
@@ -996,6 +1009,7 @@ select {
   outline-offset: -2px;
 }
 .wallpaper-library-empty {
+  text-wrap: balance;
   flex: 1;
   min-width: 200px;
   width: auto;
@@ -1499,6 +1513,10 @@ select {
     animation: none !important;
     transition: none !important;
   }
+}
+/* Five tabs, the filter and the search box share one row. */
+@media (max-width: 1180px) {
+  .module-tab { min-width: 0; padding-inline: 11px; }
 }
 @media (max-width: 700px) {
   .settings {

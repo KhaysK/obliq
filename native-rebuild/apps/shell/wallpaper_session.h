@@ -42,6 +42,9 @@ struct WallpaperSessionOptions {
     std::wstring executable;
     // The wallpapers that come with the program; may be empty.
     std::string includedDirectory;
+    // Where Steam is installed now, empty without it. Asked again on every
+    // look, because Steam may appear while the program runs.
+    std::function<std::string()> steamDirectory;
     bool verification=false;
     HWND verificationParent=nullptr;
     // Supply the restored playback policy before Restore starts any player.
@@ -96,6 +99,8 @@ public:
     std::wstring State()const;
     bool IsOfficialId(std::string_view id)const;
     std::wstring MediaDirectory()const;
+    // The folder where Steam keeps games and Workshop wallpapers, or empty.
+    std::wstring SteamFolder()const;
     bool HasWork()const;
     void Shutdown();
 private:
