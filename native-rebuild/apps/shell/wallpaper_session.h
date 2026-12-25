@@ -4,6 +4,7 @@
 #include "core/wallpaper/catalog.h"
 #include <windows.h>
 #include <atomic>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -99,6 +100,10 @@ public:
     std::wstring State()const;
     bool IsOfficialId(std::string_view id)const;
     std::wstring MediaDirectory()const;
+    // Files from wallpaper sites wait here until they are in the library.
+    std::filesystem::path SiteDownloads()const;
+    // Adds the file to the library and removes it from SiteDownloads().
+    void AddSiteDownload(const std::wstring& path);
     // The folder where Steam keeps games and Workshop wallpapers, or empty.
     std::wstring SteamFolder()const;
     bool HasWork()const;

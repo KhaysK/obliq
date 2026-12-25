@@ -18,6 +18,15 @@ The player for live wallpapers is included.
 
 They are in "My wallpapers". Live: Northern Lights, Mountains in the Mist, Sunset at Sea, House in the Snow, Waves. Still, 4K: Mountain Sunset, Milky Way, Dunes, Pines in the Mist, Dark Waves, Light Waves. All of them were made for this project.
 
+## Wallpapers from the internet
+
+Free and without an account. Open the "Catalog" tab and choose a site; it opens in a window of the program:
+
+- [MotionBGS](https://motionbgs.com/): live wallpapers, more than 10,000. Use the download button of the site.
+- [Wallhaven](https://wallhaven.cc/): pictures. Open a picture and save it with the right mouse button.
+
+What you download goes to "My wallpapers" by itself. The sites belong to other people, the program only shows them. The wallpapers belong to their authors: use them yourself, do not hand them out as your own.
+
 ## Wallpapers from Steam
 
 The "Steam" tab shows the live wallpapers you have subscribed to in the Workshop. Steam downloads them by itself; the program reads the files in Steam's folder and changes nothing there.

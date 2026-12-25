@@ -45,6 +45,8 @@ if ($env:CI) {
   Subscribe 333 scene 'Scene' 'scene.json' dunes
   Look steam
 }
+Look site
+(New-Object -ComObject Shell.Application).MinimizeAll()
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 5
 Shot stol-oboi

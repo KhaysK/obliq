@@ -52,6 +52,7 @@ add_library(lume-core STATIC
   core/wallpaper/catalog.cpp
   core/wallpaper/library.cpp
   core/wallpaper/steam_workshop.cpp
+  core/wallpaper/site_file_name.cpp
   core/wallpaper/favorites.cpp
   core/ui/home_screen_model.cpp
   core/ui/page_bridge.cpp

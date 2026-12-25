@@ -23,3 +23,9 @@ test('the empty tab says what is missing', () => {
   assert.match(library(open({status: 'noEngine', other: 0})), /купил Wallpaper Engine/);
   assert.match(library(open({status: 'ready', other: 0})), /Подпишитесь на обои/);
 });
+test('the catalog starts with the free sites', () => {
+  const state = {...open({status: 'noSteam', other: 0}), view: 'wallpaperOfficial'};
+  const actions = page => [...page.matchAll(/data-wallpaper-action="(open\w+)"/g)].map(match => match[1]);
+  for (const catalogStatus of ['idle', 'loading', 'ready', 'failed'])
+    assert.deepEqual(actions(library({...state, wallpaper: {...state.wallpaper, catalogStatus}})), ['openMotionBgs', 'openWallhaven']);
+});
