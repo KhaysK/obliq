@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_todo_picker.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/calendar/calendar_todo_form_layout.h"
@@ -52,7 +53,7 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
         wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=kClass;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
         window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_CONTROLPARENT,kClass,
-            choice?L"Повтор":numeric?L"За сколько минут напомнить":L"Выберите дату и время",WS_POPUP|WS_CLIPCHILDREN,
+            choice?Tr(L"Повтор"):numeric?Tr(L"За сколько минут напомнить"):Tr(L"Выберите дату и время"),WS_POPUP|WS_CLIPCHILDREN,
             host.left,host.top,1,1,owner,nullptr,instance,this);
         if(!window)return false;
         window_layer::Register(window,window_layer::Kind::Popup,owner);
@@ -63,9 +64,9 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
             auto input=Add(L"EDIT",L"",Number,ES_NUMBER|ES_CENTER|ES_AUTOHSCROLL|WS_BORDER);
             SendMessageW(input,EM_SETLIMITTEXT,6,0);
             Add(L"BUTTON",L"+",Increase,BS_OWNERDRAW);
-            Add(L"BUTTON",L"Не напоминать",None,BS_AUTOCHECKBOX);
-            Add(L"BUTTON",L"Отмена",Cancel,BS_OWNERDRAW);
-            Add(L"BUTTON",L"Готово",Done,BS_OWNERDRAW);
+            Add(L"BUTTON",Tr(L"Не напоминать"),None,BS_AUTOCHECKBOX);
+            Add(L"BUTTON",Tr(L"Отмена"),Cancel,BS_OWNERDRAW);
+            Add(L"BUTTON",Tr(L"Готово"),Done,BS_OWNERDRAW);
             auto n=reminder.kind==todo::ReminderKind::Relative&&reminder.leadMilliseconds>=0&&
                 reminder.leadMilliseconds<=525600LL*60000&&reminder.leadMilliseconds%60000==0?
                 reminder.leadMilliseconds/60000:10;
@@ -82,8 +83,8 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
             for(int i=0;i<12;++i)Add(L"BUTTON",std::to_wstring(i+1).c_str(),MonthFirst+i,BS_OWNERDRAW);
             Add(L"EDIT",L"",Hour,ES_NUMBER|ES_CENTER|WS_BORDER);
             Add(L"EDIT",L"",Minute,ES_NUMBER|ES_CENTER|WS_BORDER);
-            Add(L"BUTTON",L"Сейчас",Now,BS_OWNERDRAW);
-            Add(L"BUTTON",L"Готово",Done,BS_OWNERDRAW);
+            Add(L"BUTTON",Tr(L"Сейчас"),Now,BS_OWNERDRAW);
+            Add(L"BUTTON",Tr(L"Готово"),Done,BS_OWNERDRAW);
             SendMessageW(Get(Year),EM_SETLIMITTEXT,4,0);
             for(auto id:{Month,Hour,Minute})SendMessageW(Get(id),EM_SETLIMITTEXT,2,0);
             WriteInputs();
@@ -112,7 +113,7 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
            !todo_ui::Number(Get(Month),1,12,next.date.month)||
            !todo_ui::Number(Get(Hour),0,23,next.hour)||
            !todo_ui::Number(Get(Minute),0,59,next.minute)) {
-            Error(L"Введите верные год, месяц, часы и минуты");return false;
+            Error(Tr(L"Введите верные год, месяц, часы и минуты"));return false;
         }
         next.date.day=std::min(next.date.day,calendar::DaysInMonth(next.date.year,next.date.month));
         next.second=0;next.millisecond=0;value=next;
@@ -174,7 +175,7 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
         const auto selected=value;
         auto keep=shared_from_this();
         if(callback&&!callback(selected)) {
-            if(window)Error(L"Такого времени нет, выберите другое");
+            if(window)Error(Tr(L"Такого времени нет, выберите другое"));
             return false;
         }
         if(!window)return true;
@@ -203,7 +204,7 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
                 int minutes=0;
                 const bool none=SendMessageW(Get(None),BM_GETCHECK,0,0)==BST_CHECKED;
                 if(!none&&!todo_ui::Number(Get(Number),0,525600,minutes)) {
-                    Error(L"Введите целое число от 0 до 525600");return;
+                    Error(Tr(L"Введите целое число от 0 до 525600"));return;
                 }
                 const auto callback=reminderChanged;
                 const todo::ReminderDraft next{none?todo::ReminderKind::None:todo::ReminderKind::Relative,
@@ -218,7 +219,7 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
             const auto callback=nowProvider;
             auto selected=callback?callback():std::optional<todo::LocalDateTime>(today);
             if(!window)return;
-            if(!selected){Error(L"Не удалось узнать время, попробуйте ещё раз");return;}
+            if(!selected){Error(Tr(L"Не удалось узнать время, попробуйте ещё раз"));return;}
             today=*selected;value=*selected;value.second=0;value.millisecond=0;
             monthView=false;WriteInputs();Publish(false);return;
         }
@@ -266,18 +267,18 @@ struct CalendarTodoPicker::Impl : std::enable_shared_from_this<Impl> {
     void Draw(HDC dc) {
         RECT client{};GetClientRect(window,&client);
         surface->Background(dc,client);
-        if(numeric)surface->Label(dc,L"мин до",{(width-228)/2+168,19-scroll,60,28});
+        if(numeric)surface->Label(dc,Tr(L"мин до"),{(width-228)/2+168,19-scroll,60,28});
         else if(!choice) {
-            surface->Label(dc,L"г",{110,11-scroll,18,28});
-            surface->Label(dc,L"м",{168,11-scroll,18,28});
+            surface->Label(dc,Tr(L"г"),{110,11-scroll,18,28});
+            surface->Label(dc,Tr(L"м"),{168,11-scroll,18,28});
             if(!monthView) {
-                const wchar_t *names=L"ВПВСЧПС";
+                const wchar_t *names=Tr(L"ВПВСЧПС");
                 const float cw=(width-22-18)/7;
                 for(int i=0;i<7;++i)
                     surface->Label(dc,std::wstring(1,names[i]),{11+i*(cw+3),47-scroll,cw,14},DT_CENTER,11);
             }
-            surface->Label(dc,L"ч",{(width-160)/2+57,contentHeight-84-scroll,20,28});
-            surface->Label(dc,L"м",{(width+16)/2+57,contentHeight-84-scroll,20,28});
+            surface->Label(dc,Tr(L"ч"),{(width-160)/2+57,contentHeight-84-scroll,20,28});
+            surface->Label(dc,Tr(L"м"),{(width+16)/2+57,contentHeight-84-scroll,20,28});
         }
         if(!error.empty())surface->Label(dc,error,{78,contentHeight-37-scroll,width-156,26},DT_CENTER,10);
     }

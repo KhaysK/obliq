@@ -48,11 +48,6 @@ enum class PageCommand {
     PerformanceFrostedGlass, PerformanceAcrylic,
     PerformanceReset,
     PerformanceResourceSnapshot,
-    AlmanacEnable,
-    AlmanacDisable,
-    AlmanacLiquidGlass,
-    AlmanacFrostedGlass, AlmanacAcrylic,
-    AlmanacReset,
     WeatherEnable, WeatherDisable, WeatherLiquidGlass, WeatherFrostedGlass, WeatherAcrylic, WeatherReset, WeatherRefresh,
     WeatherLocationSettings,
     WeatherCityAuto, WeatherCityBeijing, WeatherCityShanghai, WeatherCityGuangzhou,
@@ -153,7 +148,6 @@ enum class PageCommand {
     SpectrumWavesBarGapLast = SpectrumWavesBarGapFirst + 12,
     // Append new commands so existing numeric ranges keep their values.
     DockShowRunningOn, DockShowRunningOff,
-    IslandCalendarDefault, IslandCalendarChineseAlmanac,
     DockRunningIcons, DockRunningPreviews,
     DockAnimationOn, DockAnimationOff,
     DockAnimateRestoreOn, DockAnimateRestoreOff,
@@ -173,7 +167,6 @@ enum class PageCommand {
     // "instance|1..16": the widget of that kind the settings page shows.
     WeatherInstanceFirst, WeatherInstanceLast = WeatherInstanceFirst + 15,
     PerformanceInstanceFirst, PerformanceInstanceLast = PerformanceInstanceFirst + 15,
-    AlmanacInstanceFirst, AlmanacInstanceLast = AlmanacInstanceFirst + 15,
     CalendarInstanceFirst, CalendarInstanceLast = CalendarInstanceFirst + 15,
     ClockInstanceFirst, ClockInstanceLast = ClockInstanceFirst + 15,
     SpectrumInstanceFirst, SpectrumInstanceLast = SpectrumInstanceFirst + 15,
@@ -198,7 +191,7 @@ enum class PageCommand {
     CountdownYearlyOn, CountdownYearlyOff, CountdownCountUpOn, CountdownCountUpOff, CountdownEdit, CountdownColor, CountdownAccent,
     CountdownInstanceFirst, CountdownInstanceLast = CountdownInstanceFirst + 15,
     CountdownDateFirst, CountdownDateLast = CountdownDateFirst + 2932896,
-    // 时光: photos and videos.
+    // Moments: photos and videos.
     MomentsEnable, MomentsDisable, MomentsLiquidGlass, MomentsFrostedGlass, MomentsAcrylic, MomentsReset,
     MomentsStyleFirst, MomentsStyleLast = MomentsStyleFirst + 1,
     MomentsIntervalFirst, MomentsIntervalLast = MomentsIntervalFirst + 597,
@@ -207,7 +200,7 @@ enum class PageCommand {
     MomentsInstanceFirst, MomentsInstanceLast = MomentsInstanceFirst + 15,
     OrganizerRename,
     // Appended so existing numeric command ranges remain stable.
-    CalendarMaterialNone, PerformanceMaterialNone, AlmanacMaterialNone,
+    CalendarMaterialNone, PerformanceMaterialNone,
     WeatherMaterialNone, OrganizerMaterialNone, RadialMaterialNone,
     TodayTodoMaterialNone, PomodoroMaterialNone, CountdownMaterialNone,
     MomentsMaterialNone,
@@ -216,7 +209,6 @@ enum class PageCommand {
     TodayTodoInstanceFirst, TodayTodoInstanceLast = TodayTodoInstanceFirst + 31,
     // Size commands are appended to keep all existing page command values stable.
     WeatherScaleFirst, WeatherScaleLast = WeatherScaleFirst + 250,
-    AlmanacScaleFirst, AlmanacScaleLast = AlmanacScaleFirst + 250,
     PerformanceScaleFirst, PerformanceScaleLast = PerformanceScaleFirst + 250,
     TodayTodoScaleFirst, TodayTodoScaleLast = TodayTodoScaleFirst + 250,
     CalendarScaleFirst, CalendarScaleLast = CalendarScaleFirst + 250,

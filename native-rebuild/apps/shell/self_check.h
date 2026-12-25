@@ -13,7 +13,7 @@ enum class CheckStatus { Ok, Problem, Unknown };
 struct SelfCheck {
     std::string id;       // runtime | wallpaper | helpers | gpu-decode | taskbar
     CheckStatus status = CheckStatus::Unknown;
-    std::string title;    // Chinese, shown to the user
+    std::string title;    // Shown to the user
     std::string detail;   // what was found
     std::string fix;      // what the user can do; empty when Ok
 };

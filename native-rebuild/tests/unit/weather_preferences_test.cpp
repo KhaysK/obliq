@@ -19,18 +19,18 @@ struct Files:settings::IFileStore {
 int main(){
     weather::Preferences p,read;std::string text;
     Expect(p.city=="auto"&&!p.window.enabled&&p.window.width==400&&p.window.height==190,"enlarged defaults");
-    p.city="shanghai";p.window.enabled=true;p.window.x=-800;p.window.placed=true;
-    Expect(weather::EncodePreferences(p,text)&&weather::DecodePreferences(text,read)&&read.city=="shanghai"&&read.window.x==-800,"atomic city and geometry roundtrip");
+    p.city="geo-532096";p.window.enabled=true;p.window.x=-800;p.window.placed=true;
+    Expect(weather::EncodePreferences(p,text)&&weather::DecodePreferences(text,read)&&read.city=="geo-532096"&&read.window.x==-800,"atomic city and geometry roundtrip");
     p.style=3;Expect(weather::EncodePreferences(p,text)&&weather::DecodePreferences(text,read)&&read.style==3,"style roundtrip");
     {
         weather::Preferences old;std::string window;const auto at=text.find(",\"style\":3");
         Expect(at!=std::string::npos,"style is written");window=text;window.erase(at,10);
-        Expect(weather::DecodePreferences(window,old)&&old.style==1&&old.city=="shanghai","files without a style still load");
+        Expect(weather::DecodePreferences(window,old)&&old.style==1&&old.city=="geo-532096","files without a style still load");
         window=text;window.replace(at,10,",\"style\":9");Expect(!weather::DecodePreferences(window,old),"unknown style rejected");
         p.style=5;Expect(!weather::EncodePreferences(p,window),"unknown style never written");p.style=3;
     }
     const auto original=text;text.insert(1,"\"city\":\"auto\",");
-    Expect(!weather::DecodePreferences(text,read)&&read.city=="shanghai","duplicate city rejected without mutating destination");
+    Expect(!weather::DecodePreferences(text,read)&&read.city=="geo-532096","duplicate city rejected without mutating destination");
     text=original;text.insert(text.find("\"enabled\""),"\"enabled\":false,");
     Expect(!weather::DecodePreferences(text,read),"nested duplicate rejected");
     p.city="invalid";
@@ -38,12 +38,12 @@ int main(){
     Expect(!weather::DecodePreferences(std::string(9000,' '),read),"bounded settings");
     Files files;weather::PreferencesStore store(files);
     Expect(store.Load("weather").state==widget::LoadState::Fresh,"fresh file");
-    p.city="shanghai";Expect(store.Save("weather",p),"first save");
+    p.city="geo-532096";Expect(store.Save("weather",p),"first save");
     p.city="beijing";Expect(store.Save("weather",p),"second save");
     Expect(store.Load("weather").value.city=="beijing","current file wins");
     files.data["weather"]="broken";
     const auto recovered=store.Load("weather");
-    Expect(recovered.state==widget::LoadState::Recovered&&recovered.value.city=="shanghai","backup recovery");
+    Expect(recovered.state==widget::LoadState::Recovered&&recovered.value.city=="geo-532096","backup recovery");
     Expect(store.Save("weather",p)&&files.data["weather.corrupt"]=="broken","corrupt data isolated");
     const auto saved=files.data["weather"];files.fail=true;p.city="auto";
     Expect(!store.Save("weather",p)&&files.data["weather"]==saved,"save failure preserves existing settings");

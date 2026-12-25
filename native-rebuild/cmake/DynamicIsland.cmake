@@ -7,7 +7,6 @@ add_library(lume-dynamic-island STATIC
   platform/windows/dynamic_island/notification_receiver.cpp
   platform/windows/dynamic_island/remote_message_receiver.cpp
   platform/windows/dynamic_island/notification_icon.cpp
-  platform/windows/dynamic_island/notification_audio.cpp
   platform/windows/dynamic_island/island_window.cpp
   platform/windows/dynamic_island/island_tools_data.cpp
   platform/windows/dynamic_island/compact_widgets.cpp

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/webview_page_window.h"
 #include "platform/windows/lume_window_ids.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
@@ -278,12 +279,12 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if(verification)std::cout<<"webview-startup "<<stage<<" elapsedMs="<<GetTickCount64()-startupAt<<'\n';
     }
     void Fail(const wchar_t* description, HRESULT code,
-        const wchar_t* hint=L"Проверьте Microsoft Edge WebView2 Runtime и папку ui программы.") {
+        const wchar_t* hint=Tr(L"Проверьте Microsoft Edge WebView2 Runtime и папку ui программы.")) {
         if (closing) return;
         result = 1;
         wchar_t hex[24]{};
         swprintf(hex, 24, L" (0x%08lX)", static_cast<unsigned long>(code));
-        error = std::wstring(description) + hex + L"\n"+hint+L"\nAlt+F4 — закрыть окно.";
+        error = std::wstring(description) + hex + L"\n"+hint+Tr(L"\nAlt+F4 — закрыть окно.");
         if(verification)std::cerr<<"WebView startup failed hr=0x"<<std::hex<<static_cast<unsigned long>(code)<<std::dec<<'\n';
         Startup("failed");
         if (controller) controller->put_IsVisible(FALSE);
@@ -538,10 +539,10 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if (closing) { if (created) created->Close(); return; }
         controller.CopyFrom(created);
         auto hr = controller->get_CoreWebView2(view.Put());
-        if (FAILED(hr)) { Fail(L"Нет управления страницей", hr); return; }
+        if (FAILED(hr)) { Fail(Tr(L"Нет управления страницей"), hr); return; }
         ComPtr<ICoreWebView2_3> mapped;
         hr = view->QueryInterface(InterfaceId(kWebView3Id), reinterpret_cast<void**>(mapped.Put()));
-        if (FAILED(hr)) { Fail(L"WebView2 Runtime устарел", hr); return; }
+        if (FAILED(hr)) { Fail(Tr(L"WebView2 Runtime устарел"), hr); return; }
         lifecycleView.CopyFrom(mapped.Get());
         view->QueryInterface(InterfaceId(kWebView19Id), reinterpret_cast<void**>(memoryView.Put()));
         Startup("controller-ready");
@@ -551,7 +552,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
             hr=mapped->SetVirtualHostNameToFolderMapping(L"lume-wallpaper.local",
                 wallpaperMediaDirectory.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         }
-        if (FAILED(hr)) { Fail(L"Не удалось загрузить файлы интерфейса", hr); return; }
+        if (FAILED(hr)) { Fail(Tr(L"Не удалось загрузить файлы интерфейса"), hr); return; }
         const auto fontWeak = weak_from_this();
         auto fontResource = Handler<ICoreWebView2WebResourceRequestedEventHandler,
             ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs*>(
@@ -593,7 +594,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
             double actual=0;
             if(SUCCEEDED(hr))hr=scaled->get_RasterizationScale(&actual);
             if(FAILED(hr)||std::abs(actual-verificationRasterDpi/96.0)>.0001) {
-                Fail(L"Не удалось проверить масштаб страницы",FAILED(hr)?hr:E_FAIL);return;
+                Fail(Tr(L"Не удалось проверить масштаб страницы"),FAILED(hr)?hr:E_FAIL);return;
             }
         }
         const auto weak = weak_from_this();
@@ -638,7 +639,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 CoTaskMemFree(source); CoTaskMemFree(data); return S_OK;
             });
         hr = view->add_WebMessageReceived(message.Get(), &messageToken);
-        if (FAILED(hr)) { Fail(L"Не удалось настроить обмен сообщениями", hr); return; } messageRegistered = true;
+        if (FAILED(hr)) { Fail(Tr(L"Не удалось настроить обмен сообщениями"), hr); return; } messageRegistered = true;
         auto navigation = Handler<ICoreWebView2NavigationStartingEventHandler, ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs*>(
             L"{9adbe429-f36d-432b-9ddc-f8881fbd76e3}", [](ICoreWebView2*, ICoreWebView2NavigationStartingEventArgs* args) {
                 LPWSTR uri = nullptr; args->get_Uri(&uri);
@@ -646,27 +647,27 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 CoTaskMemFree(uri); return S_OK;
             });
         hr = view->add_NavigationStarting(navigation.Get(), &navigationToken);
-        if (FAILED(hr)) { Fail(L"Не удалось настроить переходы", hr); return; } navigationRegistered = true;
+        if (FAILED(hr)) { Fail(Tr(L"Не удалось настроить переходы"), hr); return; } navigationRegistered = true;
         auto popup = Handler<ICoreWebView2NewWindowRequestedEventHandler, ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs*>(
             L"{d4c185fe-c81c-4989-97af-2d3fa7ab5651}", [](ICoreWebView2*, ICoreWebView2NewWindowRequestedEventArgs* args) {
                 args->put_Handled(TRUE); return S_OK;
             });
         hr = view->add_NewWindowRequested(popup.Get(), &popupToken);
-        if (FAILED(hr)) { Fail(L"Не удалось настроить границы окна", hr); return; } popupRegistered = true;
+        if (FAILED(hr)) { Fail(Tr(L"Не удалось настроить границы окна"), hr); return; } popupRegistered = true;
         auto completed = Handler<ICoreWebView2NavigationCompletedEventHandler, ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs*>(
             L"{d33a35bf-1c49-4f98-93ab-006e0533fe1c}", [weak](ICoreWebView2*, ICoreWebView2NavigationCompletedEventArgs* args) {
                 BOOL success = FALSE; args->get_IsSuccess(&success);
                 if(const auto self=weak.lock()){
                     self->Startup(success?"navigation-complete":"navigation-failed");
-                    if(!success)self->Fail(L"Не удалось загрузить интерфейс", E_FAIL);
+                    if(!success)self->Fail(Tr(L"Не удалось загрузить интерфейс"), E_FAIL);
                 }
                 return S_OK;
             });
         hr = view->add_NavigationCompleted(completed.Get(), &completedToken);
-        if (FAILED(hr)) { Fail(L"Не удалось отследить загрузку", hr); return; } completedRegistered = true;
+        if (FAILED(hr)) { Fail(Tr(L"Не удалось отследить загрузку"), hr); return; } completedRegistered = true;
         Layout(); controller->put_IsVisible(TRUE);
         hr = view->Navigate(kPageUrl);
-        if (FAILED(hr)) Fail(L"Не удалось открыть окно программы", hr);
+        if (FAILED(hr)) Fail(Tr(L"Не удалось открыть окно программы"), hr);
     }
     void Initialize() {
         const auto directory = ExecutableDirectory();
@@ -675,9 +676,9 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         const auto cache=profile.empty()?std::filesystem::path{}:
             profile.parent_path()/L"UiRecovery"/BuiltUiIdentity();
         try{integrityTask=StartIntegrityTask(directory,cache,verification);}
-        catch(...){Fail(L"Не удалось начать проверку файлов",E_FAIL);return;}
+        catch(...){Fail(Tr(L"Не удалось начать проверку файлов"),E_FAIL);return;}
         if(!SetTimer(hwnd,kIntegrityPoll,50,nullptr)){
-            integrityTask.reset();Fail(L"Не удалось дождаться проверки файлов",HRESULT_FROM_WIN32(GetLastError()));return;
+            integrityTask.reset();Fail(Tr(L"Не удалось дождаться проверки файлов"),HRESULT_FROM_WIN32(GetLastError()));return;
         }
         CompleteIntegrity();
     }
@@ -689,45 +690,45 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         if(integrity.directory.empty()){
             if(verification)std::cerr<<"UI integrity failed: "<<std::filesystem::path(integrity.failedFile).u8string()
                 <<" damaged="<<integrity.damaged<<'\n';
-            const auto description=L"Файл интерфейса повреждён или пропал: "+integrity.failedFile;
+            const auto description=Tr(L"Файл интерфейса повреждён или пропал: ")+integrity.failedFile;
             Fail(description.c_str(),HRESULT_FROM_WIN32(ERROR_CRC),
-                L"Восстановить не удалось. Установите программу поверх, настройки и обои сохранятся.");return;
+                Tr(L"Восстановить не удалось. Установите программу поверх, настройки и обои сохранятся."));return;
         }
         uiDirectory=integrity.directory;
         Startup(integrity.recovered?"ui-recovered":"ui-verified");
         diag::Log("webview-startup",std::string(integrity.recovered?"ui-recovered":"ui-verified")+
             " files="+std::to_string(BuiltUiManifest().size())+" damaged="+std::to_string(integrity.damaged));
         loader = LoadLibraryExW((directory / L"WebView2Loader.dll").c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-        if (!loader) { Fail(L"Не удалось загрузить WebView2Loader.dll", HRESULT_FROM_WIN32(GetLastError())); return; }
+        if (!loader) { Fail(Tr(L"Не удалось загрузить WebView2Loader.dll"), HRESULT_FROM_WIN32(GetLastError())); return; }
         using CreateEnvironment = HRESULT(STDAPICALLTYPE*)(PCWSTR, PCWSTR, ICoreWebView2EnvironmentOptions*, ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler*);
         auto address = GetProcAddress(loader, "CreateCoreWebView2EnvironmentWithOptions");
         CreateEnvironment create = nullptr; static_assert(sizeof(create) == sizeof(address));
         std::memcpy(&create, &address, sizeof(create));
-        if (!create) { Fail(L"WebView2Loader повреждён", E_NOINTERFACE); return; }
-        if (profile.empty()) { Fail(L"Не найдена папка с данными страницы", E_FAIL); return; }
+        if (!create) { Fail(Tr(L"WebView2Loader повреждён"), E_NOINTERFACE); return; }
+        if (profile.empty()) { Fail(Tr(L"Не найдена папка с данными страницы"), E_FAIL); return; }
         if(!SetTimer(hwnd,kStartupTimeout,15000,nullptr)){
-            Fail(L"Не удалось запустить отсчёт времени загрузки",HRESULT_FROM_WIN32(GetLastError()));return;
+            Fail(Tr(L"Не удалось запустить отсчёт времени загрузки"),HRESULT_FROM_WIN32(GetLastError()));return;
         }
         // Strong ownership during asynchronous creation; event subscriptions below use weak ownership.
         auto environmentReady = Handler<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler, HRESULT, ICoreWebView2Environment*>(
             L"{4e8a3389-c9d8-4bd2-b6b5-124fee6cc14d}", [self = shared_from_this()](HRESULT result, ICoreWebView2Environment* created) {
                 if (self->closing) return S_OK;
-                if (FAILED(result) || !created) { self->Fail(L"Не удалось запустить WebView2 Runtime", result); return S_OK; }
+                if (FAILED(result) || !created) { self->Fail(Tr(L"Не удалось запустить WebView2 Runtime"), result); return S_OK; }
                 self->environment.CopyFrom(created);
                 self->Startup("environment-ready");
                 auto controllerReady = Handler<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler, HRESULT, ICoreWebView2Controller*>(
                     L"{6c4819f3-c9b7-4260-8127-c9f5bde7f68c}", [self](HRESULT hr, ICoreWebView2Controller* controller) {
                         if (self->closing) { if (controller) controller->Close(); return S_OK; }
-                        if (FAILED(hr) || !controller) self->Fail(L"Не удалось создать окно страницы", hr);
+                        if (FAILED(hr) || !controller) self->Fail(Tr(L"Не удалось создать окно страницы"), hr);
                         else self->AttachController(controller);
                         return S_OK;
                     });
                 const auto hr = created->CreateCoreWebView2Controller(self->hwnd, controllerReady.Get());
-                if (FAILED(hr)) self->Fail(L"Не удалось создать окно страницы", hr);
+                if (FAILED(hr)) self->Fail(Tr(L"Не удалось создать окно страницы"), hr);
                 return S_OK;
             });
         const auto hr = create(nullptr, profile.c_str(), nullptr, environmentReady.Get());
-        if (FAILED(hr)) Fail(L"Не удалось создать среду WebView2", hr);
+        if (FAILED(hr)) Fail(Tr(L"Не удалось создать среду WebView2"), hr);
     }
 };
 
@@ -809,7 +810,7 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
     case WM_TIMER:
         if(wparam==kIntegrityPoll)state->CompleteIntegrity();
         else if(wparam==kCleanupTimeout){KillTimer(hwnd,kCleanupTimeout);state->ApplyLifecycleActions(state->lifecycle.OnCleanupTimeout());}
-        else if (wparam == kStartupTimeout && !state->ready) state->Fail(L"Интерфейс загружался слишком долго", HRESULT_FROM_WIN32(ERROR_TIMEOUT));
+        else if (wparam == kStartupTimeout && !state->ready) state->Fail(Tr(L"Интерфейс загружался слишком долго"), HRESULT_FROM_WIN32(ERROR_TIMEOUT));
         return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: {
@@ -896,7 +897,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     state_->referenceHeight=static_cast<int>(std::lround(bounds.height*scale));
     state_->referenceDpi=static_cast<int>(openDpi);
     const auto scaled=ui::ScaleManagerWindowBounds({0,0,state_->referenceWidth,state_->referenceHeight},interfaceScale_);
-    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, L"Lume", WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
+    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, lume::Tr(L"Уют"), WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
         area.left + static_cast<int>(std::lround(bounds.x*scale)), area.top + static_cast<int>(std::lround(bounds.y*scale)),
         scaled.width,scaled.height,nullptr,nullptr,instance,state_.get());
     if (!hwnd) { state_.reset(); CoUninitialize(); return 1; }

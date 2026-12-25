@@ -1,18 +1,16 @@
 #include "apps/shell/external_lyrics.h"
-#include "platform/windows/music_online_provider.h"
+#include "core/music/lyrics_search.h"
+#include "platform/windows/weather/weather_http.h"
 #include "platform/windows/text_util.h"
-#include "core/music/music_online_lyrics.h"
 #include <windows.h>
-#include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <cmath>
 #include <condition_variable>
-#include <cwctype>
 #include <deque>
 #include <map>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 
 namespace lume::shell {
 
@@ -38,68 +36,7 @@ dynamic_island::LyricCues LyricCuesOf(const std::vector<music::LyricLine>& lines
 }
 
 namespace {
-using music::auth::Json;
-using music::auth::Provider;
-
-// Ignore typography, but keep version remarks: live, accompaniment and studio
-// recordings have different timing even when the song and singer are the same.
-std::wstring Normal(std::wstring_view value) {
-    std::wstring result;
-    for (const wchar_t c : value) {
-        if (std::iswspace(c) || std::iswpunct(c) || c == L'·' || c == L'・' || c == L'、' ||
-            c == L'（' || c == L'）' || c == L'【' || c == L'】' || c == L'《' || c == L'》') continue;
-        result.push_back(static_cast<wchar_t>(std::towlower(c)));
-    }
-    return result;
-}
-std::vector<std::wstring> Artists(std::wstring_view value) {
-    std::vector<std::wstring> result;
-    std::wstring part;
-    std::wstring all(value);
-    all.push_back(L'/');
-    for (const wchar_t c : all) {
-        if (c == L'/' || c == L',' || c == L'，' || c == L'、' || c == L'&' || c == L';') {
-            if (auto n = Normal(part); !n.empty()) result.push_back(std::move(n));
-            part.clear();
-        } else part.push_back(c);
-    }
-    return result;
-}
-
 struct Request { std::string key; std::wstring title, artist; double duration = 0; std::uint64_t generation = 0; };
-
-// Require the recording's title and a named artist. Do not fall back to a
-// different singer when the requested recording is absent from a catalogue.
-struct Candidate { Provider provider = Provider::Netease; std::string id; double length = 0, score = 0; };
-std::optional<Candidate> Match(const Json& page, const Request& request) {
-    if (!page.is_object() || !page.contains("tracks") || !page["tracks"].is_array()) return {};
-    const auto title = Normal(request.title);
-    const auto artists = Artists(request.artist);
-    std::optional<Candidate> best;
-    for (const auto& item : page["tracks"]) {
-        if (!item.is_object() || !item.contains("id") || !item["id"].is_string() || !item.contains("title") ||
-            !item["title"].is_string()) continue;
-        const auto raw = text::Wide(item["title"].get<std::string>());
-        if (title.empty() || Normal(raw) != title) continue;
-        double score = 0;
-        if (!artists.empty()) {
-            const auto candidate = Artists(text::Wide(item.value("artist", std::string{})));
-            bool shared = false;
-            for (const auto& x : artists) for (const auto& y : candidate)
-                if (x == y || (x == L"jay" && y == L"周杰伦") || (y == L"jay" && x == L"周杰伦")) shared = true;
-            if (!shared) continue;
-        }
-        if (raw.find_first_of(L"(（[【") != raw.npos && request.title.find_first_of(L"(（[【") == std::wstring::npos) score += 20;
-        const double length = item.value("duration", 0.0);
-        if (request.duration > 1 && length > 1) {
-            const double gap = std::abs(length - request.duration);
-            if (gap > 8) continue;
-            score += gap;
-        }
-        if (!best || score < best->score) best = Candidate{{}, item["id"].get<std::string>(), length, score};
-    }
-    return best;
-}
 }  // namespace
 
 struct ExternalLyrics::Impl {
@@ -118,35 +55,34 @@ struct ExternalLyrics::Impl {
     std::string key;
     bool requested = false;
 
+    // Stops the request in progress when the track changes.
+    std::shared_ptr<weather::Cancellation> active;
+    void CancelActive() {
+        std::lock_guard lock(mutex);
+        if (active) active->Cancel();
+    }
+
     std::vector<music::LyricLine> Find(const Request& request) {
-        const auto cancelled = [this, g = request.generation] { return stop || generation.load() != g; };
-        const auto query = text::Utf8(request.artist.empty() ? request.title : request.title + L" " + request.artist);
-        if (query.empty()) return {};
-        // Another catalogue may have the exact recording when the first one
-        // only lists covers. Never use a cover as an approximate lyric match.
-        std::vector<Candidate> found;
-        for (const auto provider : {Provider::Netease, Provider::Kugou, Provider::QQ}) {
-            try {
-                const auto page = music::online::Execute(provider, "search", {{"query", query}, {"limit", 10}}, nullptr, cancelled);
-                auto match = Match(page, request);
-                if (!match) continue;
-                match->provider = provider;
-                found.push_back(*match);
-                if (match->score < 100) break;
-            } catch (...) {
-                if (cancelled()) throw;
-            }
+        const auto cancel = std::make_shared<weather::Cancellation>();
+        {
+            std::lock_guard lock(mutex);
+            if (stop || generation.load() != request.generation) return {};
+            active = cancel;
         }
-        std::stable_sort(found.begin(), found.end(), [](const Candidate& x, const Candidate& y) { return x.score < y.score; });
-        for (const auto& match : found) {
-            try {
-                const auto raw = music::online::Execute(match.provider, "lyrics", {{"id", match.id}}, nullptr, cancelled);
-                auto result = music::ParseOnlineLyrics(match.provider, raw, match.length);
-                if (result.error.empty() && !result.lines.empty() && music::ValidateLyrics(result.lines)) return std::move(result.lines);
-            } catch (...) {
-                if (cancelled()) throw;
-            }
+        const auto title = text::Utf8(request.title), artist = text::Utf8(request.artist);
+        const platform::windows::WeatherHttp http;
+        bool answered = false;
+        for (const auto& url : music::LyricsSearchUrls(title, artist)) {
+            weather::HttpRequest query;
+            query.url = url;
+            query.timeoutMs = 20000;
+            const auto reply = http.Get(query, *cancel);
+            if (cancel->Cancelled()) return {};
+            if (reply.status != 200) continue;
+            answered = true;
+            if (auto lines = music::PickLyrics(reply.body, title, artist, request.duration); !lines.empty()) return lines;
         }
+        if (!answered) throw std::runtime_error("lyrics unavailable");
         return {};
     }
     void Run() {
@@ -164,7 +100,6 @@ struct ExternalLyrics::Impl {
             catch (...) { entry.failed = true; }
             // A lookup cut short by a newer track is not a result.
             if (generation.load() != request.generation) { std::lock_guard lock(mutex); if (stop) return; continue; }
-            entry.failed = entry.failed || !entry.cues;
             entry.at = GetTickCount64();
             std::lock_guard lock(mutex);
             if (stop) return;
@@ -189,6 +124,7 @@ ExternalLyrics::~ExternalLyrics() {
     std::unique_lock lock(impl_->mutex);
     impl_->stop = true;
     ++impl_->generation;
+    if (impl_->active) impl_->active->Cancel();
     impl_->wake.notify_all();
     // A lookup blocked on the network must not stall exit; the worker owns its state.
     const bool finished = impl_->wake.wait_for(lock, std::chrono::milliseconds(1500), [this] { return impl_->done; });
@@ -199,7 +135,7 @@ ExternalLyrics::~ExternalLyrics() {
 
 void ExternalLyrics::Clear() {
     auto& s = *impl_;
-    if (!s.key.empty()) ++s.generation;
+    if (!s.key.empty()) { ++s.generation; s.CancelActive(); }
     s.key.clear();
     s.requested = false;
     std::lock_guard lock(s.mutex);
@@ -227,6 +163,7 @@ void ExternalLyrics::Apply(dynamic_island::Media& media) {
             s.requested = true;
             if (retry) found->second.at = now;
             s.pending = Request{key, media.title, media.artist, media.duration, ++s.generation};
+            if (s.active) s.active->Cancel();
             s.wake.notify_all();
         }
     }

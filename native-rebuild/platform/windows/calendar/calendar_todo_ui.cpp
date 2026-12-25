@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_todo_ui.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/text_util.h"
@@ -414,7 +415,7 @@ Surface::Surface(unsigned d,const calendar::Preferences &p):dpi(d),foreground(Rg
     Gdiplus::GdiplusStartupInput input;Gdiplus::GdiplusStartup(&graphicsToken_,&input,nullptr);
     // The native EDIT keeps input semantics and font metrics. Its visible text
     // is painted by the DirectWrite adapter, including the glass matte passes.
-    font=CreateFontW(-Px(13,d),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"Дела"));
+    font=CreateFontW(-Px(13,d),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family());
     background=CreateSolidBrush(RGB(31,33,38));editBackground=CreateSolidBrush(RGB(28,30,34));
 }
 Surface::~Surface(){material_.reset();if(font)DeleteObject(font);if(background)DeleteObject(background);if(editBackground)DeleteObject(editBackground);if(graphicsToken_)Gdiplus::GdiplusShutdown(graphicsToken_);}

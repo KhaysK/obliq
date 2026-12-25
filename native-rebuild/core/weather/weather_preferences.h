@@ -7,7 +7,7 @@ inline constexpr widget::Limits WindowLimits{400,190,320,152,720,720};
 struct Preferences {
     widget::Preferences window=widget::Defaults(WindowLimits);
     std::string city="auto";
-    int style=1;  // 1 to 4, 样式一 to 样式四.
+    int style=1;  // 1 to 4, style 1 to style 4.
 };
 bool DecodePreferences(const std::string&,Preferences&);
 bool EncodePreferences(const Preferences&,std::string&);

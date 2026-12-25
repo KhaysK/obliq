@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/application_settings_session.h"
 #include "platform/windows/application_settings/application_settings_ports.h"
 #include <condition_variable>
@@ -488,7 +489,7 @@ std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::App
     switch (command.action) {
     case ApplicationSettingsAction::Snapshot: return State();
     case ApplicationSettingsAction::ChooseWallpaperDirectory: {
-        const auto chosen = ChooseSettingsPath(owner ? owner : impl_->window, L"Выберите папку для обоев", impl_->wallpaperRoot);
+        const auto chosen = ChooseSettingsPath(owner ? owner : impl_->window, Tr(L"Выберите папку для обоев"), impl_->wallpaperRoot);
         if (chosen.empty()) return State();
         ui::ApplicationSettingsPageCommand write;
         write.action = ApplicationSettingsAction::SetWallpaperDirectory;
@@ -503,13 +504,13 @@ std::optional<std::wstring> ApplicationSettingsSession::HandlePage(const ui::App
         selection.action = ApplicationSettingsAction::ChooseDataDirectory;
         selection.directory = impl_->chooseDataDirectory ? impl_->chooseDataDirectory(initial)
             : ChooseSettingsPath(owner ? owner : impl_->window,
-                Preferences().language == "en" ? L"Select user data folder" : L"Выберите папку с данными", initial);
+                Preferences().language == "en" ? L"Select user data folder" : Tr(L"Выберите папку с данными"), initial);
         if (!selection.directory.empty()) impl_->Enqueue({false, std::move(selection)});
         return State();
     }
     case ApplicationSettingsAction::ChooseGame: {
         auto next=command;
-        next.directory=ChooseSettingsPath(owner,Preferences().language=="en" ? L"Select game executable" : L"Выберите программу игры",{},true);
+        next.directory=ChooseSettingsPath(owner,Preferences().language=="en" ? L"Select game executable" : Tr(L"Выберите программу игры"),{},true);
         if (!next.directory.empty()) impl_->Enqueue({false,std::move(next)});
         return State();
     }

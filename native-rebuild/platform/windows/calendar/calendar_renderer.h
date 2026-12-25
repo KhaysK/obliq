@@ -23,11 +23,11 @@ struct CalendarRenderState {
     float agendaScroll=0;
     // Day/week views of the todo theme: scrolled DIPs, or negative to start near the first event.
     float boardScroll=-1;
-    // 全 view: the day's schedule and the upcoming list scroll on their own.
+    // all view: the day's schedule and the upcoming list scroll on their own.
     float boardDayScroll=0,boardUpcomingScroll=0;
-    // 日/周: Ctrl+wheel zoom of the hour height.
+    // day/week: Ctrl+wheel zoom of the hour height.
     float boardZoom=1;
-    // 月: each day cell scrolls its own items; reset when the month changes.
+    // month: each day cell scrolls its own items; reset when the month changes.
     std::array<float,42> cellScroll{};
     calendar::Date cellScrollMonth{};
     int agendaFocus=-1;
@@ -37,7 +37,7 @@ struct CalendarRenderState {
     std::wstring todoStatus;
 };
 struct CalendarPickerRenderState { int year=2026,month=1,focus=3; bool editing=false; std::wstring draft; calendar::Date selected,today; std::size_t caret=0; bool selectAll=false,materialReady=false,opaque=false; };
-// Shared Segoe UI / YaHei UI foreground. WidgetMaterialRuntime composes native
+// Shared Segoe UI foreground. WidgetMaterialRuntime composes native
 // glass underneath; this bitmap also remains usable when capture is unavailable.
 // Top-down premultiplied BGRA is suitable for UpdateLayeredWindow.
 class CalendarRenderer final {

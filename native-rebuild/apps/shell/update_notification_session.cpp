@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/update_notification_session.h"
 #include "platform/windows/application_settings/application_settings_ports.h"
 #include "platform/windows/update_notification/update_presenter.h"
@@ -38,22 +39,22 @@ std::wstring Wide(const std::string& value) {
 std::wstring Detail(const Notice& notice, bool english) {
     switch (notice.kind) {
     case NoticeKind::Current:
-        return english ? L"Новых версий нет. Текущая версия: " + Wide(notice.currentVersion)
-            : L"\u5b98\u7f51\u6682\u65e0\u66f4\u9ad8\u7248\u672c\u3002\u5f53\u524d\u7248\u672c\uff1a" + Wide(notice.currentVersion);
+        return english ? L"No newer version was found on the official website. Current version: " + Wide(notice.currentVersion)
+            : Tr(L"Новых версий нет. Текущая версия: ") + Wide(notice.currentVersion);
     case NoticeKind::Incompatible:
-        return english ? L"На сайте есть новая версия, но она не подходит к этой сборке. Ничего не скачано."
-            : L"\u5b98\u7f51\u5df2\u6709\u66f4\u9ad8\u7248\u672c\uff0c\u4f46\u5c1a\u672a\u901a\u8fc7\u4e0e\u5f53\u524d\u539f\u751f\u7248\u672c\u7684\u517c\u5bb9\u5ba1\u6838\uff0c\u5f53\u524d\u4e0d\u80fd\u76f4\u63a5\u5b89\u88c5\u3002\u53ef\u4e3b\u52a8\u8bbf\u95ee\u5b98\u7f51\u4e86\u89e3\u8be6\u60c5\uff1b\u672a\u4e0b\u8f7d\u4efb\u4f55\u5b89\u88c5\u5305\u3002";
+        return english ? L"A newer version is listed on the official website. Its compatibility with this native build has not been verified, so it cannot be installed directly. You can visit the official website for details. Nothing has been downloaded."
+            : L"На сайте есть новая версия, но она не подходит к этой сборке. Ничего не скачано.";
     case NoticeKind::Disabled:
-        return english ? L"На сайте есть новая версия, но установка из программы выключена. Ничего не скачано."
-            : L"\u5b98\u7f51\u5df2\u6709\u66f4\u9ad8\u539f\u751f\u7248\u672c\uff0c\u5f53\u524d\u6784\u5efa\u5c1a\u672a\u5f00\u653e\u76f4\u63a5\u5b89\u88c5\u3002\u53ef\u4e3b\u52a8\u8bbf\u95ee\u5b98\u7f51\u4e86\u89e3\u8be6\u60c5\uff1b\u672a\u4e0b\u8f7d\u4efb\u4f55\u5b89\u88c5\u5305\u3002";
+        return english ? L"A newer native version is listed on the official website. Direct installation is not enabled in this build. You can visit the official website for details. Nothing has been downloaded."
+            : L"На сайте есть новая версия, но установка из программы выключена. Ничего не скачано.";
     case NoticeKind::Available:
-        return english ? L"Есть новая версия." : L"新版本已发布，可以直接在 Lume 中下载并安装。";
+        return english ? L"A new version is available. Download and install it directly in Lume." : L"Есть новая версия.";
     case NoticeKind::Error:
         if (notice.error == "update-offline" || notice.error == "update-timeout")
-            return english ? L"Нет связи с сервером обновлений. Проверьте сеть."
-                : L"\u6682\u65f6\u65e0\u6cd5\u8fde\u63a5\u5b98\u7f51\u66f4\u65b0\u670d\u52a1\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc\u540e\u91cd\u8bd5\u3002";
-        return english ? L"Не удалось проверить обновления. Попробуйте позже. Ничего не скачано."
-            : L"\u66f4\u65b0\u68c0\u67e5\u672a\u5b8c\u6210\u6216\u7ed3\u679c\u672a\u80fd\u901a\u8fc7\u9a8c\u8bc1\uff0c\u8bf7\u7a0d\u540e\u91cd\u8bd5\u3002\u672a\u4e0b\u8f7d\u6216\u5b89\u88c5\u4efb\u4f55\u5185\u5bb9\u3002";
+            return english ? L"Could not reach the official update service. Check your connection and try again."
+                : L"Нет связи с сервером обновлений. Проверьте сеть.";
+        return english ? L"The update check could not be completed or its result could not be verified. Please try again later. Nothing has been downloaded or installed."
+            : L"Не удалось проверить обновления. Попробуйте позже. Ничего не скачано.";
     }
     return {};
 }

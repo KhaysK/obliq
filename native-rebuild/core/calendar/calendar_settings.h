@@ -17,11 +17,11 @@ constexpr int MinimumWidth(Theme theme) noexcept { return IsSquare(theme) ? kSqu
 inline constexpr int kMaximumWidth = 1440;
 inline constexpr int kMaximumHeight = 720;
 // The size every theme except the todo board starts with: the strip shared
-// by the rectangular widgets (weather, almanac, performance, music).
+// by the rectangular widgets (weather, performance, music).
 inline constexpr int kCompactWidth = 400;
 inline constexpr int kCompactHeight = 190;
 inline constexpr int kSquareSize = 190;
-// Solid is an opaque dark panel without glass ("普通"). New calendars start on liquid glass.
+// Solid is an opaque dark panel without glass ("plain"). New calendars start on liquid glass.
 enum class Material { LiquidGlass, FrostedGlass, Solid, None, Acrylic };
 struct Rgba { int rgb = 0xffffff; int alpha = 255; };
 struct Profile {

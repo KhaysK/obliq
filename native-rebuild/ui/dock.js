@@ -8,7 +8,7 @@ import {shortcutFromEvent,shortcutLabel,validRadialShortcut} from './radial.js';
 // The control center at the Dock's right end (protocol key "systemTray"), paired with dock::SystemTrayAvailable.
 const systemTrayAvailable=true;
 
-const materials=()=>[['liquid-glass',t('液态玻璃','Жидкое стекло')],['frosted-glass',t('磨砂玻璃','Матовое стекло')],['acrylic',t('亚克力材质','Акрил')],['none',t('无材质','Без эффекта')]];
+const materials=()=>[['liquid-glass',t('Жидкое стекло','Liquid glass')],['frosted-glass',t('Матовое стекло','Frosted glass')],['acrylic',t('Акрил','Acrylic')],['none',t('Без эффекта','No material')]];
 export const dockAnimationDurationDefault=400;
 export const dockReflectionDefaults={reflectionRatio:50,reflectionTransparency:50};
 export const dockSummonShortcutDefault=2093;
@@ -27,13 +27,13 @@ const rangeControl=(id,label,value,min,max,unit,disabled)=>{
     'dock-position-offset':'positionOffset','dock-launchpad-scale':'launchpadScale','dock-launchpad-icon-scale':'launchpadIconScale'}[id];
   return settingsRange(id,label,Number(value),min,max,unit,disabled,'dock',key);
 };
-const animationOptions=()=>[['animation',t('启用神灯动画','Включить анимацию «Джинн»'),false],
-  ['animateRestore',t('还原与最大化动画','Восстановление и разворачивание'),true],
-  ['animateLaunch',t('应用打开动画','Открытие программ'),true],['animateClose',t('窗口关闭动画','Закрытие окон'),true]];
+const animationOptions=()=>[['animation',t('Включить анимацию «Джинн»','Enable Genie animation'),false],
+  ['animateRestore',t('Восстановление и разворачивание','Restore and maximize'),true],
+  ['animateLaunch',t('Открытие программ','App opening'),true],['animateClose',t('Закрытие окон','Window closing'),true]];
 function animationGroup(dock,disabled){
   const row=([key,label,fallback])=>`<div class="setting-row"><label>${label}</label>${toggle(dock[key]??fallback,label,'dock-'+key,disabled||key!=='animation'&&!dock.animation)}</div>`;
   const [master,...options]=animationOptions();
-  return settingsGroup(row(master)+`<div data-dock-animation-options${dock.animation?'':' hidden'}><div class="setting-row">${rangeControl('dock-animation-duration',t('动画时长','Длительность'),dock.animationDuration??dockAnimationDurationDefault,50,2000,' ms',disabled||!dock.animation)}</div>${options.map(row).join('')}</div>`,t('动画','Анимация'));
+  return settingsGroup(row(master)+`<div data-dock-animation-options${dock.animation?'':' hidden'}><div class="setting-row">${rangeControl('dock-animation-duration',t('Длительность','Duration'),dock.animationDuration??dockAnimationDurationDefault,50,2000,' ms',disabled||!dock.animation)}</div>${options.map(row).join('')}</div>`,t('Анимация','Animation'));
 }
 const inRange=(value,min,max)=>Number.isInteger(value)&&value>=min&&value<=max;
 
@@ -95,14 +95,14 @@ export function dockSummonShortcutFromEvent(event) {
   return code!==null&&validDockSummonShortcut(code)?code:null;
 }
 
-const summonLabel=code=>shortcutLabel(code)||t('点击设置快捷键','Нажмите, чтобы задать клавиши');
+const summonLabel=code=>shortcutLabel(code)||t('Нажмите, чтобы задать клавиши','Click to set shortcut');
 const usesSummonShortcut=dock=>dock.summonEnabled;
 const summonConflict=state=>state.dock.enabled&&usesSummonShortcut(state.dock)&&state.dock.summonShortcutCode&&
-  !busy(state)&&state.dock.summonHotkeyRegistered===false?t('快捷键不可用，请换一组','Это сочетание занято. Выберите другое.') : '';
+  !busy(state)&&state.dock.summonHotkeyRegistered===false?t('Это сочетание занято. Выберите другое.','Shortcut unavailable. Choose another.') : '';
 function summonShortcutRow(state){
   const {summonShortcutCode:code}=state.dock, visible=usesSummonShortcut(state.dock), disabled=busy(state)||!visible;
-  const clear=t('清除快捷键','Убрать сочетание'),error=summonConflict(state);
-  return `<div class="setting-row dock-summon-shortcut-row"${visible?'':' hidden'}><label for="dock-summon-key">${t('唤出快捷键','Клавиши вызова')}</label>`+
+  const clear=t('Убрать сочетание','Clear shortcut'),error=summonConflict(state);
+  return `<div class="setting-row dock-summon-shortcut-row"${visible?'':' hidden'}><label for="dock-summon-key">${t('Клавиши вызова','Summon shortcut')}</label>`+
     `<div class="dock-shortcut-field"><button id="dock-summon-key" class="dock-shortcut-record" type="button" data-dock-summon-shortcut aria-pressed="false" aria-describedby="dock-key-error" ${code?'':'data-empty'} ${disabled?'disabled':''}>${h(summonLabel(code))}</button>`+
     `<button type="button" class="dock-shortcut-clear" data-action="dock-summon-clear" title="${h(clear)}" aria-label="${h(clear)}" ${code?'':'hidden'} ${disabled?'disabled':''}><span aria-hidden="true">×</span></button></div>`+
     `<span id="dock-key-error" class="dock-shortcut-error" data-dock-summon-status role="status" ${error?'':'hidden'}>${h(error)}</span></div>`;
@@ -127,7 +127,7 @@ export function mountDockSummonShortcut(root,{getState,onShortcut,onCaptureChang
     recorder.focus();
     if(root.ownerDocument.activeElement!==recorder)return false;
     active=recorder;recorder.setAttribute('aria-pressed','true');
-    recorder.textContent=t('按下组合键','Нажмите клавиши');feedback('');
+    recorder.textContent=t('Нажмите клавиши','Press shortcut');feedback('');
     onCaptureChange?.(true);return true;
   };
   const click=event=>{if(event.target.closest('[data-dock-summon-shortcut]'))start();};
@@ -139,8 +139,8 @@ export function mountDockSummonShortcut(root,{getState,onShortcut,onCaptureChang
     if(event.repeat||['Alt','Control','Shift','Meta'].includes(event.key))return;
     const code=dockSummonShortcutFromEvent(event);
     candidate=code===null?null:{key:event.code,code};
-    feedback(code===null?t('此组合键不可用','Это сочетание использовать нельзя'): '');
-    active.textContent=code===null?t('按下组合键','Нажмите клавиши'):shortcutLabel(code);
+    feedback(code===null?t('Это сочетание использовать нельзя','This key combination is unavailable'): '');
+    active.textContent=code===null?t('Нажмите клавиши','Press shortcut'):shortcutLabel(code);
   };
   const keyup=event=>{
     if(!active||event.target!==active||root.ownerDocument.activeElement!==active)return;
@@ -173,28 +173,28 @@ export function mountDockSummonShortcut(root,{getState,onShortcut,onCaptureChang
 }
 
 export function dockStatus(state) {
-  if(state.dockStatus==='loading')return t('正在读取设置...','Загружаем настройки...');
+  if(state.dockStatus==='loading')return t('Загружаем настройки...','Loading settings...');
   if(state.dockStatus==='saving')return '';
-  if(state.dockStatus==='unavailable')return t('桌面宿主未连接，Dock 设置未保存','Нет связи с программой. Настройки не сохранены.');
+  if(state.dockStatus==='unavailable')return t('Нет связи с программой. Настройки не сохранены.','Desktop host disconnected. Dock settings were not saved.');
   if(state.dockStatus==='error')return {
-    screen:t('所选屏幕未连接，请重新选择','Выбранный экран отключён. Выберите другой.'),
-    runtime:t('Dock 启动失败，请检查安装文件','Не удалось запустить Dock. Проверьте файлы программы.'),
-    save:t('Dock 设置保存失败，请重试','Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.'),
-    rollback:t('Dock 恢复失败，请重新启用','Не удалось восстановить. Включите ещё раз.'),
-    launchpad:t('启动台打开失败，请确认屏幕空间足够','Не удалось открыть меню программ. Проверьте, хватает ли места на экране.'),
-    'collection-popup':t('收纳组打开失败，请重试','Не удалось открыть группу. Попробуйте ещё раз.'),
-    limit:t('数量已达上限：Dock 最多固定 32 项，启动台最多添加 200 项','Достигнут предел: 32 значка в Dock и 200 добавленных в меню программ.'),
-  }[state.dockError]||t('Dock 配置读取失败，当前使用默认设置；尚未保存','Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.');
-  if(state.dockLoadStatus==='recovered')return t('已从备份恢复 Dock 配置，尚未保存到主配置','Настройки восстановлены из копии, но ещё не сохранены.');
-  if(state.dockMaterialStatus==='transparent-fallback')return t('当前使用兼容材质','Используется совместимый эффект.');
-  if(state.dockMaterialStatus==='native-starting')return t('正在准备 Dock 材质...','Готовим эффект фона...');
+    screen:t('Выбранный экран отключён. Выберите другой.','The selected screen is disconnected. Choose another screen.'),
+    runtime:t('Не удалось запустить Dock. Проверьте файлы программы.','Could not start the Dock. Check the installation files.'),
+    save:t('Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.','Could not save Dock settings. Please try again.'),
+    rollback:t('Не удалось восстановить. Включите ещё раз.','Could not restore the Dock. Enable it again.'),
+    launchpad:t('Не удалось открыть меню программ. Проверьте, хватает ли места на экране.','Could not open the launchpad. Make sure the screen has enough space.'),
+    'collection-popup':t('Не удалось открыть группу. Попробуйте ещё раз.','Could not open the group. Please try again.'),
+    limit:t('Достигнут предел: 32 значка в Dock и 200 добавленных в меню программ.','Limit reached: up to 32 Dock items and 200 added launchpad items.'),
+  }[state.dockError]||t('Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.','Could not load Dock settings. Using defaults; not yet saved.');
+  if(state.dockLoadStatus==='recovered')return t('Настройки восстановлены из копии, но ещё не сохранены.','Dock settings restored from backup; not yet saved to the main configuration.');
+  if(state.dockMaterialStatus==='transparent-fallback')return t('Используется совместимый эффект.','Using a compatible material.');
+  if(state.dockMaterialStatus==='native-starting')return t('Готовим эффект фона...','Preparing the Dock material...');
   return '';
 }
 
 export function dockNotice(state,{previousStatus,hasInlineStatus=false}={}) {
   if(hasInlineStatus)return null;
   if(['error','unavailable','recovered'].includes(state.dockStatus))return dockStatus(state);
-  if(state.dockStatus==='saved'&&previousStatus==='saving')return t('Dock 设置已应用并保存','Настройки сохранены');
+  if(state.dockStatus==='saved'&&previousStatus==='saving')return t('Настройки сохранены','Dock settings applied and saved');
   return null;
 }
 
@@ -203,64 +203,64 @@ function screenButtons(dock,disabled) {
   return settingsScreenButtons('dock',ids,dock,disabled);
 }
 const disconnected=dock=>(dock.screen??1)>(dock.screenCount??1);
-const dockEdges=()=>[['top',t('顶部','Сверху')],['bottom',t('底部','Снизу')],['left',t('左侧','Слева')],['right',t('右侧','Справа')]];
+const dockEdges=()=>[['top',t('Сверху','Top')],['bottom',t('Снизу','Bottom')],['left',t('Слева','Left')],['right',t('Справа','Right')]];
 const verticalDock=edge=>edge==='left'||edge==='right';
-const positionLabels=edge=>verticalDock(edge)?[t('垂直位置','Место по высоте'),t('上偏移','Сдвиг вверх'),t('下偏移','Сдвиг вниз')]:
-  [t('水平位置','Место по ширине'),t('左偏移','Сдвиг влево'),t('右偏移','Сдвиг вправо')];
-const edgeOffsetLabel=edge=>edge==='bottom'?t('距底部上移','Поднять от нижнего края'):t('距屏幕边缘','Отступ от края');
+const positionLabels=edge=>verticalDock(edge)?[t('Место по высоте','Vertical position'),t('Сдвиг вверх','Upward offset'),t('Сдвиг вниз','Downward offset')]:
+  [t('Место по ширине','Horizontal position'),t('Сдвиг влево','Left offset'),t('Сдвиг вправо','Right offset')];
+const edgeOffsetLabel=edge=>edge==='bottom'?t('Поднять от нижнего края','Raise from bottom'):t('Отступ от края','Distance from edge');
 
 export function dockPage(state,tab='dock') {
   if(tab==='launchpad')tab='settings';
   if(!['dock','settings','details'].includes(tab))tab='dock';
-  const title=t('Dock栏美化','Dock');
-  const description=t('启动台与常用应用','Меню программ и любимые приложения');
+  const title=t('Dock','Dock');
+  const description=t('Меню программ и любимые приложения','Launchpad and favourite apps');
   const disabled=busy(state);
-  const reflectionLabel=t('图标倒影','Отражение значков'),reflectionDisabled=disabled||!state.dock.reflection;
-  const materialLabel=t('材质设置','Настройка эффекта фона');
-  const launchpadLabel=t('启用启动台','Включить меню программ');
+  const reflectionLabel=t('Отражение значков','Icon reflection'),reflectionDisabled=disabled||!state.dock.reflection;
+  const materialLabel=t('Настройка эффекта фона','Material settings');
+  const launchpadLabel=t('Включить меню программ','Enable launchpad');
   const launchpadEnabled=state.dock.launchpadEnabled??true;
   const launchpadDisabled=disabled||!launchpadEnabled;
-  const appearance=rows=>settingsGroup(rows,t('尺寸','Размер'));
+  const appearance=rows=>settingsGroup(rows,t('Размер','Size'));
   const positionMode=state.dock.positionMode??'center';
   const edge=state.dock.edge??'bottom';
   const [positionLabel,firstOffset,lastOffset]=positionLabels(edge);
-  const positionOptions=[['center',t('居中','По центру')],['left',firstOffset],['right',lastOffset]];
+  const positionOptions=[['center',t('По центру','Center')],['left',firstOffset],['right',lastOffset]];
   const body=tab==='dock'?
-    appearance(`<div class="setting-row">${rangeControl('dock-icon-scale',t('图标大小','Размер значков'),state.dock.iconScale,50,120,'%',disabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-icon-spacing',t('图标间距','Расстояние между значками'),state.dock.iconSpacing??10,4,24,' px',disabled)}</div>`)+
-    settingsGroup(`<div class="setting-row"><label for="dock-edge">${t('Dock栏位置','Место Dock')}</label><select id="dock-edge" aria-label="${t('Dock栏位置','Место Dock')}" ${disabled?'disabled':''}>${dockEdges().map(([value,label])=>`<option value="${value}" ${edge===value?'selected':''}>${label}</option>`).join('')}</select></div>`+
+    appearance(`<div class="setting-row">${rangeControl('dock-icon-scale',t('Размер значков','Icon size'),state.dock.iconScale,50,120,'%',disabled)}</div>`+
+    `<div class="setting-row">${rangeControl('dock-icon-spacing',t('Расстояние между значками','Icon spacing'),state.dock.iconSpacing??10,4,24,' px',disabled)}</div>`)+
+    settingsGroup(`<div class="setting-row"><label for="dock-edge">${t('Место Dock','Dock position')}</label><select id="dock-edge" aria-label="${t('Место Dock','Dock position')}" ${disabled?'disabled':''}>${dockEdges().map(([value,label])=>`<option value="${value}" ${edge===value?'selected':''}>${label}</option>`).join('')}</select></div>`+
     `<div class="setting-row dock-position-row"><span class="setting-row__label" id="dock-position-label">${positionLabel}</span><div class="island-appearance__segments" id="dock-position-mode" role="group" aria-labelledby="dock-position-label">${positionOptions.map(([value,label])=>
       `<button type="button" data-dock-position="${value}" aria-pressed="${positionMode===value}" ${disabled?'disabled':''}>${label}</button>`).join('')}</div></div>`+
-    `<div class="setting-row" data-dock-position-offset-row${positionMode==='center'?' hidden':''}>${rangeControl('dock-position-offset',t('偏移量','Сдвиг'),state.dock.positionOffset??0,0,50,'%',disabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-bottom-offset',edgeOffsetLabel(edge),state.dock.bottomOffset??0,0,160,' px',disabled)}</div>`,t('位置','Место'))+
+    `<div class="setting-row" data-dock-position-offset-row${positionMode==='center'?' hidden':''}>${rangeControl('dock-position-offset',t('Сдвиг','Offset'),state.dock.positionOffset??0,0,50,'%',disabled)}</div>`+
+    `<div class="setting-row">${rangeControl('dock-bottom-offset',edgeOffsetLabel(edge),state.dock.bottomOffset??0,0,160,' px',disabled)}</div>`,t('Место','Position'))+
     settingsGroup(`<div class="setting-row"><label>${reflectionLabel}</label>${toggle(state.dock.reflection,reflectionLabel,'dock-reflection',disabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-reflection-ratio',t('倒影比例','Сила отражения'),state.dock.reflectionRatio??dockReflectionDefaults.reflectionRatio,0,100,'%',reflectionDisabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-reflection-transparency',t('透明度比例','Прозрачность'),state.dock.reflectionTransparency??dockReflectionDefaults.reflectionTransparency,0,100,'%',reflectionDisabled)}</div>`,reflectionLabel):
+    `<div class="setting-row">${rangeControl('dock-reflection-ratio',t('Сила отражения','Reflection ratio'),state.dock.reflectionRatio??dockReflectionDefaults.reflectionRatio,0,100,'%',reflectionDisabled)}</div>`+
+    `<div class="setting-row">${rangeControl('dock-reflection-transparency',t('Прозрачность','Transparency'),state.dock.reflectionTransparency??dockReflectionDefaults.reflectionTransparency,0,100,'%',reflectionDisabled)}</div>`,reflectionLabel):
     tab==='settings'?
     settingsGroup(`<div class="setting-row dock-material-row"><span class="setting-row__label" id="dock-material-label">${materialLabel}</span><div class="island-appearance__segments" id="dock-material" role="group" aria-labelledby="dock-material-label">${materials().map(([value,label])=>
-      `<button type="button" data-dock-material="${value}" aria-pressed="${state.dock.material===value}" ${disabled?'disabled':''}>${label}</button>`).join('')}</div></div>`,t('材质','Эффект фона'))+
+      `<button type="button" data-dock-material="${value}" aria-pressed="${state.dock.material===value}" ${disabled?'disabled':''}>${label}</button>`).join('')}</div></div>`,t('Эффект фона','Material'))+
     glassSettingsSection('dock')+
     animationGroup(state.dock,disabled)+
     settingsGroup(`<div class="setting-row"><label>${launchpadLabel}</label>${toggle(launchpadEnabled,launchpadLabel,'dock-launchpad-enabled',disabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-launchpad-scale',t('启动台大小','Размер меню программ'),state.dock.launchpadScale??100,60,140,'%',launchpadDisabled)}</div>`+
-    `<div class="setting-row">${rangeControl('dock-launchpad-icon-scale',t('启动台图标大小','Размер значков в меню'),state.dock.launchpadIconScale??100,50,120,'%',launchpadDisabled)}</div>`,t('启动台','Меню программ'))+
-    settingsGroup(`<div class="setting-row dock-display-row"><span id="dock-screen-label">${t('显示策略','Когда показывать')}</span><div class="island-appearance__segments" role="group" aria-labelledby="dock-screen-label" data-dock-screens="${state.dock.screenCount??1}">${screenButtons(state.dock,disabled)}</div></div>`+
+    `<div class="setting-row">${rangeControl('dock-launchpad-scale',t('Размер меню программ','Launchpad size'),state.dock.launchpadScale??100,60,140,'%',launchpadDisabled)}</div>`+
+    `<div class="setting-row">${rangeControl('dock-launchpad-icon-scale',t('Размер значков в меню','Launchpad icon size'),state.dock.launchpadIconScale??100,50,120,'%',launchpadDisabled)}</div>`,t('Меню программ','Launchpad'))+
+    settingsGroup(`<div class="setting-row dock-display-row"><span id="dock-screen-label">${t('Где показывать','Display policy')}</span><div class="island-appearance__segments" role="group" aria-labelledby="dock-screen-label" data-dock-screens="${state.dock.screenCount??1}">${screenButtons(state.dock,disabled)}</div></div>`+
     settingsScreenName(state.dock)+
-    `<p data-dock-screen-unavailable ${disconnected(state.dock)?'':'hidden'}>${t('所选屏幕未连接，暂在主屏显示','Выбранный экран отключён. Пока показываем на основном.')}</p>`+
-    `<div class="setting-row"><label>${t('开始菜单','Меню «Пуск»')}</label>${toggle(state.dock.showStartMenu??true,t('开始菜单','Меню «Пуск»'),'dock-show-start-menu',disabled)}</div>`+
-    `<div class="setting-row"><label>${t('运行区','Запущенные программы')}</label>${toggle(state.dock.showRunning??true,t('运行区','Запущенные программы'),'dock-show-running',disabled)}</div>`+
-    `<div class="setting-row dock-display-row" data-dock-running-style${state.dock.showRunning===false?' hidden':''}><span id="dock-running-style-label">${t('显示方式','Вид')}</span><div class="island-appearance__segments" role="group" aria-labelledby="dock-running-style-label">${[[false,t('图标','Значок')],[true,t('预览','Предпросмотр')]].map(([preview,label])=>
+    `<p data-dock-screen-unavailable ${disconnected(state.dock)?'':'hidden'}>${t('Выбранный экран отключён. Пока показываем на основном.','The selected screen is disconnected. Showing on the primary screen for now.')}</p>`+
+    `<div class="setting-row"><label>${t('Меню «Пуск»','Start menu')}</label>${toggle(state.dock.showStartMenu??true,t('Меню «Пуск»','Start menu'),'dock-show-start-menu',disabled)}</div>`+
+    `<div class="setting-row"><label>${t('Запущенные программы','Running apps')}</label>${toggle(state.dock.showRunning??true,t('Запущенные программы','Running apps'),'dock-show-running',disabled)}</div>`+
+    `<div class="setting-row dock-display-row" data-dock-running-style${state.dock.showRunning===false?' hidden':''}><span id="dock-running-style-label">${t('Вид','Display style')}</span><div class="island-appearance__segments" role="group" aria-labelledby="dock-running-style-label">${[[false,t('Значок','Icon')],[true,t('Предпросмотр','Preview')]].map(([preview,label])=>
       `<button type="button" data-dock-running-preview="${preview}" aria-pressed="${preview===(state.dock.runningPreview??false)}" ${disabled?'disabled':''}>${label}</button>`).join('')}</div></div>`+
-    (systemTrayAvailable?`<div class="setting-row"><label>${t('控制中心','Центр управления')}</label>${toggle(state.dock.systemTray,t('控制中心','Центр управления'),'dock-system-tray',disabled)}</div>`:'')+
-    `<div class="setting-row"><label>${t('系统托盘','Системный трей')}</label>${toggle(state.dock.showNotificationArea??true,t('系统托盘','Системный трей'),'dock-show-notification-area',disabled)}</div>`,t('显示','Экран'))+
-    settingsGroup(`<div class="setting-row"><label>${t('启用唤出','Включить вызов клавишами')}</label>${toggle(state.dock.summonEnabled,t('Dock 栏唤出','Вызвать Dock'),'dock-summon-enabled',disabled)}</div>`+
-    summonShortcutRow(state),t('Dock 栏唤出','Вызвать Dock'))+
+    (systemTrayAvailable?`<div class="setting-row"><label>${t('Центр управления','Control center')}</label>${toggle(state.dock.systemTray,t('Центр управления','Control center'),'dock-system-tray',disabled)}</div>`:'')+
+    `<div class="setting-row"><label>${t('Системный трей','System tray')}</label>${toggle(state.dock.showNotificationArea??true,t('Системный трей','System tray'),'dock-show-notification-area',disabled)}</div>`,t('Экран','Display'))+
+    settingsGroup(`<div class="setting-row"><label>${t('Включить вызов клавишами','Enable summon')}</label>${toggle(state.dock.summonEnabled,t('Вызвать Dock','Summon Dock'),'dock-summon-enabled',disabled)}</div>`+
+    summonShortcutRow(state),t('Вызвать Dock','Summon Dock'))+
     settingsReset('dock-reset',disabled,{currentStyle:true}):
-    `<div class="settings-details"><h3>${t('功能说明','О Dock')}</h3>`+
-    `<p>${t('启动台显示桌面上的图标（桌面本身不变），可以搜索，也可以用“添加”加入文件和文件夹。将运行区图标拖过分隔线，松开即可固定到应用区的对应位置。也可以右键固定或移除图标。','В меню программ видны значки рабочего стола. Их можно искать, а файлы и папки — добавлять. Чтобы закрепить запущенную программу, перетащите её через разделитель или нажмите на неё правой кнопкой.')}</p></div>`;
+    `<div class="settings-details"><h3>${t('О Dock','About the Dock')}</h3>`+
+    `<p>${t('В меню программ видны значки рабочего стола. Их можно искать, а файлы и папки — добавлять. Чтобы закрепить запущенную программу, перетащите её через разделитель или нажмите на неё правой кнопкой.','The launchpad shows your desktop icons (the desktop itself is unchanged); search them or use Add for files and folders. Drag a running app across the divider and drop it where you want to pin it. You can also right-click to pin or unpin.')}</p></div>`;
   return settingsFrame({title,description,tab,body,status:dockStatus(state),error:state.dockStatus==='error',
-    scope:'dock',backLabel:t('返回桌面美化','Назад к оформлению'),
-    pageTitle:title,navigationPages:[['dock',t('Dock','Dock')],['settings',t('设置','Настройки')],['details',t('详情','Подробнее')]]});
+    scope:'dock',backLabel:t('Назад к оформлению','Back to desktop styles'),
+    pageTitle:title,navigationPages:[['dock',t('Dock','Dock')],['settings',t('Настройки','Settings')],['details',t('Подробнее','Details')]]});
 }
 
 export function syncDockControls(root,state) {
@@ -268,7 +268,7 @@ export function syncDockControls(root,state) {
   root.querySelectorAll('[data-action="dock-toggle"]').forEach(button=>{
     button.classList.toggle('checked',state.dock.enabled);
     button.setAttribute('aria-checked',String(state.dock.enabled));button.disabled=disabled;
-    button.title=t('Dock栏美化','Dock');
+    button.title=t('Dock','Dock');
   });
   root.querySelectorAll('[data-dock-material]').forEach(button=>{
     button.setAttribute('aria-pressed',String(button.dataset.dockMaterial===state.dock.material));

@@ -339,6 +339,95 @@ LibraryResult Library::ImportLocal(const std::string& value, const std::atomic<b
     }
 }
 
+namespace {
+bool SafeRelative(const std::string& value) {
+    return !value.empty() && value.size() < 200 && value.find("..") == std::string::npos &&
+        value.find_first_of("\\:") == std::string::npos && value.front() != '/';
+}
+// The program folder and the library are usually on one drive, where a hard
+// link costs no space. Elsewhere this is an ordinary copy.
+bool LinkOrCopy(const fs::path& from, const fs::path& to) {
+    std::error_code error;
+    if (fs::exists(to, error)) return fs::is_regular_file(to, error);
+    fs::create_hard_link(from, to, error);
+    if (!error) return true;
+    error.clear();
+    return fs::copy_file(from, to, fs::copy_options::none, error) && !error;
+}
+}
+
+LibraryResult Library::InstallIncluded(const std::string& folder) noexcept {
+    try {
+        if (root_.empty() || folder.empty()) return Error("WALLPAPER_LIBRARY_ROOT");
+        const auto source = fs::u8path(folder);
+        std::string text;
+        if (!Read(source / "included.json", text)) return {true, {}, {}, {}};
+        std::vector<IncludedWallpaper> listed;
+        for (const auto& record : Json::parse(text)) {
+            IncludedWallpaper item;
+            item.id = record.at("id").get<std::string>();
+            item.file = record.at("file").get<std::string>();
+            item.preview = record.at("preview").get<std::string>();
+            item.titleRu = record.at("ru").get<std::string>();
+            item.titleEn = record.at("en").get<std::string>();
+            item.kind = record.at("kind") == "video" ? MediaKind::Video : MediaKind::Image;
+            item.width = record.at("width").get<std::uint32_t>();
+            item.height = record.at("height").get<std::uint32_t>();
+            if (!IsSafeWallpaperId(item.id) || !SafeRelative(item.file) || !SafeRelative(item.preview) ||
+                item.titleRu.empty() || item.titleEn.empty()) return Error("WALLPAPER_INCLUDED_INVALID");
+            listed.push_back(std::move(item));
+        }
+        included_ = std::move(listed);
+
+        const auto seenPath = fs::u8path(root_) / "included-installed.json";
+        std::set<std::string> seen;
+        if (std::string known; Read(seenPath, known)) {
+            const auto json = Json::parse(known, nullptr, false);
+            if (json.is_array()) for (const auto& id : json) if (id.is_string()) seen.insert(id.get<std::string>());
+        }
+        const auto media = fs::u8path(root_) / "media";
+        fs::create_directories(media);
+        const auto before = items_;
+        const auto seenBefore = seen.size();
+        for (const auto& item : included_) {
+            if (seen.count(item.id) || Find(item.id) || items_.size() >= kMaxLibraryItems) continue;
+            std::error_code error;
+            const auto original = source / fs::u8path(item.file);
+            const auto bytes = fs::file_size(original, error);
+            if (error || !bytes || bytes > kMaxWallpaperBytes) continue;
+            const auto target = media / fs::u8path(item.id + original.extension().u8string());
+            if (!LinkOrCopy(original, target)) continue;
+            LinkOrCopy(source / fs::u8path(item.preview), media / fs::u8path(item.id + ".preview.jpg"));
+            LibraryEntry entry;
+            entry.item.id = item.id;
+            entry.item.title = item.titleEn;
+            entry.item.kind = item.kind;
+            entry.item.width = item.width;
+            entry.item.height = item.height;
+            entry.item.sizeBytes = bytes;
+            entry.localPath = target.u8string();
+            entry.imported = true;
+            entry.protectedMedia = false;
+            items_.push_back(std::move(entry));
+            seen.insert(item.id);
+        }
+        if (seen.size() == seenBefore) return {true, {}, {}, {}};
+        const auto saved = Save();
+        if (!saved.ok) { items_ = before; return saved; }
+        const auto staging = fs::u8path(root_) / ("included-installed." + Unique() + ".tmp");
+        if (!WriteFlushed(staging, Json(seen).dump(2)) || !AtomicReplace(staging, seenPath)) {
+            std::error_code error; fs::remove(staging, error);
+            return Error("WALLPAPER_LIBRARY_WRITE");
+        }
+        return {true, {}, {}, {}};
+    } catch (...) { return Error("WALLPAPER_INCLUDED_INVALID"); }
+}
+
+const IncludedWallpaper* Library::Included(const std::string& id) const noexcept {
+    for (const auto& item : included_) if (item.id == id) return &item;
+    return nullptr;
+}
+
 std::optional<LibraryEntry> Library::Find(const std::string& id) const noexcept {
     try {
         const auto found = std::find_if(items_.begin(), items_.end(),
@@ -432,6 +521,7 @@ LibraryResult Library::Remove(const std::string& id) noexcept {
             const auto rollback = Save();
             return Error(rollback.ok ? "WALLPAPER_FILE_BUSY" : "WALLPAPER_LIBRARY_ROLLBACK");
         }
+        fs::remove(fs::u8path(root_) / "media" / fs::u8path(id + ".preview.jpg"), error);
         return {true, id, {}, {}};
     } catch (...) { return Error("WALLPAPER_LIBRARY_REMOVE"); }
 }

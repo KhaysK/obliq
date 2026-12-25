@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/countdown/countdown_view.h"
 #include <windows.h>
 #include <algorithm>
@@ -27,12 +28,12 @@ float Fitted(WidgetCanvas& c,const std::wstring& text,float size,float width,Wid
 }
 }
 std::wstring CountdownLead(const countdown::Reading& r){
-    return !r.set?L"Не задано":r.days>0?L"Осталось":r.days<0?L"Прошло":r.countUp?L"Первый день":L"Сегодня";
+    return !r.set?Tr(L"Не задано"):r.days>0?Tr(L"Осталось"):r.days<0?Tr(L"Прошло"):r.countUp?Tr(L"Первый день"):Tr(L"Сегодня");
 }
 std::wstring CountdownDate(calendar::Date date){
     const int weekday=calendar::Weekday(date);
     return std::to_wstring(date.day)+(date.month<10?L".0":L".")+std::to_wstring(date.month)+L"."+std::to_wstring(date.year)+L" "+
-        (weekday>=0?std::wstring(L" ")+kWeekdays[weekday]:std::wstring{});
+        (weekday>=0?std::wstring(L" ")+Tr(kWeekdays[weekday]):std::wstring{});
 }
 void DrawCountdown(WidgetCanvas& c,float width,float height,const countdown::Reading& r,const CountdownLook& look){
     const int style=std::clamp(look.style,1,kCountdownStyles);
@@ -44,7 +45,7 @@ void DrawCountdown(WidgetCanvas& c,float width,float height,const countdown::Rea
     const auto title=Wide(r.title),lead=CountdownLead(r);
     const bool today=r.set&&r.days==0&&!r.countUp;
     const std::wstring days=!r.set?L"--":today?L"0":std::to_wstring(std::abs(r.days));
-    const std::wstring date=r.set?CountdownDate(r.target):L"Выберите дату в настройках";
+    const std::wstring date=r.set?CountdownDate(r.target):Tr(L"Выберите дату в настройках");
     // The title in bold with what is being counted after it, as one centred line.
     const auto heading=[&](float y,float size,float maximum){
         const float gap=size*.36f;
@@ -79,7 +80,7 @@ void DrawCountdown(WidgetCanvas& c,float width,float height,const countdown::Rea
         c.Text(title,f.At(28,13,110,20),Fitted(c,title,12.5f*k,108*k,kBold),rgb,a,kBold);
         const float size=Fitted(c,days,46*k,104*k,kSemi),numberWidth=c.MeasureText(days,size,kSemi);
         c.Text(days,f.At(14,40,124,60),size,accent,aa,kSemi);
-        c.Text(L" дн.",{f.X(14)+numberWidth+5*k,f.Y(72),20*k,18*k},11*k,accent,aa,kSemi);
+        c.Text(Tr(L" дн."),{f.X(14)+numberWidth+5*k,f.Y(72),20*k,18*k},11*k,accent,aa,kSemi);
         c.Text(lead,f.At(16,102,120,14),10*k,accent,.92f*aa,kSemi);
         const std::wstring shortDate=r.set?std::to_wstring(r.target.year)+L"/"+std::to_wstring(r.target.month)+L"/"+std::to_wstring(r.target.day):date;
         c.Text(shortDate,f.At(16,120,124,14),Fitted(c,shortDate,10*k,122*k,WidgetTextWeight::Normal),rgb,.6f*a,WidgetTextWeight::Normal);

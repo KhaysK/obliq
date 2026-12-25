@@ -67,17 +67,11 @@ std::optional<Url> ParseUrl(std::string_view input, bool loopback) {
     url.met = url.host == L"api.met.no";
     if (url.met) {
         if (path.find(L"/weatherapi/locationforecast/") != 0) return {};
-    } else if (url.host == L"www.qweather.com") {
-        if (path != L"/v2/search") {
-            if (path.find(L"/weather/") != 0 || path.size() < 15 || path.substr(path.size()-5) != L".html") return {};
-            const auto slug = path.substr(9, path.size()-14);
-            if (!std::all_of(slug.begin(), slug.end(),
-                [](wchar_t c) { return (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9') || c == L'-'; })) return {};
-        }
     } else if (!((url.host == L"api.ip.sb" && path == L"/geoip") ||
         (url.host == L"ipinfo.io" && path == L"/json") ||
         (url.host == L"api-bdc.io" && path == L"/data/reverse-geocode-client") ||
-        (url.host == L"nominatim.openstreetmap.org" && path == L"/reverse"))) return {};
+        (url.host == L"nominatim.openstreetmap.org" && path == L"/reverse") ||
+        (url.host == L"lrclib.net" && path == L"/api/search"))) return {};
     return url;
 }
 // The request context stays alive until HANDLE_CLOSING, the final WinHTTP
@@ -172,7 +166,7 @@ weather::HttpResponse WeatherHttp::Get(const weather::HttpRequest& request, cons
             headers += Wide(h.first) + L": " + Wide(h.second) + L"\r\n";
         }
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(request.timeoutMs);
-        Handle session(WinHttpOpen(L"Lume/1.1.7 (Windows desktop weather)",
+        Handle session(WinHttpOpen(L"UyutDesktop/1.1.7 (Windows desktop widgets)",
             url->local || request.direct ? WINHTTP_ACCESS_TYPE_NO_PROXY : WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
         if (!session.value) return {};

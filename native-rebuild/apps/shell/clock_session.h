@@ -14,7 +14,7 @@
 namespace lume::shell {
 // One time widget: its window, its controller and where its settings are
 // kept. The first one saves into the application's settings file; those
-// added with 新建时间 each save into a file of their own (the caller's Save).
+// added with New clock each save into a file of their own (the caller's Save).
 // Shaped like the other widget sessions so that WidgetInstances can hold it.
 class ClockSession final {
 public:
@@ -35,7 +35,7 @@ public:
     std::wstring State() const { return ui::ClockPageState(controller_); }
     // The time widget has no material permission step; kept for the group.
     void SetMaterialSelectionHandler(MaterialSelectionHandler) {}
-    // 新建时间 in the right-click menu.
+    // New clock in the right-click menu.
     void SetCreateHandler(std::function<void()> handler) { create_ = std::move(handler); }
     // Whose glass settings and corner radius this time widget uses (glass_scope.h).
     void SetGlassScope(uint32_t scope) { runtime_.SetGlassScope(scope); }

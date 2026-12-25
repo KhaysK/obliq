@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/music_background_session.h"
 #include "platform/windows/text_util.h"
 
@@ -63,11 +64,11 @@ std::wstring ChooseWithDialog(HWND owner, IFileOpenDialog*& activeDialog) {
         ~DialogScope() { active = nullptr; dialog->Release(); }
     } scope{activeDialog, dialog};
     const COMDLG_FILTERSPEC filters[] = {
-        {L"Фото и видео для музыки", L"*.jpg;*.jpeg;*.png;*.webp;*.gif;*.mp4;*.webm"}
+        {Tr(L"Фото и видео для музыки"), L"*.jpg;*.jpeg;*.png;*.webp;*.gif;*.mp4;*.webm"}
     };
     dialog->SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM | FOS_DONTADDTORECENT);
     dialog->SetFileTypes(1, filters);
-    dialog->SetTitle(L"Выберите фон для музыки");
+    dialog->SetTitle(Tr(L"Выберите фон для музыки"));
     if (!activeDialog) return {};
     std::wstring result;
     if (SUCCEEDED(dialog->Show(owner))) {

@@ -1,4 +1,5 @@
 #include "platform/windows/weather/weather_worker.h"
+#include <stdexcept>
 #include <algorithm>
 #include <condition_variable>
 #include <mutex>

@@ -485,7 +485,7 @@ struct MusicSession::Impl {
             (scoreThread.joinable() && !scoreWorkerFinished));
     }
 
-    // ---- 音符律动 melody analysis ----
+    // ---- melody melody analysis ----
     // The page asks once per track while the style is shown; the analysis waits
     // for playback to have loaded that track's source, runs once per source on
     // its own worker, and keeps the last few results for replays.

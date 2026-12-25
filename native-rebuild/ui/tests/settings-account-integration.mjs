@@ -105,9 +105,9 @@ try {
   click("[data-titlebar-settings]");
   click('[data-settings-section="user"]');
   assert.equal(find('[data-account-action="logout"]').getAttribute("aria-disabled"),"true",
-    "顶部退出必须进入用户设置共用的账号操作等待状态");
+    "Сверху退出必须进入Аккаунт共用的账号操作等待Состояние");
   click('[data-account-action="logout"]');
-  assert.equal(logoutCommands().length,1,"顶部退出等待响应时，设置页不能重复发送退出");
+  assert.equal(logoutCommands().length,1,"Сверху退出等待响应时，Настройкистр.不能Повтор发送退出");
   receive({...account,revision:6,status:"signed-out",profile:null,error:"local-logout"});
   assert.equal(find("[data-account-profile]").hidden,true);
   assert.equal(find("[data-account-name-input]").value,"");
@@ -116,12 +116,12 @@ try {
   click('[data-account-action="logout"]');
   assert.deepEqual(logoutCommands()[1],logoutCommands()[0],"两个入口发送相同的原生退出命令");
   assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true",
-    "设置页发起退出后，顶部应立即同步忙碌，不必等原生快照");
+    "Настройкистр.发起退出后，Сверху应立即同步忙碌，不必等原生快照");
   click(".lume-titlebar__login");
   click('[data-account-menu-action="logout"]');
-  assert.equal(logoutCommands().length,2,"设置页退出等待响应时，顶部不能重复发送退出");
-  assert.doesNotMatch(find(".lume-titlebar__login").title,/disconnected|宿主未连接/,
-    "阻止重复操作不能误报宿主断开");
+  assert.equal(logoutCommands().length,2,"Настройкистр.退出等待响应时，Сверху不能Повтор发送退出");
+  assert.doesNotMatch(find(".lume-titlebar__login").title,/disconnected|宿主Не подключено/,
+    "阻止Повтор操作不能误报宿主断开");
   receive({...account,revision:8,busy:true});
   assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true");
   receive({...account,revision:7});
@@ -132,13 +132,13 @@ try {
   assert.equal(find("[data-lume-account-label]").textContent,"Test user","失败后保留已确认资料");
   click(".lume-titlebar__login");
   click('[data-account-menu-action="logout"]');
-  assert.equal(logoutCommands().length,3,"失败后可从另一个入口重试");
+  assert.equal(logoutCommands().length,3,"失败后可从另一个入口Повторить");
   receive({...account,revision:10,status:"signed-out",profile:null,error:"local-logout"});
   assert.equal(find("[data-lume-account-label]").textContent,"Sign in");
   click('[data-account-action="login"]');
   assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"true");
   receive({...account,revision:11,status:"authorizing",busy:true,profile:null});
-  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"false","共享忙碌不能阻止取消登录");
+  assert.equal(find(".lume-titlebar__login").getAttribute("aria-disabled"),"false","共享忙碌不能阻止Отменить вход");
   click(".lume-titlebar__login");
   assert.equal(commands.at(-1).action,"cancelLogin");
   receive({...account,revision:12,status:"signed-out",profile:null,error:"cancelled"});

@@ -7,11 +7,12 @@
 #include <vector>
 
 namespace lume::calendar {
+// Notes that a calendar draws under a day. The original program filled them
+// with Chinese lunar dates and festivals; this edition leaves them empty.
 struct LunarHoliday {
     std::string_view name;
     bool work = false;
 };
-
 struct LunarDetails {
     std::string_view label;
     std::string_view lunarDate;
@@ -19,12 +20,5 @@ struct LunarDetails {
     std::string_view solarTerm;
     std::optional<LunarHoliday> holiday;
 };
-
-// UTF-8 views refer to immutable program-lifetime storage. Invalid Gregorian
-// dates and dates outside 1900-01-01 through 2100-12-31 return empty details.
-// Holidays reproduce only the source's published schedules, never predictions.
-LunarDetails LookupLunar(Date date);
-// What the calendars draw. The Russian edition shows no Chinese lunar dates,
-// festivals or working-day marks; date arithmetic still uses LookupLunar.
 inline LunarDetails DisplayLunar(Date) { return {}; }
 }  // namespace lume::calendar

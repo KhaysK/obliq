@@ -80,7 +80,7 @@ month-picker frosted panel geometry.
 | 4 | (reserved) | scene downsampled 4x, then the same kernel |
 | 6 | liquid desktop widgets | profile 1 appearance with a small blend of size-scaled bevel refraction |
 
-液态玻璃 (`LumeMaterialParameters::frosted = 0` or `3`, `materials/liquid-glass-studio.h`) is a
+Liquid glass (`LumeMaterialParameters::frosted = 0` or `3`, `materials/liquid-glass-studio.h`) is a
 separate pixel shader, not an optical profile: a port of the final render path of
 iyinchao/liquid-glass-studio (`fragment-main.glsl`, `fragment-bg.glsl`). The earlier liquid
 shader is reachable only through the hidden value `frosted = 4`. The outline and its
@@ -140,13 +140,9 @@ material state. The scheduled reminder notification window remains opaque. These
 integrations do not establish full visual parity across every background, DPI and
 monitor.
 
-2026-09-27 圆角修复：液态和磨砂材质仅在轮廓附近按物理像素进行
-8×8 几何覆盖采样，内部和远离轮廓的像素直接取完整或零覆盖。
-阴影按剩余覆盖合成，不新增整窗超采样纹理，也不扩大常驻捕获范围。
-`material_shader_test.cpp` 使用独立 64×64 面积参考验证四档 DPI 的边缘，
-同时保留中心亮度、预乘透明度和折射检查。完整范围见
-[试装反馈报告](../../../../docs/verification/2026-09-27-trial-feedback.md)；
-这些检查不替代不同显卡和显示器的实机验收。
+Rounded corners: both materials sample the outline on an 8×8 grid per physical pixel
+near the edge only; pixels away from it are fully inside or outside. The shadow uses
+the remaining coverage, without an oversampled copy of the window.
 
 During Detach, UI-side retirement pumps sent window messages while waiting for the
 render worker, avoiding the worker's window-operation/UI-join deadlock. Lease

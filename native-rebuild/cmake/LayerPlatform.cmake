@@ -18,7 +18,6 @@ add_library(lume-platform-windows STATIC
   platform/windows/diagnostics/runtime_log.cpp
   platform/windows/wallpaper/media_server.cpp
   platform/windows/wallpaper/system_wallpaper.cpp
-  platform/windows/native_home_window.cpp
   platform/windows/local_settings_file_store.cpp
   platform/windows/todo/windows_local_time.cpp
 )
@@ -194,11 +193,6 @@ target_compile_definitions(lume-weather-view PRIVATE UNICODE _UNICODE WIN32_LEAN
 target_link_libraries(lume-weather-view PUBLIC lume-widget-ui lume-core)
 lume_enable_native_warnings(lume-weather-view)
 
-add_library(lume-almanac-view STATIC platform/windows/almanac/almanac_view.cpp)
-target_include_directories(lume-almanac-view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(lume-almanac-view PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(lume-almanac-view PUBLIC lume-widget-window)
-lume_enable_native_warnings(lume-almanac-view)
 target_include_directories(lume-performance-view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(lume-performance-view PUBLIC lume-widget-window lume-performance-runtime)
 lume_enable_native_warnings(lume-performance-view)
@@ -262,7 +256,7 @@ lume_enable_native_warnings(lume-native-reminder)
 
 add_subdirectory(platform/windows/taskbar)
 
-# Whole-song decode for the 音符律动 melody analysis; runs in the shell, apart
+# Whole-song decode for the melody analysis; runs in the shell, apart
 # from the playback host.
 add_library(lume-music-score-source STATIC platform/windows/music_score_source.cpp platform/windows/music_http_stream.cpp platform/windows/music_http_flac_decoder.cpp)
 target_include_directories(lume-music-score-source PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

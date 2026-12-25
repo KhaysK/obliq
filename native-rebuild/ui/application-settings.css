@@ -26,7 +26,7 @@
 .application-settings .setting-range input[type="range"]::-webkit-slider-runnable-track { background: linear-gradient(to right,var(--beauty-accent) 0 var(--range-progress),var(--range-track, #48484e) var(--range-progress) 100%); }
 .application-settings .setting-range input[type="range"]::-webkit-slider-thumb { background: var(--beauty-accent); }
 .application-settings .setting-range input[type="range"]::-moz-range-thumb, .application-settings .setting-range input[type="range"]::-moz-range-progress { background: var(--beauty-accent); }
-/* 目录行：只读路径 + 一个“更改…”按钮。 */
+/* Folder row: a read-only path and a "Change…" button. */
 .application-settings__path-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .application-settings__path {
   flex: 1 1 auto;
@@ -160,7 +160,7 @@
 .application-settings__support-help a:focus-visible { outline: 2px solid var(--beauty-accent); outline-offset: 4px; border-radius: 2px; }
 .application-account { width: min(100%, 720px); display: grid; gap: 22px; letter-spacing: 0; }
 .application-account [data-account-profile] { display: grid; gap: 22px; }
-/* 给外扩 5px 的 VIP 圆框留出空间，避免被设置面板的滚动边界裁切。 */
+/* Room for the 5px ring around the picture, so that the scroll edge does not cut it. */
 .application-account__header { display: flex; align-items: center; gap: 18px; padding-left: 6px; }
 .application-account__avatar-frame {
   position: relative;

@@ -5,7 +5,7 @@ namespace lume::widget {
 struct Preferences {
     bool enabled=false,locked=false,frosted=false,placed=false;  // New widgets start on liquid glass.
     bool transparent=false;  // No material or hover pane; draw directly over the desktop.
-    bool solid=false;  // "普通": an opaque panel without glass.
+    bool solid=false;  // "plain": an opaque panel without glass.
     int panelColor=0x2c2c2e;  // RGB of the solid panel.
     int x=0,y=0,width=400,height=190;
     bool acrylic=false;

@@ -12,35 +12,35 @@ const store={
   saved:true,
 };
 const groups=()=>[
-  ['material',t('玻璃材质','Стекло'),[
-    ['refThickness',t('折射厚度','Толщина')],['refDistance',t('背景距离','Расстояние до фона')],
-    ['refFactor',t('折射系数','Преломление')],['refDispersion',t('色散增益','Радужные края')],
-    ['tint',t('色调','Оттенок')],['tintAlpha',t('色调浓度','Сила оттенка')],
-    ['blurRadius',t('模糊半径','Размытие')],['blurEdge',t('模糊边缘','Размывать края')]]],
-  ['lighting',t('光照','Свет'),[
-    ['glareAngle',t('光照角度','Угол света')],['glareFactor',t('高光强度','Яркость блика')],
-    ['glareRange',t('高光范围','Размер блика')],['glareHardness',t('高光硬度','Резкость блика')],
-    ['glareConvergence',t('高光聚拢度','Собранность блика')],
-    ['glareOppositeFactor',t('高光对侧强度','Блик с другой стороны')]]],
-  ['reflection',t('反射','Отражение'),[
-    ['fresnelFactor',t('菲涅尔强度','Сила отражения у краёв')],['fresnelRange',t('菲涅尔范围','Ширина отражения у краёв')],
-    ['fresnelHardness',t('菲涅尔硬度','Резкость отражения у краёв')]]],
-  ['darkEdge',t('暗边','Тёмный край'),[
-    ['darkEdgeFactor',t('强度 (%)','Сила (%)')],['darkEdgeWidth',t('宽度 (px)','Ширина (пикс.)')],
-    ['darkEdgeRange',t('截止范围 (%)','Охват (%)')],['darkEdgeFade',t('渐隐比例 (%)','Затухание (%)')],
-    ['darkEdgeSoftness',t('边宽柔化 (px)','Мягкость (пикс.)')],['darkEdgeLighting',t('受光权重 (%)','Доля света (%)')]]],
-  ['shadow',t('阴影','Тень'),[
-    ['shadowFactor',t('阴影强度','Сила тени')],['shadowExpand',t('阴影扩散','Размер тени')],
-    ['shadowX',t('阴影位置 X','Сдвиг тени по ширине')],['shadowY',t('阴影位置 Y','Сдвиг тени по высоте')]]],
+  ['material',t('Стекло','Glass material'),[
+    ['refThickness',t('Толщина','Thickness')],['refDistance',t('Расстояние до фона','Backdrop gap')],
+    ['refFactor',t('Преломление','Refractive index')],['refDispersion',t('Радужные края','Dispersion')],
+    ['tint',t('Оттенок','Tint')],['tintAlpha',t('Сила оттенка','Tint strength')],
+    ['blurRadius',t('Размытие','Blur radius')],['blurEdge',t('Размывать края','Blur edges')]]],
+  ['lighting',t('Свет','Lighting'),[
+    ['glareAngle',t('Угол света','Light angle')],['glareFactor',t('Яркость блика','Highlight intensity')],
+    ['glareRange',t('Размер блика','Highlight range')],['glareHardness',t('Резкость блика','Highlight hardness')],
+    ['glareConvergence',t('Собранность блика','Highlight concentration')],
+    ['glareOppositeFactor',t('Блик с другой стороны','Opposite side highlight')]]],
+  ['reflection',t('Отражение','Reflection'),[
+    ['fresnelFactor',t('Сила отражения у краёв','Fresnel intensity')],['fresnelRange',t('Ширина отражения у краёв','Fresnel range')],
+    ['fresnelHardness',t('Резкость отражения у краёв','Fresnel hardness')]]],
+  ['darkEdge',t('Тёмный край','Dark edge'),[
+    ['darkEdgeFactor',t('Сила (%)','Intensity (%)')],['darkEdgeWidth',t('Ширина (пикс.)','Width (px)')],
+    ['darkEdgeRange',t('Охват (%)','Coverage (%)')],['darkEdgeFade',t('Затухание (%)','Fade (%)')],
+    ['darkEdgeSoftness',t('Мягкость (пикс.)','Softness (px)')],['darkEdgeLighting',t('Доля света (%)','Light mix (%)')]]],
+  ['shadow',t('Тень','Shadow'),[
+    ['shadowFactor',t('Сила тени','Shadow intensity')],['shadowExpand',t('Размер тени','Shadow spread')],
+    ['shadowX',t('Сдвиг тени по ширине','Shadow offset X')],['shadowY',t('Сдвиг тени по высоте','Shadow offset Y')]]],
 ];
-const frostRows=()=>[['frostTint',t('取色强度','Цвет от фона')],['frostBlur',t('模糊','Размытие')],['frostBrightness',t('亮度','Яркость')]];
+const frostRows=()=>[['frostTint',t('Цвет от фона','Colour pick-up')],['frostBlur',t('Размытие','Blur')],['frostBrightness',t('Яркость','Brightness')]];
 const acrylicRows=()=>[
-  ['acrylicColor',t('色调','Оттенок')],
-  ['acrylicOpacity',t('色调浓度 (%)','Сила оттенка (%)')],
-  ['acrylicBlur',t('壁纸模糊 (%)','Размытие обоев (%)')],
-  ['acrylicGrain',t('颗粒强度 (%)','Зернистость (%)')],
+  ['acrylicColor',t('Оттенок','Tint')],
+  ['acrylicOpacity',t('Сила оттенка (%)','Tint strength (%)')],
+  ['acrylicBlur',t('Размытие обоев (%)','Wallpaper blur (%)')],
+  ['acrylicGrain',t('Зернистость (%)','Grain intensity (%)')],
 ];
-const acrylicTitle=()=>t('亚克力材质','Акрил');
+const acrylicTitle=()=>t('Акрил','Acrylic');
 const progress=(key,value)=>{const [min,max]=glassRanges[key];return (value-min)/(max-min)*100;};
 const hex=values=>'#'+['tintRed','tintGreen','tintBlue'].map(key=>Math.round(values[key]).toString(16).padStart(2,'0')).join('');
 const acrylicHex=values=>'#'+values.acrylicColor.toString(16).padStart(6,'0');
@@ -63,11 +63,11 @@ function row(component,key,label,values) {
 // The section a page puts below its material choice. sync() hides it while
 // the component uses another material.
 export function glassSettingsSection(component) {
-  const values=store.values[component],reset=t('恢复玻璃默认值','Сбросить стекло');
+  const values=store.values[component],reset=t('Сбросить стекло','Restore glass defaults');
   // The corner radius applies to every material, so its block is always shown.
-  const shape=cornerComponents.includes(component)?`<section class="glass-settings" data-glass-settings="${component}" data-glass-shape><div class="glass-settings__head"><h2>${t('外形','Форма')}</h2></div><div class="glass-settings__panel"><div class="glass-settings__grid">${row(component,'cornerRadius',t('圆角 (px)','Скругление углов (пикс.)'),values)}</div></div></section>`:'';
-  return shape+`<section class="glass-settings" data-glass-settings="${component}" hidden><div class="glass-settings__head"><h2 data-glass-title>${t('液态玻璃','Жидкое стекло')}</h2><button type="button" class="reset settings-reset-button" data-glass-reset aria-label="${h(reset)}" title="${h(reset)}"><span class="settings-reset-button__text">${t('恢复默认','Сбросить настройки')}</span></button></div>`+
-    `<p class="glass-settings__note glass-settings__note--error" data-glass-status role="status"${store.saved?' hidden':''}>${t('未能保存，当前调整只在本次运行期间有效。','Не удалось сохранить: изменения пропадут после закрытия программы.')}</p>`+
+  const shape=cornerComponents.includes(component)?`<section class="glass-settings" data-glass-settings="${component}" data-glass-shape><div class="glass-settings__head"><h2>${t('Форма','Shape')}</h2></div><div class="glass-settings__panel"><div class="glass-settings__grid">${row(component,'cornerRadius',t('Скругление углов (пикс.)','Corner radius (px)'),values)}</div></div></section>`:'';
+  return shape+`<section class="glass-settings" data-glass-settings="${component}" hidden><div class="glass-settings__head"><h2 data-glass-title>${t('Жидкое стекло','Liquid glass')}</h2><button type="button" class="reset settings-reset-button" data-glass-reset aria-label="${h(reset)}" title="${h(reset)}"><span class="settings-reset-button__text">${t('Сбросить настройки','Restore defaults')}</span></button></div>`+
+    `<p class="glass-settings__note glass-settings__note--error" data-glass-status role="status"${store.saved?' hidden':''}>${t('Не удалось сохранить: изменения пропадут после закрытия программы.','Could not save; the changes last only until Uyut closes.')}</p>`+
     // One panel: the groups are tabs along its top, and the group on show
     // lays its controls out in two columns.
     `<div class="glass-settings__panel" data-glass-groups><div class="glass-settings__tabs" role="tablist">${groups().map(([id,label])=>
@@ -111,8 +111,8 @@ export function mountGlassSettings(root,{send,isLiquid=()=>true,isFrosted=()=>fa
     section.querySelector('[data-glass-groups]').hidden=!liquid;
     section.querySelector('[data-glass-frost]').hidden=!frosted;
     section.querySelector('[data-glass-acrylic]').hidden=!acrylic;
-    section.querySelector('[data-glass-title]').textContent=acrylic?acrylicTitle():frosted?t('磨砂玻璃','Матовое стекло'):t('液态玻璃','Жидкое стекло');
-    const resetLabel=acrylic?t('恢复亚克力材质默认值','Сбросить акрил'):t('恢复玻璃默认值','Сбросить стекло');
+    section.querySelector('[data-glass-title]').textContent=acrylic?acrylicTitle():frosted?t('Матовое стекло','Frosted glass'):t('Жидкое стекло','Liquid glass');
+    const resetLabel=acrylic?t('Сбросить акрил','Restore acrylic defaults'):t('Сбросить стекло','Restore glass defaults');
     const resetButton=section.querySelector('[data-glass-reset]');
     resetButton.title=resetLabel;
     resetButton.setAttribute('aria-label',resetLabel);

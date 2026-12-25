@@ -13,10 +13,10 @@ enum class CalendarHitKind { Blank,Previous,Title,Next,Create,List,Day,Today,Vie
 struct CalendarHit { CalendarHitKind kind=CalendarHitKind::Blank; int day=-1; };
 struct CalendarLayout {
     CalendarRect content,header,weekdays,days,summary,agenda,previous,title,next,create,list,picker,islandToday;
-    // Todo theme ("待办日历"): date heading, today button, next-item card, the
+    // Todo theme ("to-do calendar"): date heading, today button, next-item card, the
     // selected day's schedule and the upcoming list below.
     CalendarRect boardHeading,boardToday,boardNext,boardDay,boardUpcoming;
-    // The 全/日/周/月 switcher, and the area the day/week/month views fill.
+    // The all/day/week/month switcher, and the area the day/week/month views fill.
     std::array<CalendarRect,4> boardViews{};
     CalendarRect boardBody;
     std::array<CalendarRect,42> cells{};

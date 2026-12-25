@@ -46,7 +46,7 @@ inline bool OwnedFile(std::wstring_view name, std::wstring_view folder) {
     static constexpr std::wstring_view widgets[]{
         L"ui-preferences.json", L"calendar-preferences.json", L"performance-preferences.json",
         L"pomodoro-preferences.json", L"countdown-preferences.json", L"moments-preferences.json",
-        L"spectrum-preferences.json", L"almanac-preferences.json", L"today-todo-preferences.json",
+        L"spectrum-preferences.json", L"today-todo-preferences.json",
         L"weather-preferences.json", L"music-widget.json"
     };
     for (const auto suffix : {L".paused", L".timer", L".event", L".media", L".look"})

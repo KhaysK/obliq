@@ -8,15 +8,15 @@ import {dateRe} from './todo-common.js';
 const webview=globalThis.chrome?.webview;
 const post=(action,fields={})=>{try{webview?.postMessage({version:1,scope:'todo-editor',action,...fields});}catch{}};
 const container=document.querySelector('[data-tb-sheet]');
-const errorText=code=>code==='invalid-time'?t('结束时间需要晚于开始时间。','Конец должен быть позже начала.'):
-  code==='not-found'?t('这项任务已不存在。','Этой задачи больше нет.'):
-  code==='read-only'||code==='save'||code==='stale'?t('待办暂时无法保存，请稍后再试。','Сейчас задачи сохранить нельзя.'):
-  code==='limit'?t('子任务或待办数量已达上限。','Слишком много задач или подзадач.'):t('请检查填写的内容。','Проверьте, что вы ввели.');
+const errorText=code=>code==='invalid-time'?t('Конец должен быть позже начала.','The end must be after the start.'):
+  code==='not-found'?t('Этой задачи больше нет.','This task no longer exists.'):
+  code==='read-only'||code==='save'||code==='stale'?t('Сейчас задачи сохранить нельзя.','To-dos could not be saved right now.'):
+  code==='limit'?t('Слишком много задач или подзадач.','The task or sub-step limit has been reached.'):t('Проверьте, что вы ввели.','Check the details you entered.');
 let sheet=null;
 function open(message){
-  setLanguage(message.english?'en':'zh');
-  document.documentElement.lang=message.english?'en':'zh-CN';
-  document.title=message.english?'Задача':'Lume 待办';
+  setLanguage(message.english?'en':'ru');
+  document.documentElement.lang=message.english?'en':'ru';
+  document.title=message.english?'Task':'Задача';
   const today=dateRe.test(message.today)?message.today:message.date;
   const task=message.task&&typeof message.task==='object'?message.task:null;
   sheet=openTodoSheet(container,{draft:draftOf(task,dateRe.test(message.date)?message.date:today),today,original:task,standalone:true,

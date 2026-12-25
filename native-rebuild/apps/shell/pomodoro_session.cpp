@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/pomodoro_session.h"
 #include "apps/shell/picker_graphics.h"
 #include "apps/shell/widget_shell.h"
@@ -60,7 +61,7 @@ bool Save(settings::IFileStore& files,const std::string& path,const Stored& stor
     if(files.Write(pending,json.dump())&&files.Rename(pending,path))return true;
     files.Remove(pending);return false;
 }
-const std::vector<std::wstring> kStyleNames{L"Стиль 1",L"Стиль 2"};
+const std::vector<std::wstring> kStyleNames{Tr(L"Стиль 1"),Tr(L"Стиль 2")};
 }
 struct PomodoroSession::Impl{
     Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
@@ -71,7 +72,7 @@ struct PomodoroSession::Impl{
     }
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="pomodoro";ports.windowTitle=L"Помодоро";
+        ports.type="pomodoro";ports.windowTitle=Tr(L"Помодоро");
         ports.enable=ui::PageCommand::PomodoroEnable;ports.disable=ui::PageCommand::PomodoroDisable;
         ports.liquid=ui::PageCommand::PomodoroLiquidGlass;ports.frosted=ui::PageCommand::PomodoroFrostedGlass;ports.none=ui::PageCommand::PomodoroMaterialNone;ports.acrylic=ui::PageCommand::PomodoroAcrylic;
         ports.reset=ui::PageCommand::PomodoroReset;
@@ -80,8 +81,8 @@ struct PomodoroSession::Impl{
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& prefs,bool canCreate){
             // The timer is worked from the widget's buttons and the settings
             // page; the menu has only what every widget's menu has.
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"Стиль помодоро",kStyleNames,stored.look.style,prefs.frosted,prefs.locked,
-                canCreate?L"Новый помодоро":nullptr,prefs.transparent,true,prefs.acrylic);
+            return LumeWidgetMenu::ShowPanel(owner,point,{},Tr(L"Стиль помодоро"),kStyleNames,stored.look.style,prefs.frosted,prefs.locked,
+                canCreate?Tr(L"Новый помодоро"):nullptr,prefs.transparent,true,prefs.acrylic);
         };
         ports.command=[this](UINT command){
             if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kPomodoroStyles){

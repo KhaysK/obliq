@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/todo_sheet_window.h"
 #include "core/todo/todo_sheet.h"
 #include "core/todo/todo_time.h"
@@ -37,7 +38,7 @@ constexpr std::array<const char*,5> kRepeats{"none","daily","weekdays","weekly",
 constexpr std::array<int,9> kReminders{-1,0,5,10,15,30,60,1440,-2};
 std::atomic<bool> english{false};
 std::atomic<unsigned long long> nextStep{0};
-std::wstring Tr(bool en,const wchar_t* zh,const wchar_t* translated) { return en?translated:zh; }
+std::wstring Pick(bool en,const wchar_t* ru,const wchar_t* translated) { return en?translated:ru; }
 SYSTEMTIME NativeDate(calendar::Date date,int hour=0,int minute=0) {
     SYSTEMTIME value{};value.wYear=static_cast<WORD>(date.year);value.wMonth=static_cast<WORD>(date.month);
     value.wDay=static_cast<WORD>(date.day);value.wHour=static_cast<WORD>(hour);value.wMinute=static_cast<WORD>(minute);return value;
@@ -111,7 +112,7 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
     HFONT titleFont=nullptr;
     ~Impl(){if(titleFont)DeleteObject(titleFont);}
 
-    std::wstring T(const wchar_t* zh,const wchar_t* translated)const{return Tr(en,zh,translated);}
+    std::wstring T(const wchar_t* zh,const wchar_t* translated)const{return Pick(en,zh,translated);}
     HWND Get(int id)const {return GetDlgItem(id==SaveButton||id==CancelButton||id==CloseButton||id==DeleteButton?window:form,id);}
     todo::Millis Current()const{return nowProvider?nowProvider():openedAt;}
     calendar::Date TodayDate()const{const auto local=time->ToLocal(Current());return local?local->date:calendar::Date{};}
@@ -167,8 +168,8 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         step.remove=Button(id+2,L"×");steps.push_back(std::move(step));
     }
     void FooterControls() {
-        Button(SaveButton,existing?T(L"Сохранить",L"Сохранить"):T(L"Новая задача",L"Новая задача"));Button(CancelButton,T(L"Отмена",L"Отмена"));
-        Button(CloseButton,L"×");if(!countdown)Button(DeleteButton,T(L"Удалить",L"Удалить"));
+        Button(SaveButton,existing?T(L"Сохранить",L"Save"):T(L"Новая задача",L"Add task"));Button(CancelButton,T(L"Отмена",L"Cancel"));
+        Button(CloseButton,L"×");if(!countdown)Button(DeleteButton,T(L"Удалить",L"Delete"));
     }
     bool CreateControls() {
         INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_DATE_CLASSES};if(!InitCommonControlsEx(&controls))return false;
@@ -184,48 +185,48 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         if(!viewport||!form)return false;
         Add(Title,L"EDIT",todo_ui::Wide(draft["title"].get<std::string>()),ES_AUTOHSCROLL);
         SendMessageW(Get(Title),EM_SETLIMITTEXT,500,0);
-        SendMessageW(Get(Title),EM_SETCUEBANNER,TRUE,reinterpret_cast<LPARAM>(countdown?(en?L"Название события":L"Название события"):(en?L"Название задачи":L"Название задачи")));
-        titleFont=CreateFontW(-todo_ui::Px(16,dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"В работе"));
+        SendMessageW(Get(Title),EM_SETCUEBANNER,TRUE,reinterpret_cast<LPARAM>(countdown?(en?L"Event name":Tr(L"Название события")):(en?L"Task name":Tr(L"Название задачи"))));
+        titleFont=CreateFontW(-todo_ui::Px(16,dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family());
         SendMessageW(Get(Title),WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
         DateControl(Date,false);
         if(countdown){
-            Button(CountUp,T(L"Сколько прошло",L"Сколько прошло"));Button(CountDown,T(L"Отсчёт дней",L"Отсчёт дней"));
-            Button(Reminder,T(L"Напоминание",L"Напоминание"));
+            Button(CountUp,T(L"Сколько прошло",L"Count up"));Button(CountDown,T(L"Отсчёт дней",L"Countdown"));
+            Button(Reminder,T(L"Напоминание",L"Reminder"));
             if(countdownAppearance){
-                if(!countdownAppearance->singleColor)Button(CountdownText,T(L"Цвет текста",L"Цвет текста"));
-                Button(CountdownBackground,countdownAppearance->singleColor?T(L"Цвет",L"Цвет"):T(L"Цвет фона",L"Цвет фона"));
+                if(!countdownAppearance->singleColor)Button(CountdownText,T(L"Цвет текста",L"Text color"));
+                Button(CountdownBackground,countdownAppearance->singleColor?T(L"Цвет",L"Colour"):T(L"Цвет фона",L"Background color"));
             }
             FooterControls();
             return !creationFailed;
         }
-        Button(Pending,T(L"В работе",L"В работе"));Button(Complete,T(L"Готово",L"Готово"));
-        for(int i=0;i<6;++i)Button(ColorFirst+i,T(L"Цвет",L"Цвет"));
-        Button(AllDay,T(L"Весь день",L"Весь день"));Button(Timed,T(L"Точное время",L"Точное время"));
+        Button(Pending,T(L"В работе",L"To do"));Button(Complete,T(L"Готово",L"Done"));
+        for(int i=0;i<6;++i)Button(ColorFirst+i,T(L"Цвет",L"Colour"));
+        Button(AllDay,T(L"Весь день",L"All day"));Button(Timed,T(L"Точное время",L"At a time"));
         DateControl(StartTime,true);DateControl(EndTime,true);
         Add(Days,L"EDIT",std::to_wstring(draft["days"].get<int>()),ES_NUMBER|ES_CENTER);SendMessageW(Get(Days),EM_SETLIMITTEXT,3,0);
         Button(LessDays,L"−");Button(MoreDays,L"+");
-        Button(Today,T(L"Сегодня",L"Сегодня"));Button(Tomorrow,T(L"Завтра",L"Завтра"));
-        Button(Weekend,T(L"Выходные",L"Выходные"));Button(Monday,T(L"Понедельник",L"Понедельник"));
+        Button(Today,T(L"Сегодня",L"Today"));Button(Tomorrow,T(L"Завтра",L"Tomorrow"));
+        Button(Weekend,T(L"Выходные",L"Weekend"));Button(Monday,T(L"Понедельник",L"Monday"));
         Button(Reminder,L"");SetWindowSubclass(Get(Reminder),SelectorProc,2,reinterpret_cast<DWORD_PTR>(this));
         const wchar_t* remindersZh[]{L"Не напоминать",L"В момент начала",L"За 5 минут",L"За 10 минут",L"За 15 минут",L"За 30 минут",L"За 1 час",L"За 1 день",L"Оставить прежнее"};
-        const wchar_t* remindersEn[]{L"Нет",L"В момент начала",L"За 5 минут",L"За 10 минут",L"За 15 минут",L"За 30 минут",L"За 1 час",L"За 1 день",L"Оставить прежнее"};
+        const wchar_t* remindersEn[]{L"None",L"At start",L"5 minutes before",L"10 minutes before",L"15 minutes before",L"30 minutes before",L"1 hour before",L"1 day before",L"Keep reminder"};
         const auto reminder=draft["reminder"].get<int>();
         selections[Reminder]=-1;
         for(int i=0;i<9;++i){choices[Reminder].push_back(en?remindersEn[i]:remindersZh[i]);if(kReminders[i]==reminder)selections[Reminder]=i;}
         if(selections[Reminder]<0){
-            const auto text=en?std::to_wstring(reminder)+L" мин до":L"За "+std::to_wstring(reminder)+L" мин";
+            const auto text=en?std::to_wstring(reminder)+L" minutes before":Tr(L"За ")+std::to_wstring(reminder)+Tr(L" мин");
             choices[Reminder].push_back(text);selections[Reminder]=9;
         }
         Button(Repeat,L"");SetWindowSubclass(Get(Repeat),SelectorProc,2,reinterpret_cast<DWORD_PTR>(this));
         const wchar_t* repeatZh[]{L"Не повторять",L"Каждый день",L"По будням",L"Каждую неделю",L"Каждый месяц"};
-        const wchar_t* repeatEn[]{L"Не повторять",L"Каждый день",L"По будням",L"Каждую неделю",L"Каждый месяц"};
+        const wchar_t* repeatEn[]{L"Never",L"Every day",L"Weekdays",L"Every week",L"Every month"};
         for(int i=0;i<5;++i){choices[Repeat].push_back(en?repeatEn[i]:repeatZh[i]);if(draft["frequency"]==kRepeats[i])selections[Repeat]=i;}
         SelectorText(Reminder);SelectorText(Repeat);
-        Button(More,T(L"Ещё: подзадачи и описание",L"Ещё: подзадачи и описание"));
+        Button(More,T(L"Ещё: подзадачи и описание",L"More options · sub-steps and notes"));
         for(const auto& step:draft["subtasks"])AddStepRow(step);
         Add(StepInput,L"EDIT",L"",ES_AUTOHSCROLL);SendMessageW(Get(StepInput),EM_SETLIMITTEXT,500,0);
-        SendMessageW(Get(StepInput),EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(en?L"Добавьте подзадачу и нажмите Enter":L"Добавьте подзадачу и нажмите Enter"));
-        Button(AddStep,T(L"Добавить",L"Добавить"));
+        SendMessageW(Get(StepInput),EM_SETCUEBANNER,FALSE,reinterpret_cast<LPARAM>(en?L"Add a sub-step, then press Enter":Tr(L"Добавьте подзадачу и нажмите Enter")));
+        Button(AddStep,T(L"Добавить",L"Add"));
         Add(Notes,L"EDIT",todo_ui::Wide(draft["notes"].get<std::string>()),ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN|WS_VSCROLL);
         SendMessageW(Get(Notes),EM_SETLIMITTEXT,10000,0);
         FooterControls();
@@ -251,7 +252,7 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         edit(Title,{0,y,inner,52});y+=68;
         if(countdown){
             Move(Get(CountUp),{0,y,inner/2-4,34});Move(Get(CountDown),{inner/2+4,y,inner/2-4,34});y+=42;
-            LabelAt(countdownAppearance&&countdownAppearance->countUp?T(L"Дата начала",L"Дата начала"):T(L"Нужная дата",L"Нужная дата"),y+12,0,half);
+            LabelAt(countdownAppearance&&countdownAppearance->countUp?T(L"Дата начала",L"Start date"):T(L"Нужная дата",L"Target date"),y+12,0,half);
             Move(Get(Date),{half,y,inner-half,42});y+=56;
             Move(Get(Reminder),{0,y,inner,34});y+=42;
             if(countdownAppearance){
@@ -259,33 +260,33 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
                     LabelAt(label,y+12,0,half);
                     Move(Get(id),{half,y,inner-half,42});y+=56;
                 };
-                if(!countdownAppearance->singleColor)colorRow(CountdownText,T(L"Цвет текста",L"Цвет текста"));
-                colorRow(CountdownBackground,countdownAppearance->singleColor?T(L"Цвет",L"Цвет"):T(L"Цвет фона",L"Цвет фона"));
+                if(!countdownAppearance->singleColor)colorRow(CountdownText,T(L"Цвет текста",L"Text color"));
+                colorRow(CountdownBackground,countdownAppearance->singleColor?T(L"Цвет",L"Colour"):T(L"Цвет фона",L"Background color"));
             }
         }else{
             const float colorLeft=existing?half+14:0;
-            if(existing){LabelAt(T(L"Состояние",L"Состояние"),y,0,half);statusFrame={0,y+24,half,42};
+            if(existing){LabelAt(T(L"Состояние",L"Status"),y,0,half);statusFrame={0,y+24,half,42};
                 Move(Get(Pending),{4,y+28,(half-8)/2,34});Move(Get(Complete),{half/2,y+28,(half-8)/2,34});}
             else {ShowWindow(Get(Pending),SW_HIDE);ShowWindow(Get(Complete),SW_HIDE);}
-            LabelAt(T(L"Цвет",L"Цвет"),y,colorLeft,half);y+=24;
+            LabelAt(T(L"Цвет",L"Colour"),y,colorLeft,half);y+=24;
             for(int i=0;i<6;++i)Move(Get(ColorFirst+i),{colorLeft+i*36.f,y,36,42});y+=58;
-            LabelAt(T(L"Когда",L"Когда"),y);y+=24;
+            LabelAt(T(L"Когда",L"Schedule"),y);y+=24;
             scheduleFrame={0,y,inner,42};Move(Get(AllDay),{4,y+4,(inner-8)/2,34});Move(Get(Timed),{inner/2,y+4,(inner-8)/2,34});y+=58;
-            LabelAt(T(L"Дата",L"Дата"),y,0,half);LabelAt(T(L"Сколько дней",L"Сколько дней"),y,half+14,half);y+=24;
+            LabelAt(T(L"Дата",L"Date"),y,0,half);LabelAt(T(L"Сколько дней",L"Duration"),y,half+14,half);y+=24;
             Move(Get(Date),{0,y,half,42});durationFrame={half+14,y,half,42};Move(Get(LessDays),{half+16,y+4,34,34});
             Move(Get(Days),{half+54,y+8,std::max(30.f,half-116),26});Move(Get(MoreDays),{inner-36,y+4,34,34});y+=54;
             float quickX=0;for(int i=0;i<4;++i){const float quickWidth=en?(i>1?100.f:68.f):(i>1?66.f:54.f);Move(Get(Today+i),{quickX,y,quickWidth,30});quickX+=quickWidth+8;}y+=42;
             const bool timed=!draft["allDay"].get<bool>();
-            if(timed){LabelAt(T(L"Начало",L"Начало"),y,0,half);LabelAt(T(L"Конец",L"Конец"),y,half+14,half);y+=24;}
+            if(timed){LabelAt(T(L"Начало",L"Starts"),y,0,half);LabelAt(T(L"Конец",L"Ends"),y,half+14,half);y+=24;}
             Move(Get(StartTime),{0,y,half,42},timed);Move(Get(EndTime),{half+14,y,half,42},timed);if(timed)y+=58;
             hintFrame={0,y,inner,34};y+=50;
-            LabelAt(T(L"Напоминание",L"Напоминание"),y,0,half);LabelAt(T(L"Повтор",L"Повтор"),y,half+14,half);y+=24;
+            LabelAt(T(L"Напоминание",L"Reminder"),y,0,half);LabelAt(T(L"Повтор",L"Repeat"),y,half+14,half);y+=24;
             Move(Get(Reminder),{0,y,half,42});Move(Get(Repeat),{half+14,y,half,42});y+=58;
             moreLine=y;Move(Get(More),{-8,y+15,inner+16,36});y+=65;
-            if(more){LabelAt(T(L"Подзадачи",L"Подзадачи"),y);y+=24;}
+            if(more){LabelAt(T(L"Подзадачи",L"Sub-steps"),y);y+=24;}
             for(auto& step:steps){Move(step.check,{0,y,28,34},more);edit(GetDlgCtrlID(step.title),{36,y,inner-72,34},more);Move(step.remove,{inner-28,y,28,34},more);if(more)y+=42;}
             edit(StepInput,{0,y,inner-76,42},more);Move(Get(AddStep),{inner-68,y,68,42},more);
-            if(more){y+=58;LabelAt(T(L"Описание",L"Описание"),y);y+=24;}
+            if(more){y+=58;LabelAt(T(L"Описание",L"Notes"),y);y+=24;}
             edit(Notes,{0,y,inner,100},more);if(more)y+=116;
         }
         contentHeight=y;scroll=std::clamp(scroll,0.f,std::max(0.f,contentHeight-viewportHeight));
@@ -329,10 +330,10 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         return fields;
     }
     void Result(const std::string& error) {
-        busy=false;feedback=error=="invalid-time"?T(L"Проверьте дату и время: конец должен быть позже начала.",L"Проверьте дату и время: конец должен быть позже начала."):
-            error=="limit"?T(L"Слишком много задач или подзадач.",L"Слишком много задач или подзадач."):
-            error=="invalid-task"||error=="invalid"?T(L"Введите название задачи и подзадач.",L"Введите название задачи и подзадач."):
-            T(L"Не удалось сохранить задачу. Попробуйте позже.",L"Не удалось сохранить задачу. Попробуйте позже.");
+        busy=false;feedback=error=="invalid-time"?T(L"Проверьте дату и время: конец должен быть позже начала.",L"Check the dates and times."):
+            error=="limit"?T(L"Слишком много задач или подзадач.",L"The task or sub-step limit was reached."):
+            error=="invalid-task"||error=="invalid"?T(L"Введите название задачи и подзадач.",L"Enter a task name and valid sub-steps."):
+            T(L"Не удалось сохранить задачу. Попробуйте позже.",L"The task could not be saved. Try again.");
         UpdateSave();if(window)InvalidateRect(window,nullptr,FALSE);
     }
     void SaveCommands(const Json& commands) {
@@ -462,15 +463,15 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         return 0;
     }
     std::wstring Day(calendar::Date day)const {
-        if(day==TodayDate())return T(L"Сегодня",L"Сегодня");
+        if(day==TodayDate())return T(L"Сегодня",L"today");
         wchar_t text[48]{};if(en)swprintf_s(text,L"%02d.%02d.%04d",day.day,day.month,day.year);
         else swprintf_s(text,L"%d.%02d",day.day,day.month);return text;
     }
     std::wstring ScheduleHint()const {
         const auto date=dates.at(Date);const calendar::Date first{date.wYear,date.wMonth,date.wDay};int count=1;todo_ui::Number(Get(Days),1,366,count);
         const auto last=calendar::AddDays(first,count-1).value_or(first);
-        if(draft["allDay"].get<bool>())return count==1?T(L"Весь день · до ",L"Весь день · до ")+Day(last):
-            T(L"Весь день · ",L"Весь день · ")+Day(first)+T(L" – ",L" – ")+Day(last)+T(L", дней: ",L", дней: ")+std::to_wstring(count)+T(L" дн.",L" дн.");
+        if(draft["allDay"].get<bool>())return count==1?T(L"Весь день · до ",L"All day · ends ")+Day(last):
+            T(L"Весь день · ",L"All day · ")+Day(first)+T(L" – ",L" – ")+Day(last)+T(L", дней: ",L", ")+std::to_wstring(count)+T(L" дн.",L" days");
         const auto start=todo_ui::Wide(Clock(dates.at(StartTime))),finish=todo_ui::Wide(Clock(dates.at(EndTime)));
         const auto endDay=count==1&&finish<=start?calendar::AddDays(first,1).value_or(last):last;
         return Day(first)+L" "+start+L" – "+(endDay==first?L"":Day(endDay)+L" ")+finish;
@@ -529,7 +530,7 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
                 (id==CountUp&&countdownAppearance&&countdownAppearance->countUp)||(id==CountDown&&countdownAppearance&&!countdownAppearance->countUp);
             if(selected)Round(dc,{0,0,w,h},dpi,9,id==Pending||id==Complete?RGB(58,58,66):kAccent);
             color=selected?RGB(255,255,255):kDim;
-            if(id==AllDay||id==Timed){const float content=ui_font::IsChinese(text)?static_cast<float>(text.size())*13.f:static_cast<float>(text.size())*6.6f;
+            if(id==AllDay||id==Timed){const float content=ui_font::IsWide(text)?static_cast<float>(text.size())*13.f:static_cast<float>(text.size())*6.6f;
                 const float left=(w-content-21)/2;Icon(dc,id,{left,(h-15)/2,15,15},dpi,color);Text(dc,text,{left+21,0,content+3,h},dpi,13,color);return;}
         }
         else if(dates.count(id)||choices.count(id)){
@@ -540,8 +541,8 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
         }
         else if(id>=Today&&id<=Monday){Round(dc,{0,0,w,h},dpi,15,down?RGB(56,56,61):RGB(44,44,48));color=kDim;}
         else if(id==More){
-            Icon(dc,More,{8,(h-16)/2,16,16},dpi,kDim);Text(dc,T(L"Ещё настройки",L"Ещё настройки"),{32,0,w-180,h},dpi,13,kText,DT_LEFT,FW_SEMIBOLD);
-            Text(dc,T(L"Подзадачи и описание",L"Подзадачи и описание"),{w-176,0,148,h},dpi,12,kFaint,DT_RIGHT);Text(dc,more?L"⌃":L"⌄",{w-24,0,16,h},dpi,14,kFaint,DT_CENTER);return;
+            Icon(dc,More,{8,(h-16)/2,16,16},dpi,kDim);Text(dc,T(L"Ещё настройки",L"More options"),{32,0,w-180,h},dpi,13,kText,DT_LEFT,FW_SEMIBOLD);
+            Text(dc,T(L"Подзадачи и описание",L"Sub-steps and notes"),{w-176,0,148,h},dpi,12,kFaint,DT_RIGHT);Text(dc,more?L"⌃":L"⌄",{w-24,0,16,h},dpi,14,kFaint,DT_CENTER);return;
         }
         else if(id==DeleteButton)color=RGB(255,105,97);
         Text(dc,text,{0,0,w,h},dpi,id>=Today&&id<=Monday?12.f:13.f,color,DT_CENTER);
@@ -554,17 +555,17 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
             for(const auto& frame:frames)Round(dc,frame,dpi,12,kInput,kBorder);
             if(countdown)return;
             Round(dc,scheduleFrame,dpi,13,kInput,kBorder);if(existing)Round(dc,statusFrame,dpi,13,kInput,kBorder);Round(dc,durationFrame,dpi,12,kInput,kBorder);
-            Text(dc,T(L" дн.",L" дн."),{durationFrame.Right()-65,durationFrame.y,27,durationFrame.height},dpi,12,kFaint,DT_CENTER);
+            Text(dc,T(L" дн.",L"days"),{durationFrame.Right()-65,durationFrame.y,27,durationFrame.height},dpi,12,kFaint,DT_CENTER);
             Round(dc,hintFrame,dpi,11,RGB(33,35,48));Icon(dc,Timed,{12,hintFrame.y+10,14,14},dpi,RGB(183,198,255));Text(dc,ScheduleHint(),{33,hintFrame.y,hintFrame.width-44,hintFrame.height},dpi,12,RGB(183,198,255));
-            const wchar_t* colorsZh[]{L"Нет",L"Красный",L"Оранжевый",L"Жёлтый",L"Зелёный",L"Синий"};const wchar_t* colorsEn[]{L"Нет",L"Красный",L"Оранжевый",L"Жёлтый",L"Зелёный",L"Синий"};
+            const wchar_t* colorsZh[]{L"Нет",L"Красный",L"Оранжевый",L"Жёлтый",L"Зелёный",L"Синий"};const wchar_t* colorsEn[]{L"None",L"Red",L"Orange",L"Yellow",L"Green",L"Blue"};
             for(std::size_t i=0;i<kColorNames.size();++i)if(draft["color"]==kColorNames[i])Text(dc,en?colorsEn[i]:colorsZh[i],{(existing?(width-48-14)/2+14:0)+(en?48.f:56.f),68,64,16},dpi,12,kFaint);
             Gdiplus::Graphics graphics(dc);Gdiplus::Pen pen(Gdiplus::Color(255,47,47,51),dpi/96.f);pen.SetDashStyle(Gdiplus::DashStyleDash);graphics.DrawLine(&pen,0.f,moreLine*dpi/96.f,(width-48)*dpi/96.f,moreLine*dpi/96.f);
         }
         else if(target==window){
             const auto foot=Pixels({0,height-73,width,73},dpi);const auto brush=CreateSolidBrush(kFooter);FillRect(dc,&foot,brush);DeleteObject(brush);
-            Text(dc,countdown?T(L"Отсчёт дней",L"Отсчёт дней"):existing?T(L"Изменить задачу",L"Изменить задачу"):T(L"Новая задача",L"Новая задача"),{24,22,width-100,26},dpi,19,kText,DT_LEFT,FW_BOLD);
-            if(!countdown)Text(dc,existing?T(L"Изменения сразу видны в календаре, списке и на острове.",L"Изменения сразу видны в календаре, списке и на острове."):
-                T(L"Запланируйте то, что хотите сделать.",L"Запланируйте то, что хотите сделать."),{24,52,width-88,16},dpi,12,kDim);
+            Text(dc,countdown?T(L"Отсчёт дней",L"Countdown"):existing?T(L"Изменить задачу",L"Edit task"):T(L"Новая задача",L"Add task"),{24,22,width-100,26},dpi,19,kText,DT_LEFT,FW_BOLD);
+            if(!countdown)Text(dc,existing?T(L"Изменения сразу видны в календаре, списке и на острове.",L"Changes appear in the calendar, desktop list and island together."):
+                T(L"Запланируйте то, что хотите сделать.",L"Give the things you want to do a place in your days."),{24,52,width-88,16},dpi,12,kDim);
             Gdiplus::Graphics graphics(dc);Gdiplus::Pen pen(Gdiplus::Color(255,47,47,51),dpi/96.f);pen.SetDashStyle(Gdiplus::DashStyleDash);if(!countdown)graphics.DrawLine(&pen,0.f,84*dpi/96.f,width*dpi/96.f,84*dpi/96.f);
             pen.SetDashStyle(Gdiplus::DashStyleSolid);graphics.DrawLine(&pen,0.f,(height-73)*dpi/96.f,width*dpi/96.f,(height-73)*dpi/96.f);
             if(!feedback.empty())Text(dc,feedback,{24,height-101,width-48,20},dpi,11,RGB(255,137,137));
@@ -613,9 +614,9 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
             if(hwnd==self->window&&GET_Y_LPARAM(lp)<todo_ui::Px(88,self->dpi)){ReleaseCapture();return SendMessageW(hwnd,WM_NCLBUTTONDOWN,HTCAPTION,lp);}return 0;
         case WM_DPICHANGED:{
             self->dpi=HIWORD(wp);if(self->surface){auto old=self->surface->font;self->surface->dpi=self->dpi;
-                self->surface->font=CreateFontW(-todo_ui::Px(13,self->dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"В работе"));
+                self->surface->font=CreateFontW(-todo_ui::Px(13,self->dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family());
                 for(auto control:self->tabs)SendMessageW(control,WM_SETFONT,reinterpret_cast<WPARAM>(self->surface->font),TRUE);if(old)DeleteObject(old);}
-            if(self->titleFont)DeleteObject(self->titleFont);self->titleFont=CreateFontW(-todo_ui::Px(16,self->dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"В работе"));SendMessageW(self->Get(Title),WM_SETFONT,reinterpret_cast<WPARAM>(self->titleFont),TRUE);
+            if(self->titleFont)DeleteObject(self->titleFont);self->titleFont=CreateFontW(-todo_ui::Px(16,self->dpi),0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family());SendMessageW(self->Get(Title),WM_SETFONT,reinterpret_cast<WPARAM>(self->titleFont),TRUE);
             const auto rect=*reinterpret_cast<RECT*>(lp);SetWindowPos(hwnd,nullptr,rect.left,rect.top,rect.right-rect.left,rect.bottom-rect.top,SWP_NOZORDER|SWP_NOACTIVATE);
             ConfigureRoundedWindow(hwnd,24.f*self->dpi/96.f,true);self->Layout();if(self->surface)self->surface->Refresh();return 0;
         }
@@ -650,7 +651,7 @@ bool TodoSheetWindow::Open(HINSTANCE instance,HWND owner,RECT host,unsigned dpi,
     const int height=std::min(MulDiv(state->countdown?countdownHeight:kHeight,static_cast<int>(dpi),96),static_cast<int>(area.bottom-area.top)-MulDiv(32,static_cast<int>(dpi),96));
     const int left=std::clamp(static_cast<int>((host.left+host.right)/2)-width/2,static_cast<int>(area.left),static_cast<int>(area.right)-width);
     const int top=area.top+(area.bottom-area.top-height)/2;
-    auto caption=state->countdown?state->T(L"Отсчёт дней",L"Отсчёт дней"):state->T(L"Задача",L"Задача");if(state->existing)caption+=L" · "+todo_ui::Wide(state->existing->title);
+    auto caption=state->countdown?state->T(L"Отсчёт дней",L"Countdown"):state->T(L"Задача",L"Task");if(state->existing)caption+=L" · "+todo_ui::Wide(state->existing->title);
     state->window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_CONTROLPARENT,kClass,caption.c_str(),WS_POPUP|WS_CLIPCHILDREN,
         left,top,width,height,owner,nullptr,instance,state.get());if(!state->window)return false;impl_=state;
     window_layer::Register(state->window,window_layer::Kind::ExplicitTool,owner);

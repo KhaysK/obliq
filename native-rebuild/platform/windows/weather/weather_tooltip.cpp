@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/weather/weather_tooltip.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/weather/weather_view.h"
@@ -12,18 +13,18 @@ WeatherTipText WeatherTips(const WeatherReading& reading,const weather::LocalTim
     tips[8]=WeatherStatus(reading);
     if(!reading.snapshot)return tips;
     const auto& data=*reading.snapshot;
-    tips[0]=WeatherText(data.cityName)+(data.approximateLocation?L" · по IP":data.cityId=="auto"?L" · автоматически":L"")+L"\n"+WeatherText(data.condition)+L"\n"+
-        (data.remainingDay?L"Макс. и мин. до конца дня (по прогнозу на часы)":L"Макс. / мин. сегодня");
+    tips[0]=WeatherText(data.cityName)+(data.approximateLocation?Tr(L" · по IP"):data.cityId=="auto"?Tr(L" · автоматически"):L"")+L"\n"+WeatherText(data.condition)+L"\n"+
+        (data.remainingDay?Tr(L"Макс. и мин. до конца дня (по прогнозу на часы)"):Tr(L"Макс. / мин. сегодня"));
     const auto time=[&](weather::Millis millis){
         const auto result=local?local(millis,data.timezone):std::nullopt;
-        if(!result||result->size()!=16)return std::wstring(L"Неизвестно");
+        if(!result||result->size()!=16)return std::wstring(Tr(L"Неизвестно"));
         auto text=*result;text[10]=' ';return WeatherText(text);
     };
     // Keep provenance available even while an old reading is being refreshed.
-    tips[0]+=L"\n"+time(data.validAt)+(data.source==weather::Source::Qweather?L" наблюдение":L" прогноз");
-    if(data.source==weather::Source::MetNorway)tips[0]+=L"\nДанные от "+time(data.sourceUpdatedAt);
-    tips[0]+=L"\nПолучено "+time(data.updatedAt)+L"\n"+WeatherText(data.timezone);
-    tips[0]+=data.source==weather::Source::Qweather?L"\nQWeather":L"\nНорвежский метеоинститут · CC BY 4.0";
+    tips[0]+=L"\n"+time(data.validAt)+(data.source==weather::Source::Qweather?Tr(L" наблюдение"):Tr(L" прогноз"));
+    if(data.source==weather::Source::MetNorway)tips[0]+=Tr(L"\nДанные от ")+time(data.sourceUpdatedAt);
+    tips[0]+=Tr(L"\nПолучено ")+time(data.updatedAt)+L"\n"+WeatherText(data.timezone);
+    tips[0]+=data.source==weather::Source::Qweather?L"\nQWeather":Tr(L"\nНорвежский метеоинститут · CC BY 4.0");
     for(std::size_t i=0;i<std::min<std::size_t>(6,data.hourly.size());++i){
         auto timeText=data.hourly[i].time;
         if(timeText.size()>10)timeText[10]=' ';

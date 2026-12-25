@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/reminder/local_reminder_runtime.h"
 #include "core/todo/todo_model.h"
 #include "platform/windows/reminder/reminder_attention.h"
@@ -33,7 +34,7 @@ std::wstring Wide(const std::string& text) {
 }
 std::wstring LocalText(const todo::ILocalTimePort& time, todo::Millis at) {
     const auto local = time.ToLocal(at);
-    if (!local) return L"Время недоступно";
+    if (!local) return Tr(L"Время недоступно");
     wchar_t value[48]{};
     std::swprintf(value, sizeof(value) / sizeof(value[0]), L"%04d-%02d-%02d %02d:%02d",
                   local->date.year, local->date.month, local->date.day, local->hour, local->minute);
@@ -43,10 +44,10 @@ ReminderNotice Notice(const todo::TaskView& task, const todo::ILocalTimePort& ti
     ReminderNotice result{task.id, *task.reminderAt, Wide(task.title), {}, {}};
     if (task.schedule) {
         result.time = LocalText(time, task.schedule->startAt) + L" — " + LocalText(time, task.schedule->endAt);
-        result.status = now < task.schedule->startAt ? L"Скоро начнётся" : now < task.schedule->endAt ? L"Идёт сейчас" : L"Закончилось";
+        result.status = now < task.schedule->startAt ? Tr(L"Скоро начнётся") : now < task.schedule->endAt ? Tr(L"Идёт сейчас") : Tr(L"Закончилось");
     } else {
         result.time = LocalText(time, *task.reminderAt);
-        result.status = L"Время напоминания";
+        result.status = Tr(L"Время напоминания");
     }
     return result;
 }

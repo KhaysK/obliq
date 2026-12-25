@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/wallpaper_session.h"
 #include "apps/shell/wallpaper_resource_monitor.h"
 #include "platform/windows/text_util.h"
@@ -144,10 +145,10 @@ std::string ChooseMedia(HWND owner) {
     IFileOpenDialog* dialog=nullptr;
     if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dialog))))return {};
     const COMDLG_FILTERSPEC filters[]={
-        {L"Видео и картинки",L"*.mp4;*.webm;*.mkv;*.mov;*.avi;*.jpg;*.jpeg;*.png;*.webp;*.bmp"}
+        {Tr(L"Видео и картинки"),L"*.mp4;*.webm;*.mkv;*.mov;*.avi;*.jpg;*.jpeg;*.png;*.webp;*.bmp"}
     };
     dialog->SetOptions(FOS_FILEMUSTEXIST|FOS_PATHMUSTEXIST|FOS_FORCEFILESYSTEM|FOS_DONTADDTORECENT);
-    dialog->SetFileTypes(1,filters);dialog->SetTitle(L"Добавить обои");
+    dialog->SetFileTypes(1,filters);dialog->SetTitle(Tr(L"Добавить обои"));
     std::string result;
     if(SUCCEEDED(dialog->Show(owner))) {
         IShellItem* item=nullptr;
@@ -743,19 +744,32 @@ struct WallpaperSession::Impl {
             else ++it;
         }
     }
+    // Some titles on the wallpaper server are in Chinese; show a number instead.
+    static bool HasHan(const std::string& text) {
+        for(std::size_t i=0;i+2<text.size();++i) {
+            const auto a=static_cast<unsigned char>(text[i]),b=static_cast<unsigned char>(text[i+1]);
+            if((a>=0xE3&&a<=0xE9)||(a==0xEF&&b>=0xBC))return true;
+        }
+        return false;
+    }
+    static std::string ShownTitle(const std::string& title,std::size_t number) {
+        return HasHan(title)?Utf8(Tr(L"Обои"))+" "+std::to_string(number):title;
+    }
     void Publish(bool complete=false) {
         UpdateResourceMonitor();
         if(complete){catalogDirty=true;libraryDirty=true;}
         Json items=Json::array(),local=Json::array(),screens=Json::array();
         std::map<std::string,const lume::wallpaper::LibraryEntry*> storedById;
         if(catalogDirty)for(const auto& entry:library.Items())storedById.emplace(entry.item.id,&entry);
+        std::map<std::string,std::size_t> numbers;
+        if(catalogDirty||libraryDirty)for(const auto& item:catalog)numbers.emplace(item.id,numbers.size()+1);
         if(catalogDirty)for(const auto& item:catalog) {
             const auto found=storedById.find(item.id);
             const auto* stored=found==storedById.end()?nullptr:found->second;
             // A video not downloaded yet previews from its short clip when the
             // catalog has one; the page only shows this URL, never downloads it.
             const auto& remote=item.previewUrl.empty()?item.mediaUrl:item.previewUrl;
-            Json record={{"id",item.id},{"title",item.title},{"kind",Kind(item.kind)},{"thumbnail",item.thumbnailUrl},
+            Json record={{"id",item.id},{"title",ShownTitle(item.title,numbers[item.id])},{"kind",Kind(item.kind)},{"thumbnail",item.thumbnailUrl},
                 {"url",stored?Url(*stored):remote},{"width",item.width},{"height",item.height},{"bytes",item.sizeBytes},
                 {"libraryId",stored?item.id:""}};
             if(!item.heroThumbnailUrl.empty())record["heroThumbnail"]=item.heroThumbnailUrl;
@@ -764,8 +778,12 @@ struct WallpaperSession::Impl {
         }
         if(libraryDirty)for(const auto& entry:library.Items()) {
             std::error_code ec;
-            Json record={{"id",entry.item.id},{"title",entry.item.title},{"kind",Kind(entry.item.kind)},
-                {"thumbnail",entry.item.thumbnailUrl},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
+            const auto* included=library.Included(entry.item.id);
+            const auto known=numbers.find(entry.item.id);
+            const auto title=included?(localization::English()?included->titleEn:included->titleRu):
+                entry.imported?entry.item.title:ShownTitle(entry.item.title,known==numbers.end()?local.size()+1:known->second);
+            Json record={{"id",entry.item.id},{"title",title},{"kind",Kind(entry.item.kind)},
+                {"thumbnail",included?"https://lume-wallpaper.local/"+entry.item.id+".preview.jpg":entry.item.thumbnailUrl},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
                 {"official",!entry.imported},{"width",entry.item.width},{"height",entry.item.height},
                 {"missing",!fs::is_regular_file(fs::u8path(entry.localPath),ec)}};
             if(!entry.item.heroThumbnailUrl.empty())record["heroThumbnail"]=entry.item.heroThumbnailUrl;
@@ -1631,6 +1649,7 @@ struct WallpaperSession::Impl {
         library.SetProtectedResolver([this](const auto& entry){return ResolveProtected(entry);});
         const auto loaded=library.Load();
         if(!loaded.ok){error=loaded.error;writable=false;loadStatus="failed";}
+        else if(!options.includedDirectory.empty())(void)library.InstallIncluded(options.includedDirectory);
         const auto config=preferencesStore.Load(SettingsPath());
         preferences=config.value;writable=writable&&config.writable;
         loadStatus=writable?(library.Recovered()?"recovered":config.status):"failed";

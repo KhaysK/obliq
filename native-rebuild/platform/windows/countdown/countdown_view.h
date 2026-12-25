@@ -12,7 +12,7 @@ inline constexpr int kCountdownStyles=3;
 inline constexpr int kCountdownSquare=152;
 constexpr bool CountdownIsSquare(int style){return style!=1;}
 void DrawCountdown(WidgetCanvas&,float width,float height,const countdown::Reading&,const CountdownLook&);
-// "还有", "已过去" or "就是今天" for a reading.
+// "left", "passed" or "today" for a reading.
 std::wstring CountdownLead(const countdown::Reading&);
 std::wstring CountdownDate(calendar::Date);
 }

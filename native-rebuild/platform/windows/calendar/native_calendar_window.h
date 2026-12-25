@@ -93,7 +93,7 @@ private:
     bool AgendaPane() const {return preferences_.theme==calendar::Theme::Spacious||preferences_.theme==calendar::Theme::Split;}
     // The todo theme always shows its schedules; other themes only with the agenda open.
     bool SchedulesShown() const {return view_.agendaOpen||preferences_.theme==calendar::Theme::Todo;}
-    // The todo theme's 日/周 hour grid.
+    // The todo theme's day/week hour grid.
     bool TimeGridShown() const {return preferences_.theme==calendar::Theme::Todo&&
         (preferences_.boardView==calendar::BoardView::Day||preferences_.boardView==calendar::BoardView::Week);}
     bool initialPending_=false;

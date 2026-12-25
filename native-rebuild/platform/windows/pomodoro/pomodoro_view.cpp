@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/pomodoro/pomodoro_view.h"
 #include <algorithm>
 #include <cmath>
@@ -38,7 +39,7 @@ void Glyph(WidgetCanvas& c,PomodoroControl control,bool running,WidgetRect r,std
 }
 bool Fresh(const pomodoro::Snapshot& s){return !s.running&&s.remaining>=s.length;}
 // What pressing the main button does now.
-const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?L"Пауза":Fresh(s)?L"Начало":L"Продолжить";}
+const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?Tr(L"Пауза"):Fresh(s)?Tr(L"Начало"):Tr(L"Продолжить");}
 }
 std::wstring PomodoroTime(std::int64_t milliseconds){
     // Rounded up, so a phase starts on its full length and ends on 00:00.
@@ -47,7 +48,7 @@ std::wstring PomodoroTime(std::int64_t milliseconds){
     return text;
 }
 const wchar_t* PomodoroPhaseName(pomodoro::Phase phase){
-    return phase==pomodoro::Phase::Focus?L"Работа":phase==pomodoro::Phase::ShortBreak?L"Короткий перерыв":L"Длинный перерыв";
+    return phase==pomodoro::Phase::Focus?Tr(L"Работа"):phase==pomodoro::Phase::ShortBreak?Tr(L"Короткий перерыв"):Tr(L"Длинный перерыв");
 }
 std::vector<PomodoroButton> PomodoroButtons(float width,float height,int style){
     const auto f=Fit(width,height,style);
@@ -76,14 +77,14 @@ void DrawPomodoro(WidgetCanvas& c,float width,float height,const pomodoro::Snaps
         for(const auto& button:buttons){
             const bool primary=button.control==PomodoroControl::Toggle;
             c.Rounded(button.rect,button.rect.height/2,rgb,((primary?.22f:.1f)+state(button.control)*.08f)*a);
-            c.Text(primary?ToggleWord(s):L"Сначала",{button.rect.x,button.rect.y+3*k,button.rect.width,button.rect.height-6*k},11*k,rgb,
+            c.Text(primary?ToggleWord(s):Tr(L"Сначала"),{button.rect.x,button.rect.y+3*k,button.rect.width,button.rect.height-6*k},11*k,rgb,
                 (primary?1.f:.8f)*a,kSemi,WidgetTextAlign::Center);
         }
         return;}
     default:{
         // The small square: what to do, the time, and a row of start, the
         // rounds and reset.
-        const std::wstring title=s.running?phase+L" идёт":Fresh(s)?std::wstring(L"Начало")+(focus?L"Работа":L"Перерыв"):L"На паузе";
+        const std::wstring title=s.running?phase+Tr(L" идёт"):Fresh(s)?std::wstring(Tr(L"Начало"))+(focus?Tr(L"Работа"):Tr(L"Перерыв")):Tr(L"На паузе");
         c.Text(title,f.At(8,18,136,18),12*k,rgb,.92f*a,WidgetTextWeight::Normal,WidgetTextAlign::Center);
         c.Text(time,f.At(8,38,136,60),Fitted(c,time,40*k,126*k,kBold),rgb,a,kBold,WidgetTextAlign::Center);
         // A circle per round: filled once its focus session is done.

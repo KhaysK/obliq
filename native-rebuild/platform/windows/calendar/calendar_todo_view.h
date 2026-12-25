@@ -50,9 +50,9 @@ struct CalendarAgendaLayout {
     std::vector<CalendarAgendaRow> rows;
     float totalHeight=0,maxScroll=0;
     float scroll=0;  // The scroll actually drawn (day/week views resolve an automatic start).
-    float minZoom=.25f;  // 日/周: the zoom at which the whole day fits.
-    float dayMaxScroll=0,upcomingMaxScroll=0;  // 全 view lists.
-    std::array<float,42> cellMaxScroll{};  // 月 view cells.
+    float minZoom=.25f;  // day/week: the zoom at which the whole day fits.
+    float dayMaxScroll=0,upcomingMaxScroll=0;  // all view lists.
+    std::array<float,42> cellMaxScroll{};  // month view cells.
 };
 CalendarAgendaLayout CalculateAgendaLayout(const CalendarLayout&,float width);
 std::wstring TodoWide(const std::string&);

@@ -40,6 +40,8 @@ struct WallpaperSessionOptions {
     // Required library root; verification callers must supply an isolated fixture root.
     std::string root;
     std::wstring executable;
+    // The wallpapers that come with the program; may be empty.
+    std::string includedDirectory;
     bool verification=false;
     HWND verificationParent=nullptr;
     // Supply the restored playback policy before Restore starts any player.

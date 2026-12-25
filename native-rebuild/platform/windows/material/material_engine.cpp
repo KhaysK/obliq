@@ -558,7 +558,7 @@ bool DrawLens(GlassInstance* glass, ID3D11DeviceContext* context, const OutputCa
     values.readability[1] = glass->lightForeground ? 1.0f : 0.0f;
   }
   if (glass->frosted && !glass->panelSurface) {
-    // 磨砂玻璃 has no motion; its shader reads its three controls here. The
+    // frosted glass has no motion; its shader reads its three controls here. The
     // overlays of a liquid glass and the frosted panel of the update notice
     // (frosted 2) leave them zero and keep the earlier frost.
     const auto frost = StudioSettings(glass);

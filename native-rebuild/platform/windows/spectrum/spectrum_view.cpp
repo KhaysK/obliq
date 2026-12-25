@@ -16,7 +16,7 @@ std::uint32_t Hue(float degrees,float saturation=.78f){
 void DrawSpectrumBlocks(WidgetCanvas& canvas,float width,float height,const std::vector<float>& levels,
                         const spectrum::BarStyle& style){
     if(levels.empty())return;
-    // As in the reference: thin solid bars in the 组件颜色, rising from a
+    // As in the reference: thin solid bars in the widget colour, rising from a
     // common baseline at 70%, over a reflection that reaches 40% as far
     // below and fades out. A resting bar keeps a 2 px stub.
     const float bar=static_cast<float>(style.barWidth),gap=static_cast<float>(style.barGap),pitch=bar+gap;

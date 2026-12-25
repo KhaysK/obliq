@@ -17,8 +17,8 @@ struct OrganizerDropFeedback {
     bool hasShellLocations = false;
 };
 
-// Attach、Detach 和析构必须在 HWND 所属线程执行；回调也在此线程执行。
-// point 为客户区物理像素，路径为 UTF-8；这里只导入引用，不操作文件。
+// Attach, Detach and the destructor run on the thread of the HWND, as do callbacks.
+// point is in client pixels, paths are UTF-8; this only imports references.
 class OrganizerDropTarget final {
 public:
     using Feedback = std::function<void(const OrganizerDropFeedback&)>;
@@ -27,7 +27,7 @@ public:
     ~OrganizerDropTarget();
     OrganizerDropTarget(const OrganizerDropTarget&) = delete;
     OrganizerDropTarget& operator=(const OrganizerDropTarget&) = delete;
-    // shellLocations: virtual shell items without a file (回收站, 此电脑, 控制面板)
+    // shellLocations: virtual shell items without a file (Recycle Bin, This PC, Control Panel)
     // are accepted as shortcuts from ShellLocationShortcut; otherwise skipped.
     bool Attach(HWND, Feedback, Drop, bool shellLocations = false);
     void Detach();

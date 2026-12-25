@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/self_check.h"
 #include "platform/windows/text_util.h"
 #include "platform/windows/taskbar/taskbar_frameworks.h"
@@ -64,11 +65,11 @@ const char* Arch() {
 // "msvcp140.dll was not found": Lume itself links the runtime statically; the
 // taskbar core uses the copies shipped beside it, and mpv the Windows UCRT.
 SelfCheck Runtime(const fs::path& install) {
-    SelfCheck check{"runtime", CheckStatus::Unknown, "Системные библиотеки (msvcp140 и другие)", {}, {}};
+    SelfCheck check{"runtime", CheckStatus::Unknown, Tr("Системные библиотеки (msvcp140 и другие)"), {}, {}};
     std::vector<std::string> problems;
     const auto ucrt = LoadLibraryExW(L"ucrtbase.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (ucrt) FreeLibrary(ucrt);
-    else problems.push_back("В Windows нет Universal C Runtime (ucrtbase.dll)");
+    else problems.push_back(Tr("В Windows нет Universal C Runtime (ucrtbase.dll)"));
     const auto folder = install / L"taskbar-runtime";
     std::map<std::string, std::string> expected;
     std::ifstream sums(folder / L"SHA256SUMS.txt");
@@ -84,7 +85,7 @@ SelfCheck Runtime(const fs::path& install) {
         std::error_code error;
         if (!fs::is_regular_file(file, error)) {
             if (arch == "arm64" && std::string(name) == "vcruntime140_1.dll") continue;  // x64 only
-            problems.push_back("Нет файла taskbar-runtime\\" + arch + "\\" + name);
+            problems.push_back(Tr("Нет файла taskbar-runtime\\") + arch + "\\" + name);
             continue;
         }
         const auto want = expected.find(relative);
@@ -92,34 +93,34 @@ SelfCheck Runtime(const fs::path& install) {
         const auto got = Sha256(file);
         if (got.empty()) continue;
         ++checked;
-        if (got != want->second) problems.push_back("taskbar-runtime\\" + arch + "\\" + name + " изменён");
+        if (got != want->second) problems.push_back("taskbar-runtime\\" + arch + "\\" + name + Tr(" изменён"));
     }
     if (!problems.empty()) {
         check.status = CheckStatus::Problem;
-        for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "；") + item;
-        check.fix = "Скорее всего, файлы удалил или заменил антивирус. Добавьте папку программы в исключения и установите её заново."
-                    "Если не хватает ucrtbase.dll, запустите обновление Windows.";
+        for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "; ") + item;
+        check.fix = std::string(Tr("Скорее всего, файлы удалил или заменил антивирус. Добавьте папку программы в исключения и установите её заново.")) + " " +
+                    Tr("Если не хватает ucrtbase.dll, запустите обновление Windows.");
     } else if (checked) {
         check.status = CheckStatus::Ok;
-        check.detail = "Все файлы на месте";
+        check.detail = Tr("Все файлы на месте");
     } else {
-        check.detail = "Не удалось прочитать список файлов для проверки";
+        check.detail = Tr("Не удалось прочитать список файлов для проверки");
     }
     return check;
 }
 
 SelfCheck Wallpaper(const fs::path& install) {
-    SelfCheck check{"wallpaper", CheckStatus::Ok, "Проигрыватель живых обоев", "Проигрыватель и модуль на месте", {}};
+    SelfCheck check{"wallpaper", CheckStatus::Ok, Tr("Проигрыватель живых обоев"), Tr("Проигрыватель и модуль на месте"), {}};
     std::vector<std::string> missing;
-    for (const auto* name : {L"wallpaper-runtime\\mpv.exe", L"wallpaper-runtime\\lume-mpv-stream.dll", L"wallpaper-runtime\\d3dcompiler_43.dll"}) {
+    for (const auto* name : {L"wallpaper-runtime\\mpv.exe", L"wallpaper-runtime\\lume-mpv-stream.dll"}) {
         std::error_code error;
         if (!fs::is_regular_file(install / name, error)) missing.push_back(Utf8(name));
     }
     if (!missing.empty()) {
         check.status = CheckStatus::Problem;
-        check.detail = "Нет файла ";
+        check.detail = Tr("Нет файла ");
         for (const auto& item : missing) check.detail += " " + item;
-        check.fix = "Антивирус мог удалить проигрыватель обоев. Добавьте папку программы в исключения и установите её заново.";
+        check.fix = Tr("Антивирус мог удалить проигрыватель обоев. Добавьте папку программы в исключения и установите её заново.");
     }
     return check;
 }
@@ -127,12 +128,12 @@ SelfCheck Wallpaper(const fs::path& install) {
 // Helper programs security software tends to quarantine: without
 // LumeIconHost.exe the organizer shows no icons (items still open in process).
 SelfCheck Helpers(const fs::path& install) {
-    SelfCheck check{"helpers", CheckStatus::Ok, "Вспомогательная программа", "Программа для значков на месте", {}};
+    SelfCheck check{"helpers", CheckStatus::Ok, Tr("Вспомогательная программа"), Tr("Программа для значков на месте"), {}};
     std::error_code error;
     if (!fs::is_regular_file(install / L"LumeIconHost.exe", error)) {
         check.status = CheckStatus::Problem;
-        check.detail = "Нет LumeIconHost.exe: значки в группах могут не показываться.";
-        check.fix = "Установите программу заново.";
+        check.detail = Tr("Нет LumeIconHost.exe: значки в группах могут не показываться.");
+        check.fix = Tr("Установите программу заново.");
     }
     return check;
 }
@@ -140,7 +141,7 @@ SelfCheck Helpers(const fs::path& install) {
 // Whether the GPU decodes the codecs official wallpapers use. Without it mpv
 // falls back to software decoding: it still plays, at a much higher CPU cost.
 SelfCheck GpuDecode() {
-    SelfCheck check{"gpu-decode", CheckStatus::Unknown, "Обои на видеокарте", {}, {}};
+    SelfCheck check{"gpu-decode", CheckStatus::Unknown, Tr("Обои на видеокарте"), {}, {}};
     ComPtr<ID3D11Device> device;
     D3D_FEATURE_LEVEL level{};
     if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, D3D11_CREATE_DEVICE_VIDEO_SUPPORT, nullptr, 0,
@@ -148,17 +149,17 @@ SelfCheck GpuDecode() {
         if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0, D3D11_SDK_VERSION,
                                      &device, &level, nullptr))) {
             check.status = CheckStatus::Problem;
-            check.detail = "Не удалось включить Direct3D 11";
-            check.fix = "Обновите драйвер видеокарты (не «Базовый видеоадаптер» от Windows).";
+            check.detail = Tr("Не удалось включить Direct3D 11");
+            check.fix = Tr("Обновите драйвер видеокарты (не «Базовый видеоадаптер» от Windows).");
             return check;
         }
         check.status = CheckStatus::Problem;
-        check.detail = "Драйвер не умеет декодировать видео";
-        check.fix = "Обои будут нагружать процессор. Обновите драйвер видеокарты.";
+        check.detail = Tr("Драйвер не умеет декодировать видео");
+        check.fix = Tr("Обои будут нагружать процессор. Обновите драйвер видеокарты.");
         return check;
     }
     ComPtr<ID3D11VideoDevice> video;
-    if (FAILED(device.As(&video))) { check.detail = "Не удалось узнать возможности видеокарты"; return check; }
+    if (FAILED(device.As(&video))) { check.detail = Tr("Не удалось узнать возможности видеокарты"); return check; }
     static const GUID H264 = {0x1b81be68, 0xa0c7, 0x11d3, {0xb9, 0x84, 0x00, 0xc0, 0x4f, 0x2e, 0x73, 0xc5}};
     static const GUID Hevc = {0x5b11d51b, 0x2f4c, 0x4452, {0xbc, 0xc3, 0x09, 0xf2, 0xa1, 0x16, 0x0c, 0xc0}};
     bool h264 = false, hevc = false;
@@ -170,11 +171,11 @@ SelfCheck GpuDecode() {
     }
     if (h264) {
         check.status = CheckStatus::Ok;
-        check.detail = std::string("Видеокарта декодирует H.264") + (hevc ? " и HEVC" : " (HEVC не поддерживается, такие обои нагрузят процессор)") + "";
+        check.detail = std::string(Tr("Видеокарта декодирует H.264")) + (hevc ? Tr(" и HEVC") : Tr(" (HEVC не поддерживается, такие обои нагрузят процессор)")) + "";
     } else {
         check.status = CheckStatus::Problem;
-        check.detail = "Видеокарта не декодирует H.264";
-        check.fix = "Обои будут нагружать процессор. Обновите драйвер видеокарты.";
+        check.detail = Tr("Видеокарта не декодирует H.264");
+        check.fix = Tr("Обои будут нагружать процессор. Обновите драйвер видеокарты.");
     }
     return check;
 }
@@ -192,7 +193,7 @@ bool OwnCore(const PROCESSENTRY32W& entry, HANDLE process) {
         CompareFileTime(&childCreated, &ownerCreated) >= 0;
 }
 SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
-    SelfCheck check{"taskbar", CheckStatus::Ok, "Прозрачная панель задач", "Всё нужное есть, прозрачность ещё не проверена", {}};
+    SelfCheck check{"taskbar", CheckStatus::Ok, Tr("Прозрачная панель задач"), Tr("Всё нужное есть, прозрачность ещё не проверена"), {}};
     const auto core = install / L"taskbar-runtime" / fs::u8path(Arch()) / L"LumeTaskbarCore.exe";
     std::error_code error;
     std::vector<std::string> problems;
@@ -200,18 +201,18 @@ SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
     bool missingFramework = false;
     const bool windows11 = Build() >= 22000;
     const bool missingCore = transparency && windows11 && !fs::is_regular_file(core, error);
-    if (missingCore) problems.push_back("Нет LumeTaskbarCore.exe");
+    if (missingCore) problems.push_back(Tr("Нет LumeTaskbarCore.exe"));
     if (transparency && windows11) {
         using namespace platform::windows;
         const auto frameworks = QueryTaskbarFrameworks(std::string(Arch()) == "arm64");
         if (frameworks.hresult < 0) {
             std::ostringstream code; code << "0x" << std::hex << static_cast<std::uint32_t>(frameworks.hresult);
-            unknownFramework = "Не удалось проверить компоненты панели задач (" + code.str() + "）";
+            unknownFramework = Tr("Не удалось проверить компоненты панели задач (") + code.str() + ")";
         } else {
             if (frameworks.vclibsVersion < TaskbarVCLibsMinimum)
-                problems.push_back("Нет Microsoft.VCLibs.140.00 (версия 14.0.33519.0 или новее, " + std::string(Arch()) + "）");
+                problems.push_back(Tr("Нет Microsoft.VCLibs.140.00 (версия 14.0.33519.0 или новее, ") + std::string(Arch()) + ")");
             if (frameworks.winuiVersion < TaskbarWinUIMinimum)
-                problems.push_back("Нет подходящего Microsoft.UI.Xaml.2.8 (" + std::string(Arch()) + "）");
+                problems.push_back(Tr("Нет подходящего Microsoft.UI.Xaml.2.8 (") + std::string(Arch()) + ")");
             missingFramework = !frameworks.Ready();
         }
     }
@@ -236,30 +237,30 @@ SelfCheck Taskbar(const fs::path& install, bool transparency = true) {
                 const auto process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
                 if (process) {
                     if (!OwnCore(entry, process) && QueryFullProcessImageNameW(process, 0, path, &size))
-                        found.insert("Модуль панели задач из другой копии программы (" + Utf8(path) + "）");
+                        found.insert(Tr("Модуль панели задач из другой копии программы (") + Utf8(path) + ")");
                     CloseHandle(process);
                 }
             }
         }
         CloseHandle(snapshot);
     }
-    for (const auto& item : found) problems.push_back("Работает " + item);
+    for (const auto& item : found) problems.push_back(Tr("Работает ") + item);
     // StartAllBack / ExplorerPatcher replace the taskbar without a process of
     // their own: their DLLs show in the diagnostic report's Explorer modules.
     if (!problems.empty() || !unknownFramework.empty()) {
         check.status = problems.empty() ? CheckStatus::Unknown : CheckStatus::Problem;
         check.detail.clear();
-        for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "；") + item;
-        if (!unknownFramework.empty()) check.detail += (check.detail.empty() ? "" : "；") + unknownFramework;
+        for (const auto& item : problems) check.detail += (check.detail.empty() ? "" : "; ") + item;
+        if (!unknownFramework.empty()) check.detail += (check.detail.empty() ? "" : "; ") + unknownFramework;
         if (missingFramework || !unknownFramework.empty())
-            check.fix += "Включите прозрачность заново, компоненты установятся сами. Если не поможет, создайте отчёт.";
+            check.fix += Tr("Включите прозрачность заново, компоненты установятся сами. Если не поможет, создайте отчёт.");
         if (!found.empty())
-            check.fix += "Менять панель задач может только одна программа. Закройте программы из списка и включите прозрачность снова.";
+            check.fix += Tr("Менять панель задач может только одна программа. Закройте программы из списка и включите прозрачность снова.");
         if (missingCore)
-            check.fix += "Добавьте папку программы в исключения антивируса и установите её заново.";
+            check.fix += Tr("Добавьте папку программы в исключения антивируса и установите её заново.");
     } else if (!listed) {
         check.status = CheckStatus::Unknown;
-        check.detail = "Не удалось получить список запущенных программ";
+        check.detail = Tr("Не удалось получить список запущенных программ");
     }
     return check;
 }
@@ -268,7 +269,7 @@ void ApplyTaskbarRuntimeState(SelfCheck& check, const nlohmann::json& modules) {
     const auto unknown = [&] {
         if (check.status == CheckStatus::Ok) {
             check.status = CheckStatus::Unknown;
-            check.detail = "Всё нужное есть, прозрачность ещё не подтверждена";
+            check.detail = Tr("Всё нужное есть, прозрачность ещё не подтверждена");
         }
     };
     if (!modules.is_object()) { unknown(); return; }
@@ -292,61 +293,61 @@ void ApplyTaskbarRuntimeState(SelfCheck& check, const nlohmann::json& modules) {
     const auto hr = hrValue != state.end() && hrValue->is_number_integer()
         ? hrValue->get<std::int64_t>() : 0;
     std::string evidence;
-    if (!stage.empty()) evidence += "этап=" + stage;
+    if (!stage.empty()) evidence += Tr("этап=") + stage;
     if (hr != 0) {
         std::ostringstream code;
         code << "0x" << std::hex << static_cast<std::uint32_t>(hr);
-        evidence += (evidence.empty() ? "" : "，") + code.str();
+        evidence += (evidence.empty() ? "" : ", ") + code.str();
     }
     const bool hiding = (flag("enabled") && flag("autoHideTaskbar")) || flag("autoHideDemand");
     const bool hideApplied = hiding && flag("hideApplied") && flag("effectiveAutoHide");
-    const auto hideDetail = flag("fullyHidden") ? "Панель задач полностью скрыта" :
-        flag("autoHideDemand") && !flag("autoHideTaskbar") ? "Включено автоскрытие для Dock" : "Автоскрытие включено";
+    const auto hideDetail = flag("fullyHidden") ? Tr("Панель задач полностью скрыта") :
+        flag("autoHideDemand") && !flag("autoHideTaskbar") ? Tr("Включено автоскрытие для Dock") : Tr("Автоскрытие включено");
     if (!error.empty() || (flag("pendingRecovery") && !flag("applying"))) {
         const auto detail = error == "core-access-denied"
-            ? "Windows не дала доступ к панели задач (0x80070005), больше не пробуем"
-            : error == "core-restart-required" ? "Модуль панели задач занят Проводником или другой версии, нужна перезагрузка"
-            : error == "core-attach-timeout" ? "Панель задач не ответила вовремя (0x80070102), больше не пробуем"
-            : error == "core-failure" ? "Прозрачность не работает, больше не пробуем"
-            : error == "core-effect-unconfirmed" ? "Служба работает, но прозрачность не подтверждена"
-            : error.empty() ? std::string("Исходный вид панели задач ещё не возвращён") : "Сбой панели задач (" + error + "）";
-        check.detail = check.status == CheckStatus::Ok ? detail : check.detail + "；" + detail;
-        if (hideApplied) check.detail += std::string("；") + hideDetail;
+            ? Tr("Windows не дала доступ к панели задач (0x80070005), больше не пробуем")
+            : error == "core-restart-required" ? Tr("Модуль панели задач занят Проводником или другой версии, нужна перезагрузка")
+            : error == "core-attach-timeout" ? Tr("Панель задач не ответила вовремя (0x80070102), больше не пробуем")
+            : error == "core-failure" ? Tr("Прозрачность не работает, больше не пробуем")
+            : error == "core-effect-unconfirmed" ? Tr("Служба работает, но прозрачность не подтверждена")
+            : error.empty() ? std::string(Tr("Исходный вид панели задач ещё не возвращён")) : Tr("Сбой панели задач (") + error + ")";
+        check.detail = check.status == CheckStatus::Ok ? detail : check.detail + "; " + detail;
+        if (hideApplied) check.detail += std::string("; ") + hideDetail;
         check.status = CheckStatus::Problem;
         check.fix += error == "core-restart-required"
-            ? "Сохраните работу, перезагрузите Windows и снова откройте программу."
-            : "Создайте отчёт: в нём будут ошибки и права доступа.";
+            ? Tr("Сохраните работу, перезагрузите Windows и снова откройте программу.")
+            : Tr("Создайте отчёт: в нём будут ошибки и права доступа.");
     } else if (check.status == CheckStatus::Ok) {
         if (flag("applying") || (flag("enabled") && !flag("running"))) {
             check.status = CheckStatus::Unknown;
-            check.detail = "Служба панели задач ещё запускается";
+            check.detail = Tr("Служба панели задач ещё запускается");
         } else if (flag("enabled") && flag("transparentTaskbar") && effect != "applied") {
             check.status = effect == "failed" ? CheckStatus::Problem : CheckStatus::Unknown;
-            check.detail = effect == "failed" ? "Не удалось сделать панель задач прозрачной" : "Служба работает, но прозрачность не подтверждена";
-            if (hideApplied) check.detail += std::string("；") + hideDetail;
-            check.fix = "Создайте отчёт о проблеме.";
+            check.detail = effect == "failed" ? Tr("Не удалось сделать панель задач прозрачной") : Tr("Служба работает, но прозрачность не подтверждена");
+            if (hideApplied) check.detail += std::string("; ") + hideDetail;
+            check.fix = Tr("Создайте отчёт о проблеме.");
         } else if (hiding && !hideApplied) {
             check.status = CheckStatus::Unknown;
-            check.detail = "Скрытие панели задач не подтверждено";
+            check.detail = Tr("Скрытие панели задач не подтверждено");
         } else if (flag("enabled") && flag("transparentTaskbar")) {
-            check.detail = "Панель задач прозрачная";
-            if (hideApplied) check.detail += std::string("；") + hideDetail;
+            check.detail = Tr("Панель задач прозрачная");
+            if (hideApplied) check.detail += std::string("; ") + hideDetail;
         } else if (hideApplied) check.detail = hideDetail;
-        else check.detail = "Функция выключена, всё нужное есть";
+        else check.detail = Tr("Функция выключена, всё нужное есть");
     }
-    if (!evidence.empty() && (check.status != CheckStatus::Ok || hr != 0)) check.detail += "（" + evidence + "）";
+    if (!evidence.empty() && (check.status != CheckStatus::Ok || hr != 0)) check.detail += " (" + evidence + ")";
 }
 
 std::vector<SelfCheck> RunSelfChecks(const fs::path& installDirectory, const nlohmann::json& modules) {
     std::vector<SelfCheck> checks;
     const auto guard = [&](SelfCheck (*run)(const fs::path&), const char* id, const char* title) {
         try { checks.push_back(run(installDirectory)); }
-        catch (...) { checks.push_back({id, CheckStatus::Unknown, title, "Ошибка проверки", {}}); }
+        catch (...) { checks.push_back({id, CheckStatus::Unknown, title, Tr("Ошибка проверки"), {}}); }
     };
-    guard(Runtime, "runtime", "Системные библиотеки (msvcp140 и другие)");
-    guard(Wallpaper, "wallpaper", "Проигрыватель живых обоев");
-    guard(Helpers, "helpers", "Вспомогательная программа");
-    try { checks.push_back(GpuDecode()); } catch (...) { checks.push_back({"gpu-decode", CheckStatus::Unknown, "Обои на видеокарте", "Ошибка проверки", {}}); }
+    guard(Runtime, "runtime", Tr("Системные библиотеки (msvcp140 и другие)"));
+    guard(Wallpaper, "wallpaper", Tr("Проигрыватель живых обоев"));
+    guard(Helpers, "helpers", Tr("Вспомогательная программа"));
+    try { checks.push_back(GpuDecode()); } catch (...) { checks.push_back({"gpu-decode", CheckStatus::Unknown, Tr("Обои на видеокарте"), Tr("Ошибка проверки"), {}}); }
     bool transparency = true;
     if (modules.is_object()) {
         const auto state = modules.find("taskbar-state");
@@ -356,7 +357,7 @@ std::vector<SelfCheck> RunSelfChecks(const fs::path& installDirectory, const nlo
         }
     }
     try { checks.push_back(Taskbar(installDirectory, transparency)); }
-    catch (...) { checks.push_back({"taskbar", CheckStatus::Unknown, "Вид панели задач", "Ошибка проверки", {}}); }
+    catch (...) { checks.push_back({"taskbar", CheckStatus::Unknown, Tr("Вид панели задач"), Tr("Ошибка проверки"), {}}); }
     ApplyTaskbarRuntimeState(checks.back(), modules);
     return checks;
 }

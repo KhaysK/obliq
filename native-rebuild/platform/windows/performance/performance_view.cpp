@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/performance/performance_view.h"
 #include <algorithm>
 #include <cmath>
@@ -53,12 +54,12 @@ void DrawGauges(WidgetCanvas& c,float width,float height,const performance::Snap
         if(!caption.empty())c.Text(caption,{cx-50*k,cy+radius+3*k,100*k,13*k},9*k,0xffffff,.62f*alpha,false,WidgetTextAlign::Center);
     };
     gauge(0,L"CPU",s.cpu,L"");
-    gauge(1,L"Память",s.memory,PerformanceMemory(s));
+    gauge(1,Tr(L"Память"),s.memory,PerformanceMemory(s));
     gauge(2,L"GPU",s.gpu,L"");
     c.Text(L"↓ "+PerformanceSpeed(s.download)+L"    ↑ "+PerformanceSpeed(s.upload),{left+16*k,top+125*k,288*k,15*k},10.5f*k,0xffffff,.82f*alpha,
         false,WidgetTextAlign::Center);
 }
-// 样式三: three concentric rings that fill clockwise from the top, and the
+// style 3: three concentric rings that fill clockwise from the top, and the
 // readings in a column below. Laid out on a 152 square, enlarged and centred
 // on a bigger window. Everything is in the chosen colour.
 void DrawRings(WidgetCanvas& c,float width,float height,const performance::Snapshot& s,const PerformanceLook& look,float alpha){
@@ -87,7 +88,7 @@ void DrawRings(WidgetCanvas& c,float width,float height,const performance::Snaps
         c.Text(label,{left+68*k,y+1.5f*k,70*k,13*k},9.5f*k,rgb,.72f*ink);
     };
     ring(0,s.cpu);ring(1,s.memory);ring(2,s.gpu);
-    row(0,L"CPU",s.cpu);row(1,L"Память",s.memory);row(2,L"GPU",s.gpu);
+    row(0,L"CPU",s.cpu);row(1,Tr(L"Память"),s.memory);row(2,L"GPU",s.gpu);
 }
 }
 void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optional<performance::Snapshot>& snapshot,bool failed,float alpha,
@@ -101,8 +102,8 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
         // readings in two rows, each a label, its value, a meter and a caption.
         const float pad=18,gap=22,column=(width-2*pad-gap)/2,top=13,title=18,rowGap=8;
         const float first=top+title+7,row=(height-first-12-rowGap)/2;
-        c.Text(L"性能",{pad,top,column,title},12,0xffffff,alpha,true);
-        c.Text(failed?L"Недоступно":snapshot?L"Сейчас":L"Измеряем",{width-pad-84,top,84,title},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
+        c.Text(Tr(L"Система"),{pad,top,column,title},12,0xffffff,alpha,true);
+        c.Text(failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем"),{width-pad-84,top,84,title},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
         const float statusWidth=failed?40.f:snapshot?20.f:30.f;
         c.Rounded({width-pad-statusWidth-9,top+7,4,4},2,failed?0xffb875:0x79e6b3,alpha);
         const auto metric=[&](const wchar_t* label,std::optional<double> value,const std::wstring& detail,float x,float y,std::uint32_t color){
@@ -115,12 +116,12 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
             c.Text(detail,{x,y+31,column,11},9,0xffffff,.65f*alpha);
         };
         const float x2=pad+column+gap,y2=first+row+rowGap;
-        metric(L"CPU",s.cpu,L"Нагрузка процессора",pad,first,0x58b3ff);
-        metric(L"GPU",s.gpu,L"Нагрузка видеокарты",x2,first,0xffb488);
-        metric(L"Память",s.memory,PerformanceMemory(s),pad,y2,0x79e6b3);
+        metric(L"CPU",s.cpu,Tr(L"Нагрузка процессора"),pad,first,0x58b3ff);
+        metric(L"GPU",s.gpu,Tr(L"Нагрузка видеокарты"),x2,first,0xffb488);
+        metric(Tr(L"Память"),s.memory,PerformanceMemory(s),pad,y2,0x79e6b3);
         const float networkY=y2+std::max(0.f,(row-42)/2);
         constexpr auto weight=static_cast<WidgetTextWeight>(550);
-        c.Text(L"Сеть",{x2,networkY,column,14},11,0xffffff,.82f*alpha);
+        c.Text(Tr(L"Сеть"),{x2,networkY,column,14},11,0xffffff,.82f*alpha);
         c.Text(L"↓",{x2,networkY+15,column,13},10,0x8bcaff,alpha);
         c.Text(PerformanceSpeed(s.download),{x2+12,networkY+15,column-12,13},11,0xffffff,alpha,weight,WidgetTextAlign::Right);
         c.Text(L"↑",{x2,networkY+29,column,13},10,0x9be5cb,alpha);
@@ -129,8 +130,8 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
     }
     // The original #widget keeps its 1 DIP transparent border in native-glass mode.
     const float gap=30,column=(width-42-gap)/2,row=(height-38-20-16-16)/2;
-    c.Text(L"性能",{21,19,column,20},13,0xffffff,alpha,true);
-    c.Text(failed?L"Недоступно":snapshot?L"Сейчас":L"Измеряем",{width-105,19,84,20},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
+    c.Text(Tr(L"Система"),{21,19,column,20},13,0xffffff,alpha,true);
+    c.Text(failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем"),{width-105,19,84,20},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
     const float statusWidth=failed?40.f:snapshot?20.f:30.f;
     c.Rounded({width-21-statusWidth-9,27,4,4},2,failed?0xffb875:0x79e6b3,alpha);
     const auto metric=[&](const wchar_t* label,std::optional<double> value,const std::wstring& detail,float x,float y,std::uint32_t color){
@@ -145,12 +146,12 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
         c.Text(detail,{x,y+41.1f,column,12},10,0xffffff,.65f*alpha);
     };
     const float x2=21+column+gap,y2=55+row+16;
-    metric(L"CPU",s.cpu,L"Нагрузка процессора",21,55,0x58b3ff);
-    metric(L"GPU",s.gpu,L"Нагрузка видеокарты",x2,55,0xffb488);
-    metric(L"Память",s.memory,PerformanceMemory(s),21,y2,0x79e6b3);
+    metric(L"CPU",s.cpu,Tr(L"Нагрузка процессора"),21,55,0x58b3ff);
+    metric(L"GPU",s.gpu,Tr(L"Нагрузка видеокарты"),x2,55,0xffb488);
+    metric(Tr(L"Память"),s.memory,PerformanceMemory(s),21,y2,0x79e6b3);
     const float networkY=y2+std::max(0.f,(row-55.8f)/2);
     constexpr auto rateWeight=static_cast<WidgetTextWeight>(550);
-    c.Text(L"Сеть",{x2,networkY,column,16},12,0xffffff,.82f*alpha);
+    c.Text(Tr(L"Сеть"),{x2,networkY,column,16},12,0xffffff,.82f*alpha);
     c.Text(L"↓",{x2,networkY+22,column,14.4f},11,0x8bcaff,alpha);
     c.Text(PerformanceSpeed(s.download),{x2+12,networkY+22,column-12,14.4f},12,0xffffff,alpha,rateWeight,WidgetTextAlign::Right);
     c.Text(L"↑",{x2,networkY+41.4f,column,14.4f},11,0x9be5cb,alpha);

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/moments_session.h"
 #include "apps/shell/widget_shell.h"
 #include "platform/windows/moments/moments_player.h"
@@ -15,7 +16,7 @@ namespace lume::shell {
 using namespace platform::windows;
 namespace {
 constexpr UINT_PTR kTick=0x7103;
-// 样式一 is the 400x190 strip by default, 样式二 the 190x190 square by default. Either can be
+// style 1 is the 400x190 strip by default, style 2 the 190x190 square by default. Either can be
 // resized afterwards; the picture always fills the window.
 constexpr int kStyles=2;
 constexpr bool IsSquare(int style){return style==2;}
@@ -90,12 +91,12 @@ std::vector<std::wstring> ChooseFiles(HWND owner){
     IFileOpenDialog* dialog=nullptr;
     if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dialog))))return chosen;
     const COMDLG_FILTERSPEC filters[]{
-        {L"Фото и видео",L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tif;*.tiff;*.heic;*.heif;*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm"},
-        {L"Фото",L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tif;*.tiff;*.heic;*.heif"},
-        {L"Видео",L"*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm"}};
+        {Tr(L"Фото и видео"),L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tif;*.tiff;*.heic;*.heif;*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm"},
+        {Tr(L"Фото"),L"*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp;*.tif;*.tiff;*.heic;*.heif"},
+        {Tr(L"Видео"),L"*.mp4;*.m4v;*.mov;*.wmv;*.avi;*.mkv;*.webm"}};
     dialog->SetOptions(FOS_FILEMUSTEXIST|FOS_PATHMUSTEXIST|FOS_FORCEFILESYSTEM|FOS_ALLOWMULTISELECT|FOS_DONTADDTORECENT);
     dialog->SetFileTypes(static_cast<UINT>(std::size(filters)),filters);
-    dialog->SetTitle(L"Добавить фото или видео");
+    dialog->SetTitle(Tr(L"Добавить фото или видео"));
     IShellItemArray* results=nullptr;
     if(SUCCEEDED(dialog->Show(owner))&&SUCCEEDED(dialog->GetResults(&results))){
         DWORD count=0;results->GetCount(&count);
@@ -111,7 +112,7 @@ std::vector<std::wstring> ChooseFiles(HWND owner){
     dialog->Release();
     return chosen;
 }
-const std::vector<std::wstring> kStyleNames{L"Стиль 1",L"Стиль 2"};
+const std::vector<std::wstring> kStyleNames{Tr(L"Стиль 1"),Tr(L"Стиль 2")};
 // The picture an empty widget shows, installed beside the pages. Empty when
 // the installation has none; the widget then shows its add button alone.
 std::wstring CoverPath(){
@@ -137,7 +138,7 @@ struct MomentsSession::Impl{
         random(static_cast<unsigned>(GetTickCount64())),cover(CoverPath()){}
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="moments";ports.windowTitle=L"Моменты";
+        ports.type="moments";ports.windowTitle=Tr(L"Моменты");
         ports.enable=ui::PageCommand::MomentsEnable;ports.disable=ui::PageCommand::MomentsDisable;
         ports.liquid=ui::PageCommand::MomentsLiquidGlass;ports.frosted=ui::PageCommand::MomentsFrostedGlass;ports.none=ui::PageCommand::MomentsMaterialNone;ports.acrylic=ui::PageCommand::MomentsAcrylic;
         ports.reset=ui::PageCommand::MomentsReset;
@@ -146,7 +147,7 @@ struct MomentsSession::Impl{
         ports.dropFiles=true;
         ports.draw=[this](WidgetCanvas& canvas,float w,float h){Draw(canvas,w,h);};
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& prefs,bool canCreate){
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"Стиль моментов",kStyleNames,stored.style,prefs.frosted,prefs.locked,canCreate?L"Новые моменты":nullptr,prefs.transparent,true,prefs.acrylic);
+            return LumeWidgetMenu::ShowPanel(owner,point,{},Tr(L"Стиль моментов"),kStyleNames,stored.style,prefs.frosted,prefs.locked,canCreate?Tr(L"Новые моменты"):nullptr,prefs.transparent,true,prefs.acrylic);
         };
         ports.command=[this](UINT command){
             if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kStyles){
@@ -190,11 +191,11 @@ struct MomentsSession::Impl{
             const auto r=AddButton();
             if(covered)canvas.Rounded(r,r.height/2,0x000000,pressed?.7f:hover?.6f:.48f);
             else canvas.Rounded(r,r.height/2,0xffffff,pressed?.3f:hover?.22f:.14f);
-            canvas.Text(L"Добавить фото или видео",{r.x,r.y+6,r.width,r.height-12},12,0xffffff,.95f,true,WidgetTextAlign::Center);
+            canvas.Text(Tr(L"Добавить фото или видео"),{r.x,r.y+6,r.width,r.height-12},12,0xffffff,.95f,true,WidgetTextAlign::Center);
             return;
         }
         if(frame)return;
-        if(player.Failed())canvas.Text(L"Этот файл нельзя показать",{8,(h-18)/2,w-16,18},12,0xffffff,.8f,false,WidgetTextAlign::Center);
+        if(player.Failed())canvas.Text(Tr(L"Этот файл нельзя показать"),{8,(h-18)/2,w-16,18},12,0xffffff,.8f,false,WidgetTextAlign::Center);
     }
     bool ButtonShown()const{return !covered||inside||pressed;}
     // Nothing is decoded while the widget is closed or out of view.

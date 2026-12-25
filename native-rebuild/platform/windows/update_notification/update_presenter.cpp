@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/update_notification/update_presenter.h"
 #include "platform/windows/lume_window_ids.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
@@ -108,15 +109,15 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
     }
     bool OnThread() const { return thread == GetCurrentThreadId(); }
     std::wstring Title() const {
-        if (notice.version.empty()) return english ? L"Проверить обновления" : L"\u68c0\u67e5\u66f4\u65b0";
-        return (english ? L"Новая версия " : L"\u65b0\u7248\u672c ") + notice.version;
+        if (notice.version.empty()) return english ? L"Check for updates" : L"Проверить обновления";
+        return (english ? L"New version " : L"Новая версия ") + notice.version;
     }
     std::wstring Detail() const {
         if (notice.detail.empty() && notice.version.empty())
-            return english ? L"Подробности на сайте автора." :
-                L"\u8bf7\u524d\u5f80\u5b98\u7f51\u67e5\u770b\u66f4\u65b0\u4fe1\u606f\u3002";
-        return notice.detail.empty() ? (english ? L"Есть новая версия." :
-               L"Lume \u65b0\u7248\u672c\u5df2\u53ef\u7528\u3002") : notice.detail;
+            return english ? L"Visit the official website for update information." :
+                L"Подробности на сайте автора.";
+        return notice.detail.empty() ? (english ? L"A new version is available." :
+               L"Есть новая версия.") : notice.detail;
     }
     RECT WorkArea(UINT& selectedDpi) const {
         if (testEnvironment) { selectedDpi = testDpi; return testWork; }
@@ -187,7 +188,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
                 style.flags = DT_NOPREFIX | (centered ? DT_SINGLELINE | DT_CENTER | DT_VCENTER : DT_WORDBREAK);
                 direct_write::Draw(g, value, rect, Gdiplus::Color(alpha, 255, 255, 255), style);
             };
-            text(L"Lume", false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
+            text(lume::Tr(L"Уют"), false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
             text(Title(), true, titleRect, 255);
             const auto clip = g.Save();
             g.SetClip(detailRect);
@@ -208,8 +209,8 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
                     g.DrawRectangle(&pen, r.X + 3, r.Y + 3, r.Width - 6, r.Height - 6);
                 }
             };
-            button(1, websiteRect, english ? L"Открыть сайт" : L"\u67e5\u770b\u5b98\u7f51");
-            button(2, laterRect, english ? L"Позже" : L"\u7a0d\u540e");
+            button(1, websiteRect, english ? L"Visit website" : L"Открыть сайт");
+            button(2, laterRect, english ? L"Later" : L"Позже");
             if (hover == 3 || pressed == 3 || (GetFocus() == window && focused == 3))
                 Rounded(g, closeRect, 5.f, Gdiplus::Color(60, 255, 255, 255));
             Gdiplus::Pen cross(Gdiplus::Color(255, 255, 255, 255), 1.5f);
@@ -217,7 +218,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             g.DrawLine(&cross, cx - 4, cy - 4, cx + 4, cy + 4);
             g.DrawLine(&cross, cx + 4, cy - 4, cx - 4, cy + 4);
         }
-        // 仅一位 alpha 用于空白区域命中测试；文字维持不透明，不使用整窗降透明度。
+        // One step of alpha keeps the empty area hittable; text stays opaque.
         if (glass) for (int y = 0; y < height; ++y) for (int x = 0; x < width; ++x) {
             auto& pixel = dib.pixels[static_cast<std::size_t>(y) * width + x];
             if (!pixel && x >= Px(8, dpi) && x < width - Px(8, dpi) &&
@@ -277,8 +278,8 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             if (!orderTimer) return false;
         }
         if (search.surface) {
-            // 材质工作线程拥有后层。显式进入 topmost 组再排到前景之后，
-            // 异步执行避免两个 UI 线程在窗口排序消息中互等。
+            // The material thread owns the layer behind. Enter the topmost group, then go behind the front;
+            // asynchronously, so that the two UI threads never wait for each other.
             constexpr UINT flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS;
             if (!(GetWindowLongPtrW(search.surface, GWL_EXSTYLE) & WS_EX_TOPMOST))
                 SetWindowPos(search.surface, HWND_TOPMOST, 0, 0, 0, 0, flags);
@@ -347,14 +348,14 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             }
         }
         if (!window || stopped || !Layout() || !Render()) { Close(); return false; }
-        SetWindowTextW(window, (L"Lume - " + Title()).c_str());
+        SetWindowTextW(window, (std::wstring(lume::Tr(L"Уют")) + L" - " + Title()).c_str());
         if (dismissTimer) KillTimer(window, dismissTimer);
         dismissAt = GetTickCount64() + lifetimeMs;
         dismissTimer = SetTimer(window, ++nextTimer, lifetimeMs, nullptr);
         if (!dismissTimer) { Close(); return false; }
         const auto target = window;
         const auto current = generation;
-        // 激活及窗口消息允许重入销毁；每个边界之后重新检查窗口身份。
+        // Activation and messages may re-enter and destroy the window; check it after every step.
         const auto style = GetWindowLongPtrW(target, GWL_EXSTYLE);
         SetWindowLongPtrW(target, GWL_EXSTYLE, value.manual ? style & ~WS_EX_NOACTIVATE : style | WS_EX_NOACTIVATE);
         ShowWindow(target, value.manual ? SW_SHOW : SW_SHOWNOACTIVATE);
@@ -380,9 +381,9 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
     void Act(unsigned action) {
         if (stopped || closing || !window || !IsWindowVisible(window) || action < 1 || action > 3) return;
         const auto callback = action == 1 ? openWebsite : std::function<void()>{};
-        // 先退休旧窗口；回调可以删除 presenter，或同步 Show 新版本。
+        // Retire the old window first: the callback may delete the presenter or show a new version.
         Close();
-        if (callback) { try { callback(); } catch (...) { /* 宿主错误不能穿越 Win32 窗口过程。 */ } }
+        if (callback) { try { callback(); } catch (...) { /* never let it leave the window procedure */ } }
     }
     void QueueAction(unsigned action) {
         if (!actionPending && action && action <= 3 && window)
@@ -497,7 +498,7 @@ void UpdatePresenter::SetLanguage(bool english) {
     if (!self->OnThread() || self->stopped || self->english == english) return;
     self->english = english;
     if (self->window && (!self->Layout() || !self->Render())) self->Close();
-    if (self->window) SetWindowTextW(self->window, (L"Lume - " + self->Title()).c_str());
+    if (self->window) SetWindowTextW(self->window, (std::wstring(lume::Tr(L"Уют")) + L" - " + self->Title()).c_str());
 }
 bool UpdatePresenterTestAccess::Environment(UpdatePresenter& presenter, RECT work, UINT dpi, UINT lifetime, UINT materialTimeout) {
     const auto self = presenter.impl_;

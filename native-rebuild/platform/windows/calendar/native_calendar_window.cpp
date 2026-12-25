@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/native_calendar_window.h"
 #include "platform/windows/material/acrylic_foreground.h"
 #include "platform/windows/widget_ui/widget_corner.h"
@@ -180,7 +181,7 @@ bool NativeCalendarWindow::Paint() {
 }
 void NativeCalendarWindow::UpdateMaterial() {
     if(!window_||stopping_)return;
-    // The "普通" material draws its own opaque panel.
+    // The "plain" material draws its own opaque panel.
     const auto selection=preferences_.MaterialChoice();
     if(selection!=calendar::Material::LiquidGlass&&selection!=calendar::Material::FrostedGlass){
         if(material_.State()!=WidgetMaterialState::Detached)material_.Detach();
@@ -254,7 +255,7 @@ void NativeCalendarWindow::ShowMenu(POINT position) {
     const auto selection=preferences_.MaterialChoice();
     const auto command=LumeWidgetMenu::ShowActions(owner,position,false,false,false,false,
         selection==calendar::Material::FrostedGlass,true,preferences_.locked,true,
-        static_cast<int>(preferences_.theme),selection==calendar::Material::Solid,L"Новый календарь",
+        static_cast<int>(preferences_.theme),selection==calendar::Material::Solid,Tr(L"Новый календарь"),
         selection==calendar::Material::None,true,true,selection==calendar::Material::Acrylic);
     if(!*alive)return;
     menuOpen_=false;if(window_!=owner||!IsWindow(owner))return;
@@ -326,7 +327,7 @@ void NativeCalendarWindow::Activate(CalendarHit hit) {
         if(hit.day!=static_cast<int>(preferences_.boardView))Dispatch({calendar::ActionType::BoardView,hit.day});
         return;
     }
-    // 日 and 周 step by a day or a week; the month follows the selection.
+    // day and week step by a day or a week; the month follows the selection.
     if(TimeGridShown()&&(hit.kind==CalendarHitKind::Previous||hit.kind==CalendarHitKind::Next)){
         picker_.Close();
         const int step=(preferences_.boardView==calendar::BoardView::Week?7:1)*(hit.kind==CalendarHitKind::Next?1:-1);

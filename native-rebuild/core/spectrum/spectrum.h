@@ -13,18 +13,18 @@ namespace lume::spectrum {
 inline constexpr widget::Limits WindowLimits{880,300,200,60,2640,600};
 inline constexpr int MinBarWidth=2,MaxBarWidth=24;
 inline constexpr int MinBarGap=0,MaxBarGap=12;
-// 组件大小: percent of the default width; the current aspect ratio is kept.
+// Widget size: percent of the default width; the current aspect ratio is kept.
 inline constexpr int MinScale=50,MaxScale=300;
 
 // Each look keeps its own settings, so switching styles never loses the
 // other one's tuning. A new style adds an enum value, a BarStyle member and
 // its name below.
-enum class Style { Pulse, Blocks, Waves };  // 样式一, 样式二, 样式三
+enum class Style { Pulse, Blocks, Waves };  // style 1, style 2, style 3
 struct BarStyle {
     int barWidth=9;  // DIP
     int barGap=1;    // DIP between bars (and between the blocks of a bar)
-    // 组件颜色 (RGB and opacity), as the clock widget's. Only 样式二 uses it;
-    // 样式一 keeps its rainbow.
+    // widget colour (RGB and opacity), as the clock widget's. Only style 2 uses it;
+    // style 1 keeps its rainbow.
     int color=0xffffff,alpha=255;
 };
 struct Preferences {

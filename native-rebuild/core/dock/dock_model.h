@@ -59,7 +59,7 @@ struct Preferences {
     bool enabled = false;
     bool frosted = false;
     bool acrylic = false;
-    bool transparent = false;  // no material: a fully transparent bar ("无")
+    bool transparent = false;  // no material: a fully transparent bar ("none")
     bool reflection = false;   // mirrored icons below the row
     int reflectionRatio = DefaultReflectionRatio;
     int reflectionTransparency = DefaultReflectionTransparency;

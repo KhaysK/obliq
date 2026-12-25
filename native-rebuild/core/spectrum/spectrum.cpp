@@ -12,8 +12,8 @@ bool ValidBar(const BarStyle& b){
     return b.barWidth>=MinBarWidth&&b.barWidth<=MaxBarWidth&&b.barGap>=MinBarGap&&b.barGap<=MaxBarGap&&
         b.color>=0&&b.color<=0xffffff&&b.alpha>=0&&b.alpha<=255;
 }
-// `colored`: the object carries "color" and "alpha" (样式二). A file from
-// before 组件颜色 has only width and gap, and reads as white.
+// `colored`: the object carries "color" and "alpha" (style 2). A file from
+// before widget colour has only width and gap, and reads as white.
 bool ReadBar(const nlohmann::json& value,BarStyle& out,bool colored){
     const bool hasColor=colored&&value.is_object()&&value.size()==4;
     if(!value.is_object()||(value.size()!=2&&!hasColor)||!value.contains("barWidth")||!value["barWidth"].is_number_integer()||
@@ -23,7 +23,7 @@ bool ReadBar(const nlohmann::json& value,BarStyle& out,bool colored){
         if(!value.contains("color")||!value["color"].is_number_integer()||!value.contains("alpha")||!value["alpha"].is_number_integer())return false;
         out.color=value["color"].get<int>();out.alpha=value["alpha"].get<int>();
     }
-    // 样式二 used to be square blocks at 9/1. That untouched default becomes
+    // style 2 used to be square blocks at 9/1. That untouched default becomes
     // the new thin-bar default 4/1; a width the user chose is kept.
     else if(colored&&out.barWidth==9&&out.barGap==1)out.barWidth=4;
     return ValidBar(out);
@@ -60,9 +60,9 @@ bool DecodePreferences(const std::string& text,Preferences& out){
             return true;
         });
         Preferences p;
-        // A file from before 样式一 existed has only "blocks": that was the only look, not a
-        // choice, so it opens on the new default 样式一 and keeps its blocks settings.
-        // "waves" (样式三) came later still and is optional; a file without it
+        // A file from before style 1 existed has only "blocks": that was the only look, not a
+        // choice, so it opens on the new default style 1 and keeps its blocks settings.
+        // "waves" (style 3) came later still and is optional; a file without it
         // reads the default.
         if(!value.is_object()||value.size()<3||value.size()>5||!value.contains("window")||
             !value.contains("style")||!value["style"].is_string()||!value.contains("blocks")||

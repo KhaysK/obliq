@@ -3,7 +3,7 @@ import {settingsFrame,settingsSelect,syncSettingsSelect,syncSettingsControlBusy,
 import {glassSettingsSection} from './glass-settings.js';
 import {t} from './localization.js';
 
-const materials=()=>[['liquid-glass',t('液态玻璃','Жидкое стекло')],['frosted-glass',t('磨砂玻璃','Матовое стекло')],['acrylic',t('亚克力材质','Акрил')],['none',t('无材质','Без эффекта')]];
+const materials=()=>[['liquid-glass',t('Жидкое стекло','Liquid glass')],['frosted-glass',t('Матовое стекло','Frosted glass')],['acrylic',t('Акрил','Acrylic')],['none',t('Без эффекта','No material')]];
 const busy=state=>['loading','saving'].includes(state.radialStatus);
 const screenshotSlot=6;
 
@@ -63,7 +63,7 @@ export function shortcutFromEvent(event) {
 
 export function shortcutLabel(code) {
   const vk=code%256,mods=Math.floor(code/256);
-  const labels={8:'Backspace',9:'Tab',13:'Enter',19:'Pause',20:'Caps Lock',32:t('空格','Пробел'),
+  const labels={8:'Backspace',9:'Tab',13:'Enter',19:'Pause',20:'Caps Lock',32:t('Пробел','Space'),
     33:'Page Up',34:'Page Down',35:'End',36:'Home',37:'Left',38:'Up',39:'Right',40:'Down',
     44:'Print Screen',45:'Insert',46:'Delete',144:'Num Lock',145:'Scroll Lock',
     106:'Num *',107:'Num +',108:'Num ,',109:'Num -',110:'Num .',111:'Num /',
@@ -74,45 +74,45 @@ export function shortcutLabel(code) {
 }
 
 export function radialStatus(state) {
-  if(state.radialStatus==='loading')return t('正在读取设置...','Загружаем настройки...');
+  if(state.radialStatus==='loading')return t('Загружаем настройки...','Loading settings...');
   if(state.radialStatus==='saving')return '';
-  if(state.radialStatus==='unavailable')return t('桌面宿主未连接，轮盘设置未保存','Нет связи с программой. Настройки не сохранены.');
+  if(state.radialStatus==='unavailable')return t('Нет связи с программой. Настройки не сохранены.','Desktop host disconnected. Radial settings were not saved.');
   if(state.radialStatus==='error')return {
-    runtime:t('轮盘菜单启动失败，请检查安装文件','Не удалось запустить. Проверьте файлы программы.'),
-    save:t('轮盘设置保存失败，请重试','Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.'),
-    rollback:t('轮盘菜单恢复失败，请重新启用','Не удалось восстановить. Включите ещё раз.'),
-  }[state.radialError]||t('轮盘配置读取失败，当前使用默认设置；尚未保存','Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.');
-  if(state.radialLoadStatus==='recovered')return t('已从备份恢复轮盘配置，尚未保存到主配置','Настройки восстановлены из копии, но ещё не сохранены.');
-  if(state.radialMaterialStatus==='transparent-fallback')return t('材质暂不可用，当前为透明显示','Эффект недоступен. Используется прозрачный фон.');
-  if(state.radialMaterialStatus==='native-starting')return t('正在准备轮盘材质...','Готовим эффект фона...');
+    runtime:t('Не удалось запустить. Проверьте файлы программы.','Could not start the radial menu. Check the installation files.'),
+    save:t('Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.','Could not save radial settings. Please try again.'),
+    rollback:t('Не удалось восстановить. Включите ещё раз.','Could not restore the radial menu. Enable it again.'),
+  }[state.radialError]||t('Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.','Could not load radial settings. Using defaults; not yet saved.');
+  if(state.radialLoadStatus==='recovered')return t('Настройки восстановлены из копии, но ещё не сохранены.','Radial settings restored from backup; not yet saved to the main configuration.');
+  if(state.radialMaterialStatus==='transparent-fallback')return t('Эффект недоступен. Используется прозрачный фон.','Material unavailable. Using a transparent fallback.');
+  if(state.radialMaterialStatus==='native-starting')return t('Готовим эффект фона...','Preparing the radial material...');
   return '';
 }
 
 export function radialNotice(state,{previousStatus,hasInlineStatus=false}={}) {
   if(hasInlineStatus)return null;
   if(['error','unavailable','recovered'].includes(state.radialStatus))return radialStatus(state);
-  if(state.radialStatus==='saved'&&previousStatus==='saving')return t('轮盘设置已应用并保存','Настройки сохранены');
+  if(state.radialStatus==='saved'&&previousStatus==='saving')return t('Настройки сохранены','Radial settings applied and saved');
   return null;
 }
 
 export function radialPage(state,tab='settings') {
-  const title=t('轮盘菜单','Круговое меню');
-  const description=t('快速使用截图等桌面工具','Быстрый доступ к снимку экрана и другим инструментам');
+  const title=t('Круговое меню','Radial menu');
+  const description=t('Быстрый доступ к снимку экрана и другим инструментам','Quick access to screenshot and desktop tools');
   const slots=Array.from({length:10},(_,index)=>{
     const available=index===screenshotSlot,placeholder=!available&&index!==1;
-    const label=available?t('截图','Снимок экрана'):index===1?t('翻译','Перевод'):t('待添加','Пусто');
-    const status=available?t('可用','Свободно'):index===1?t('暂不可用','Недоступно'):'--';
+    const label=available?t('Снимок экрана','Screenshot'):index===1?t('Перевод','Translation'):t('Пусто','Empty');
+    const status=available?t('Свободно','Available'):index===1?t('Недоступно','Unavailable'):'--';
     return `<li class="radial-slot${available?' active':''}" data-radial-slot="${index}"${available?' data-radial-available="true"':' aria-disabled="true"'}${placeholder?' data-radial-placeholder':''}><span class="radial-slot-index" aria-hidden="true">${index+1}</span><span class="radial-slot-label">${h(label)}</span><span class="radial-slot-status">${h(status)}</span></li>`;
   }).join('');
-  const disabled=busy(state),recordLabel=t('录制快捷键','Задать клавиши');
-  const body=tab==='settings'?`<div class="setting-row"><label>${t('菜单项目','Ячейки меню')}</label><ol class="radial-slots" aria-label="${t('轮盘菜单项目','Ячейки кругового меню')}">${slots}</ol></div>`+
-    `<div class="setting-row"><label for="radial-material">${t('材质设置','Эффект фона')}</label>${settingsSelect('radial-material',t('材质设置','Эффект фона'),state.radial.material,materials(),disabled)}</div>`+
-    `<div class="setting-row"><label for="radial-shortcut">${t('快捷键','Сочетание клавиш')}</label><button type="button" id="radial-shortcut" class="radial-shortcut" data-radial-shortcut title="${h(recordLabel)}" aria-label="${h(recordLabel)}" aria-pressed="false" aria-disabled="${disabled}" ${disabled?'disabled':''}>${h(shortcutLabel(state.radial.shortcutCode))}</button><span class="radial-recorder-status" role="status" data-radial-recorder-status hidden></span></div>`+
+  const disabled=busy(state),recordLabel=t('Задать клавиши','Record shortcut');
+  const body=tab==='settings'?`<div class="setting-row"><label>${t('Ячейки меню','Menu slots')}</label><ol class="radial-slots" aria-label="${t('Ячейки кругового меню','Radial menu slots')}">${slots}</ol></div>`+
+    `<div class="setting-row"><label for="radial-material">${t('Эффект фона','Material')}</label>${settingsSelect('radial-material',t('Эффект фона','Material'),state.radial.material,materials(),disabled)}</div>`+
+    `<div class="setting-row"><label for="radial-shortcut">${t('Сочетание клавиш','Shortcut')}</label><button type="button" id="radial-shortcut" class="radial-shortcut" data-radial-shortcut title="${h(recordLabel)}" aria-label="${h(recordLabel)}" aria-pressed="false" aria-disabled="${disabled}" ${disabled?'disabled':''}>${h(shortcutLabel(state.radial.shortcutCode))}</button><span class="radial-recorder-status" role="status" data-radial-recorder-status hidden></span></div>`+
     glassSettingsSection('radial')+
     `${settingsReset('radial-reset',disabled)}`:
-    `<div class="settings-details"><h3>${t('功能说明','О меню')}</h3><p>${description}</p></div>`;
+    `<div class="settings-details"><h3>${t('О меню','About this menu')}</h3><p>${description}</p></div>`;
   return settingsFrame({title,description,tab,body,status:radialStatus(state),error:state.radialStatus==='error',
-    scope:'radial',backLabel:t('返回桌面美化','Назад к оформлению')});
+    scope:'radial',backLabel:t('Назад к оформлению','Back to desktop styles')});
 }
 
 export function syncRadialControls(root,state) {
@@ -120,11 +120,11 @@ export function syncRadialControls(root,state) {
   root.querySelectorAll('[data-action="radial-toggle"]').forEach(button=>{
     button.classList.toggle('checked',state.radial.enabled);
     button.setAttribute('aria-checked',String(state.radial.enabled));button.disabled=disabled;
-    button.title=t('轮盘菜单','Круговое меню');
+    button.title=t('Круговое меню','Radial menu');
   });
   syncSettingsSelect(root,'radial-material',state.radial.material,materials(),disabled,true);
   const material=root.querySelector('#radial-material');
-  if(material)material.title=t('材质设置','Эффект фона');
+  if(material)material.title=t('Эффект фона','Material');
   const recorder=root.querySelector('[data-radial-shortcut]');
   if(recorder) {
     syncSettingsControlBusy(recorder,disabled);
@@ -165,7 +165,7 @@ export function mountRadialShortcut(root,{getState,onShortcut,onCaptureChange}) 
     recorder.focus();
     if(root.ownerDocument.activeElement!==recorder)return false;
     active=recorder;recorder.setAttribute('aria-pressed','true');
-    recorder.textContent=t('录制中...','Нажмите клавиши...');
+    recorder.textContent=t('Нажмите клавиши...','Recording...');
     feedback('');onCaptureChange?.(true);return true;
   };
   const click=event=>{
@@ -181,8 +181,8 @@ export function mountRadialShortcut(root,{getState,onShortcut,onCaptureChange}) 
     if(['Alt','Control','Shift','Meta'].includes(event.key))return;
     const code=shortcutFromEvent(event);
     candidate=code===null?null:{key:event.code,code};
-    feedback(code===null?t('此快捷键不可用','Это сочетание использовать нельзя'): '');
-    active.textContent=code===null?t('录制中...','Нажмите клавиши...'):shortcutLabel(code);
+    feedback(code===null?t('Это сочетание использовать нельзя','This shortcut is unavailable'): '');
+    active.textContent=code===null?t('Нажмите клавиши...','Recording...'):shortcutLabel(code);
   };
   const keyup=event=>{
     if(!active||event.target!==active||root.ownerDocument.activeElement!==active)return;

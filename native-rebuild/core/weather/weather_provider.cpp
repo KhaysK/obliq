@@ -11,7 +11,6 @@ using Json = nlohmann::json;
 constexpr Millis Ttl = 10 * 60000;
 constexpr Millis MaxTime = 253402300799999LL;
 constexpr std::size_t CacheLimit = 8 * ProviderMaxBytes + 16384;
-constexpr auto PublicOrigin = "https://www.qweather.com";
 constexpr auto MetUrl = "https://api.met.no/weatherapi/locationforecast/2.0/compact";
 struct Cancelled {};
 void Check(const Cancellation& cancel) { if (cancel.Cancelled()) throw Cancelled{}; }
@@ -20,19 +19,6 @@ Millis Add(Millis time, Millis duration) { return time + std::clamp(duration, Mi
 bool SafeHeader(std::string_view value) {
     return value.size() <= 128 && std::none_of(value.begin(), value.end(),
         [](unsigned char c) { return c < 32 || c == 127; });
-}
-bool Slug(std::string_view value) {
-    const auto last = value.rfind('-');
-    if (value.size() > 160 || last == std::string_view::npos || last == 0 ||
-        value.size() - last != 10 || value.substr(last + 1, 3) != "101") return false;
-    for (std::size_t i = last + 4; i < value.size(); ++i)
-        if (value[i] < '0' || value[i] > '9') return false;
-    for (std::size_t i = 0; i < last; ++i) {
-        const auto c = value[i];
-        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) continue;
-        if (c != '-' || i == 0 || value[i - 1] == '-') return false;
-    }
-    return value[last - 1] != '-';
 }
 std::string Coordinate(double value) {
     std::ostringstream stream;
@@ -98,14 +84,12 @@ std::optional<Millis> ParseHttpDate(std::string_view text) {
     return ParseUtc(iso);
 }
 struct WeatherProvider::State {
-    struct PublicCache { std::string key, body, slug; Millis fetchedAt; };
     struct MetCache { std::string key, body, modified; Millis fetchedAt, expires; };
     HttpTransport transport;
     Clock clock;
     LocalTime localTime;
-    std::vector<PublicCache> publicCache;
     std::vector<MetCache> metCache;
-    Millis publicRetryAt = 0, metRetryAt = 0, previousTime = 0;
+    Millis metRetryAt = 0, previousTime = 0;
     State(HttpTransport t, Clock c, LocalTime l)
         : transport(std::move(t)), clock(std::move(c)), localTime(std::move(l)) {}
     Millis Now() const {
@@ -122,7 +106,7 @@ struct WeatherProvider::State {
         // MET Norway asks clients to identify themselves with a contactable
         // User-Agent. Keep the project URL in the shipped client so operators
         // can reach us without relying on a paid provider's page scraping.
-        request.headers = {{"User-Agent", "Lume/1.1.7 (Windows desktop weather; https://github.com/HloongDev/Lumedesktop)"},
+        request.headers = {{"User-Agent", "uyut-desktop/1.1.7 (Windows desktop weather; https://github.com/KhaysK/uyut-desktop)"},
             {"Accept", met ? "application/json" : "text/html, application/json"},
             {"Accept-Encoding", "gzip, deflate"}};
         if (!modified.empty() && SafeHeader(modified))
@@ -133,53 +117,6 @@ struct WeatherProvider::State {
         Check(cancel);
         if (response.body.size() > request.maxBytes) return {};
         return response;
-    }
-    std::optional<Snapshot> Public(std::string_view city, const Location& location,
-        const std::string& key, const Cancellation& cancel) {
-        auto now = Now();
-        if (now < publicRetryAt) return {};
-        Millis delay = Ttl;
-        try {
-            auto existing = Find(publicCache, key);
-            if (existing != publicCache.end() && now < existing->fetchedAt) {
-                publicCache.erase(existing); existing = publicCache.end();
-            }
-            if (existing != publicCache.end() && now - existing->fetchedAt < Ttl) {
-                auto snapshot = ParseQweather(existing->body, location, city, now, existing->fetchedAt, existing->slug);
-                if (!snapshot) throw std::runtime_error("Invalid cached public weather");
-                snapshot->sourceUrl = std::string(PublicOrigin) + "/weather/" + existing->slug + ".html";
-                return snapshot;
-            }
-            std::string slug = existing != publicCache.end() ? existing->slug : "";
-            const auto get = [&](std::string url) {
-                auto response = Request(std::move(url), false, cancel);
-                if (response.status != 200) {
-                    delay = std::max(response.status == 403 || response.status == 429 ? Hour : Ttl,
-                        RetryDelay(response.retryAfter, Now(), Ttl));
-                    throw std::runtime_error("Public weather request failed");
-                }
-                return response.body;
-            };
-            if (slug.empty()) {
-                const auto result = Parse(get(std::string(PublicOrigin) + "/v2/search?lng=" +
-                    Coordinate(location.longitude) + "&lat=" + Coordinate(location.latitude)), ProviderMaxBytes);
-                if (!result.is_object() || result.value("success", false) != true ||
-                    !result.contains("data") || !result["data"].is_string() ||
-                    !Slug(slug = result["data"].get<std::string>()))
-                    throw std::runtime_error("Invalid public weather search");
-            }
-            const auto url = std::string(PublicOrigin) + "/weather/" + slug + ".html";
-            auto body = get(url);
-            now = Now();
-            auto snapshot = ParseQweather(body, location, city, now, now, slug);
-            if (!snapshot) throw std::runtime_error("Invalid public weather page");
-            Check(cancel);
-            snapshot->sourceUrl = url;
-            Store(publicCache, PublicCache{key, std::move(body), std::move(slug), now});
-            publicRetryAt = 0;
-            return snapshot;
-        } catch (const Cancelled&) { throw; }
-        catch (...) { publicRetryAt = Add(Now(), delay); return {}; }
     }
     ProviderResult Met(std::string_view city, const Location& location,
         const std::string& key, const Cancellation& cancel) {
@@ -236,12 +173,10 @@ ProviderResult WeatherProvider::Fetch(std::string_view city, const Location& loc
         Check(cancel);
         if (!ValidCity(city) || !ValidLocation(location)) return {{}, ProviderError::InvalidLocation, 0};
         const auto now = state_->Now();
-        if (now < state_->previousTime) state_->publicRetryAt = state_->metRetryAt = 0;
+        if (now < state_->previousTime) state_->metRetryAt = 0;
         state_->previousTime = now;
         const auto key = Coordinate(location.latitude) + "," + Coordinate(location.longitude);
-        // Use the openly documented MET Norway forecast as the sole runtime
-        // source. The QWeather parser and bounded cache remain for reading
-        // historical cache files, but no new request is made to that site.
+        // MET Norway covers the whole world and needs no key.
         return state_->Met(city, location, key, cancel);
     } catch (const Cancelled&) { return {{}, ProviderError::Cancelled, 0}; }
     catch (...) { return {{}, ProviderError::Unavailable, 0}; }
@@ -249,8 +184,6 @@ ProviderResult WeatherProvider::Fetch(std::string_view city, const Location& loc
 std::optional<std::string> WeatherProvider::SaveCache() const {
     try {
         Json saved = {{"version", 1}, {"public", Json::array()}, {"met", Json::array()}};
-        for (const auto& c : state_->publicCache)
-            saved["public"].push_back({{"key", c.key}, {"body", c.body}, {"slug", c.slug}, {"fetchedAt", c.fetchedAt}});
         for (const auto& c : state_->metCache)
             saved["met"].push_back({{"key", c.key}, {"body", c.body}, {"modified", c.modified},
                 {"fetchedAt", c.fetchedAt}, {"expires", c.expires}});
@@ -264,7 +197,6 @@ void WeatherProvider::RestoreCache(std::string_view text) {
         const auto now = state_->Now();
         const auto saved = Parse(text, CacheLimit);
         if (saved.at("version") != 1 || !saved.at("public").is_array() || !saved.at("met").is_array()) return;
-        std::vector<State::PublicCache> pages;
         std::vector<State::MetCache> forecasts;
         const auto restore = [&](const char* name, const auto& read) {
             const auto& entries = saved.at(name);
@@ -273,11 +205,6 @@ void WeatherProvider::RestoreCache(std::string_view text) {
                 try { read(entries[i]); } catch (...) {}
             }
         };
-        restore("public", [&](const Json& c) {
-            State::PublicCache entry{c.at("key"), c.at("body"), c.at("slug"), SavedTime(c.at("fetchedAt"))};
-            if (Key(entry.key) && Slug(entry.slug) && !entry.body.empty() && entry.body.size() <= ProviderMaxBytes &&
-                entry.fetchedAt <= now && now - entry.fetchedAt < Ttl) Store(pages, std::move(entry));
-        });
         restore("met", [&](const Json& c) {
             State::MetCache entry{c.at("key"), c.at("body"), c.at("modified"),
                 SavedTime(c.at("fetchedAt")), SavedTime(c.at("expires"))};
@@ -285,14 +212,12 @@ void WeatherProvider::RestoreCache(std::string_view text) {
                 entry.body.size() <= ProviderMaxBytes && entry.fetchedAt <= now &&
                 now - entry.fetchedAt <= Day && entry.expires <= Add(now, Day)) Store(forecasts, std::move(entry));
         });
-        state_->publicCache = std::move(pages);
         state_->metCache = std::move(forecasts);
     } catch (...) {}
 }
-std::size_t WeatherProvider::CachedEntries() const { return state_->publicCache.size() + state_->metCache.size(); }
+std::size_t WeatherProvider::CachedEntries() const { return state_->metCache.size(); }
 std::size_t WeatherProvider::CachedBodyBytes() const {
     std::size_t size = 0;
-    for (const auto& entry : state_->publicCache) size += entry.body.size();
     for (const auto& entry : state_->metCache) size += entry.body.size();
     return size;
 }

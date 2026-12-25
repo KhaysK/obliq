@@ -16,7 +16,7 @@
   "icons": [
     {
       "id": "home",
-      "label": "首页",
+      "label": "Главная",
       "master": "home-default-256.png",
       "selected": "home-selected-256.png",
       "sourceBox": [
@@ -28,7 +28,7 @@
     },
     {
       "id": "music",
-      "label": "音乐",
+      "label": "Музыка",
       "master": "music-default-256.png",
       "selected": "music-selected-256.png",
       "sourceBox": [
@@ -40,7 +40,7 @@
     },
     {
       "id": "todo",
-      "label": "待办",
+      "label": "Задачи",
       "master": "todo-default-256.png",
       "selected": "todo-selected-256.png",
       "sourceBox": [
@@ -52,7 +52,7 @@
     },
     {
       "id": "quick-launch",
-      "label": "快捷启动",
+      "label": "Быстрый запуск",
       "master": "quick-launch-default-256.png",
       "selected": "quick-launch-selected-256.png",
       "sourceBox": [
@@ -64,7 +64,7 @@
     },
     {
       "id": "clock",
-      "label": "时钟",
+      "label": "Часы",
       "master": "clock-default-256.png",
       "selected": "clock-selected-256.png",
       "sourceBox": [
@@ -76,7 +76,7 @@
     },
     {
       "id": "notifications",
-      "label": "通知",
+      "label": "Уведомления",
       "master": "notifications-default-256.png",
       "selected": "notifications-selected-256.png",
       "sourceBox": [
@@ -88,7 +88,7 @@
     },
     {
       "id": "settings",
-      "label": "设置",
+      "label": "Настройки",
       "master": "settings-default-256.png",
       "selected": "settings-selected-256.png",
       "sourceBox": [
@@ -100,7 +100,7 @@
     },
     {
       "id": "launchpad",
-      "label": "启动台",
+      "label": "Меню программ",
       "master": "launchpad-default-256.png",
       "selected": "launchpad-selected-256.png",
       "sourceBoard": [
@@ -124,7 +124,7 @@
     },
     {
       "id": "control-center",
-      "label": "控制中心",
+      "label": "Центр управления",
       "master": "control-center-default-256.png",
       "selected": "control-center-selected-256.png",
       "sourceBoard": [
@@ -166,7 +166,7 @@
     },
     {
       "id": "tools",
-      "label": "工具",
+      "label": "Инструменты",
       "master": "tools-default-256.png",
       "selected": "tools-selected-256.png"
     }

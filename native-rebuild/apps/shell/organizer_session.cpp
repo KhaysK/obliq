@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/organizer_session.h"
 #include "platform/windows/widget_ui/ui_font.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
@@ -153,7 +154,7 @@ std::vector<std::wstring> detail::OrganizerIconPathsForViewport(const organizer:
 }
 struct OrganizerSession::Impl {
     struct Entry {
-        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,L"Группы значков",Limits,Shelf(WidgetWindowPorts{
+        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,Tr(L"Группы значков"),Limits,Shelf(WidgetWindowPorts{
             [this](WidgetCanvas& canvas,float w,float h){
                 if(const auto* c=Collection()){
                     const auto now=GetTickCount64();
@@ -611,7 +612,7 @@ struct OrganizerSession::Impl {
                     text.top=rect.top;text.bottom=rect.bottom;
                     const BYTE channel=pass?255:153;
                     direct_write::Style style;style.size=12.f*(editorDpi?editorDpi:96)/96.f;
-                    direct_write::Draw(dib.dc,L"Поиск по названию",text,RGB(channel,channel,channel),style);
+                    direct_write::Draw(dib.dc,Tr(L"Поиск по названию"),text,RGB(channel,channel,channel),style);
                 }
                 GUITHREADINFO caret{};caret.cbSize=sizeof(caret);
                 if(focused&&editorCaretVisible&&GetGUIThreadInfo(GetCurrentThreadId(),&caret)&&caret.hwndCaret==editor)
@@ -660,7 +661,7 @@ struct OrganizerSession::Impl {
                     0,0,0,editorKind==TitleEditor?FW_SEMIBOLD:FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
                     // Subpixel ClearType assumes an opaque known background;
                     // grayscale coverage stays neutral over the live glass.
-                    OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"Упорядочить"));
+                    OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family());
                 if(replacement){
                     SendMessageW(editor,WM_SETFONT,reinterpret_cast<WPARAM>(replacement),FALSE);
                     if(font)DeleteObject(font);
@@ -814,7 +815,7 @@ struct OrganizerSession::Impl {
                 const bool ready=hint!=1;
                 canvas.Rounded({0,0,w,h},12,ready?0x2f7cf6:0x2a2f3a,.94f);
                 canvas.Text(view.tabs[*view.liftedTab],{14,6,w-28,20},13,0xffffff,1,WidgetTextWeight::Semibold);
-                canvas.Text(hints[std::clamp(hint,0,3)],{14,26,w-28,16},11,0xffffff,ready?.95f:.7f);
+                canvas.Text(Tr(hints[std::clamp(hint,0,3)]),{14,26,w-28,16},11,0xffffff,ready?.95f:.7f);
                 if(!canvas.Finish(bitmap)||!ghostSurface.Upload(bitmap))return;
                 ghostState=hint;
             }
@@ -863,7 +864,7 @@ struct OrganizerSession::Impl {
             return true;
         }
         // As the Dock does: the dragged icon follows the pointer over the
-        // desktop with "移除" above it; releasing takes it out of the organizer.
+        // desktop with "Remove" above it; releasing takes it out of the organizer.
         void ShowRemoveGhost(POINT cursor){
             const auto hwnd=window.Handle();const auto* c=Collection();
             if(!hwnd||!c)return;
@@ -892,7 +893,7 @@ struct OrganizerSession::Impl {
                 const WidgetRect r{(width-size)/2,labelHeight+labelGap,size,size};
                 if(!canvas.ImageBitmap(icons.Find(Wide(found->path)),r,.8f))canvas.Rounded(r,size*.22f,0xffffff,.14f);
                 const auto count=interaction.Dragged().size();
-                const std::wstring label=count>1?L"Убрать: "+std::to_wstring(count)+L" шт.":L"Убрать";
+                const std::wstring label=count>1?Tr(L"Убрать: ")+std::to_wstring(count)+Tr(L" шт."):Tr(L"Убрать");
                 const float labelWidth=canvas.MeasureText(label,12)+22;
                 const WidgetRect pill{(width-labelWidth)/2,0,labelWidth,labelHeight};
                 canvas.Rounded(pill,8,0x1c1c1e,.78f);
@@ -945,8 +946,8 @@ struct OrganizerSession::Impl {
             CloseSearch();
             // The shell host would fail silently; offer to drop the stale entry.
             const auto name=Wide(c->items[index].name);const auto itemId=c->items[index].id;
-            const auto text=L"«"+name+L"» больше нет: файл удалён или перемещён.\nУбрать его из группы?";
-            if(MessageBoxW(window.Handle(),text.c_str(),L"Рабочий стол",MB_YESNO|MB_ICONQUESTION)==IDYES){
+            const auto text=L"«"+name+Tr(L"» больше нет: файл удалён или перемещён.\nУбрать его из группы?");
+            if(MessageBoxW(window.Handle(),text.c_str(),Tr(L"Рабочий стол"),MB_YESNO|MB_ICONQUESTION)==IDYES){
                 const auto* current=Collection();
                 for(std::size_t i=0;current&&i<current->items.size();++i)
                     if(current->items[i].id==itemId){Remove(i);break;}
@@ -998,12 +999,12 @@ struct OrganizerSession::Impl {
                 !session.desktopSource.CanRecycle(paths))return;
             const HWND hwnd=window.Handle();
             const auto subject=paths.size()==1
-                ? L"с рабочего стола «"+std::filesystem::u8path(paths.front()).filename().wstring()+L"»"
-                : L"выбранные значки ("+std::to_wstring(paths.size())+L" шт.)";
-            const auto prompt=L"Переместить "+subject+L" в корзину?\n\nПотом можно восстановить из корзины.";
+                ? Tr(L"с рабочего стола «")+std::filesystem::u8path(paths.front()).filename().wstring()+L"»"
+                : Tr(L"выбранные значки (")+std::to_wstring(paths.size())+Tr(L" шт.)");
+            const auto prompt=Tr(L"Переместить ")+subject+Tr(L" в корзину?\n\nПотом можно восстановить из корзины.");
             // Both the confirmation and the Shell operation pump window messages.
             session.applying=true;
-            const int choice=MessageBoxW(hwnd,prompt.c_str(),L"В корзину",MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
+            const int choice=MessageBoxW(hwnd,prompt.c_str(),Tr(L"В корзину"),MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
             if(choice!=IDOK || !IsWindow(hwnd) || session.stopped){
                 session.applying=false;
                 return;
@@ -1687,7 +1688,7 @@ struct OrganizerSession::Impl {
         return lume::platform::windows::glass_scope::ForInstance(lume::platform::windows::glass_scope::Organizer,
             static_cast<uint32_t>(shown?shown->glassSlot:0));
     }
-    // 打开设置 or a material choice on a window: the page turns to that window.
+    // Settings or a material choice on a window: the page turns to that window.
     void Select(const std::string& hostId){
         const auto* before=Shown();selectedHost=hostId;
         if(Shown()==before)return;
@@ -1742,7 +1743,7 @@ struct OrganizerSession::Impl {
                 loaded.state==organizer::LoadState::Failed?"failed":"fresh"},{"error",error},{"width",width},
             {"height",height},{"result",applied?"applied":"snapshot"},{"saved",saved},
             {"selectedCollectionId",shownTab?shownTab->id:organizer::DefaultCollectionId},
-            {"title",shownTab?shownTab->title:"Рабочий стол"},{"count",shownTab?shownTab->items.size():0},{"mode",collapsed?"collapsed":"expanded"},
+            {"title",shownTab?shownTab->title:Tr("Рабочий стол")},{"count",shownTab?shownTab->items.size():0},{"mode",collapsed?"collapsed":"expanded"},
             {"layout",host&&host->layout==organizer::Layout::List?"list":"icons"},{"collections",std::move(collections)}};
         value["iconScale"]=host?host->iconScale:70;
         value["iconSpacing"]=host?host->iconSpacing:organizer::DefaultIconSpacing;
@@ -1830,7 +1831,7 @@ struct OrganizerSession::Impl {
                 // and automatic collection roles come from the source snapshot.
                 for(auto& collection:next.collections){
                     if(const auto* previous=organizer::Find(current,collection.id))collection.bounds=previous->bounds;
-                    else if(collection.title==organizer::NewEntriesTitle&&collection.bounds){
+                    else if(collection.title==organizer::NewEntriesTitle()&&collection.bounds){
                         const auto* base=organizer::Host(current,organizer::DefaultCollectionId);
                         const auto position=base?entries.find(base->id):entries.end();
                         if(position!=entries.end()){
@@ -1929,7 +1930,7 @@ struct OrganizerSession::Impl {
         const bool transparent=collection&&collection->transparent;
         const bool acrylic=collection&&collection->acrylic;
         const bool ok=Apply([&](auto& value){
-            const auto change=organizer::CreateCollection(value,id,u8"Новая группа",
+            const auto change=organizer::CreateCollection(value,id,Tr(u8"Новая группа"),
                 organizer::Bounds{bounds.x+32,bounds.y+32,organizer::NewCollectionDefaultWidth,organizer::NewCollectionDefaultHeight});
             if(change==organizer::Change::Changed){
                 auto* added=organizer::Find(value,id);
@@ -2126,24 +2127,24 @@ struct OrganizerSession::Impl {
                 ?answer:IDCANCEL;
         };
         if(tabId==organizer::DefaultCollectionId){
-            if(fromMenu&&confirm(L"Все группы на рабочем столе скроются. Их можно снова включить в настройках: содержимое и файлы сохранятся.",
-                L"Выключить группы значков",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
+            if(fromMenu&&confirm(Tr(L"Все группы на рабочем столе скроются. Их можно снова включить в настройках: содержимое и файлы сохранятся."),
+                Tr(L"Выключить группы значков"),MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
             const bool ok=Apply([](auto& s){organizer::Find(s,organizer::DefaultCollectionId)->enabled=false;});
             Publish(!ok);return;
         }
         int choice=IDNO;
         if(tab->items.empty()){
             if(fromMenu){
-                const auto text=L"Удалить пустую группу «"+Wide(tab->title)+L"»?";
-                if(confirm(text.c_str(),L"Удалить эту группу",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
+                const auto text=Tr(L"Удалить пустую группу «")+Wide(tab->title)+L"»?";
+                if(confirm(text.c_str(),Tr(L"Удалить эту группу"),MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
             }
         }else{
             const auto* root=organizer::Find(state,organizer::DefaultCollectionId);
-            const auto target=Wide(root?root->title:u8"Рабочий стол");
-            const auto text=L"Удалить группу «"+Wide(tab->title)+L"»?\n\nВ ней значков: "+std::to_wstring(tab->items.size())+
-                L". Сами файлы не удалятся.\n\nДа: перенести значки в «"+target+L"» и удалить группу\nНет: просто удалить группу\nОтмена: оставить как есть";
+            const auto target=Wide(root?root->title:Tr(u8"Рабочий стол"));
+            const auto text=Tr(L"Удалить группу «")+Wide(tab->title)+Tr(L"»?\n\nВ ней значков: ")+std::to_wstring(tab->items.size())+
+                Tr(L". Сами файлы не удалятся.\n\nДа: перенести значки в «")+target+Tr(L"» и удалить группу\nНет: просто удалить группу\nОтмена: оставить как есть");
             applying=true;
-            choice=MessageBoxW(entry.window.Handle(),text.c_str(),L"Удалить эту группу",MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON3);
+            choice=MessageBoxW(entry.window.Handle(),text.c_str(),Tr(L"Удалить эту группу"),MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON3);
             applying=false;
             if(stopped||(choice!=IDYES&&choice!=IDNO))return;
             const auto found=entries.find(hostId);
@@ -2171,7 +2172,7 @@ struct OrganizerSession::Impl {
     std::optional<PendingMerge> pendingMerge;
     const bool automaticDesktop;
     // Outside the window, anything but a program window or another organizer
-    // keeps the drag here with "移除"; the first point past the edge is often
+    // keeps the drag here with "Remove"; the first point past the edge is often
     // over the clock or the window's own clear margin, not the wallpaper.
     std::function<bool(POINT)> overDesktop=[](POINT screen){return !OverProgram(screen);};
     bool desktopDefaultsPlaced=false;

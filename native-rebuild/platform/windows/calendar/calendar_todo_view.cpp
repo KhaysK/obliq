@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_todo_view.h"
 #include "core/todo/todo_model.h"
 #include <windows.h>
@@ -99,41 +100,41 @@ std::wstring TodoDateText(const todo::LocalDateTime& t,bool date){
 std::wstring TodoScheduleText(const todo::TaskView& task,const todo::ILocalTimePort& port,todo::Millis now){
     if(!task.schedule)return {};
     const auto start=port.ToLocal(task.schedule->startAt),end=port.ToLocal(task.schedule->endAt);
-    if(!start||!end)return L"Время недоступно";
+    if(!start||!end)return Tr(L"Время недоступно");
     std::wstring status;
-    if(task.completed)status=L"Готово";
-    else if(now>=task.schedule->endAt)status=L"Закончилось";
-    else if(now>=task.schedule->startAt)status=L"Идёт сейчас";
-    else {const auto minutes=(task.schedule->startAt-now+59999)/60000;if(minutes<=60)status=std::to_wstring(minutes)+L" мин до начала";}
+    if(task.completed)status=Tr(L"Готово");
+    else if(now>=task.schedule->endAt)status=Tr(L"Закончилось");
+    else if(now>=task.schedule->startAt)status=Tr(L"Идёт сейчас");
+    else {const auto minutes=(task.schedule->startAt-now+59999)/60000;if(minutes<=60)status=std::to_wstring(minutes)+Tr(L" мин до начала");}
     const auto repeat=TodoRepeatText(task.recurrence);
     return TodoDateText(*start,false)+L" - "+TodoDateText(*end,start->date!=end->date)+(status.empty()?L"":L" · "+status)+
         (task.recurrence?L" · "+repeat:L"");
 }
 std::wstring TodoRepeatText(const std::optional<todo::Recurrence>& value){
-    if(!value)return L"Не повторять";
+    if(!value)return Tr(L"Не повторять");
     const int n=value->interval;
     switch(value->frequency){
-    case todo::Frequency::Daily:return n==1?L"Каждый день":L"Каждые "+std::to_wstring(n)+L" дн.";
-    case todo::Frequency::Weekly:return n==1?L"Каждую неделю":L"Каждые "+std::to_wstring(n)+L" ";
-    case todo::Frequency::Monthly:return n==1?L"Каждый месяц":L"Каждые "+std::to_wstring(n)+L" мес.";
-    case todo::Frequency::Weekdays:return n==1?L"По будням":L"Каждые "+std::to_wstring(n)+L" раб. дн.";
+    case todo::Frequency::Daily:return n==1?Tr(L"Каждый день"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" дн.");
+    case todo::Frequency::Weekly:return n==1?Tr(L"Каждую неделю"):Tr(L"Каждые ")+std::to_wstring(n)+L" ";
+    case todo::Frequency::Monthly:return n==1?Tr(L"Каждый месяц"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" мес.");
+    case todo::Frequency::Weekdays:return n==1?Tr(L"По будням"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" раб. дн.");
     }
-    return L"Повтор";
+    return Tr(L"Повтор");
 }
 std::wstring TodoResultText(todo::Error error,todo::Warning warning){
     if(error!=todo::Error::None){switch(error){
-    case todo::Error::InvalidTask:return L"Название: от 1 до 500 символов, описание: до 10000";
-    case todo::Error::InvalidTime:return L"Неверное время, измените его";
-    case todo::Error::InvalidReminder:return L"Минуты: целое число от 0 до 525600";
-    case todo::Error::StaleScope:return L"Данные изменились, откройте окно заново";
-    case todo::Error::ReadOnly:case todo::Error::NotLoaded:case todo::Error::UnsupportedVersion:return L"Дела пока нельзя сохранить. Проверьте файл и откройте заново";
-    case todo::Error::NotFound:case todo::Error::Deleted:return L"Этого дела больше нет, откройте список заново";
-    case todo::Error::LimitExceeded:return L"Слишком много дел, изменения не сохранены";
-    default:return L"Не удалось сохранить, попробуйте ещё раз. Введённое сохранилось";
+    case todo::Error::InvalidTask:return Tr(L"Название: от 1 до 500 символов, описание: до 10000");
+    case todo::Error::InvalidTime:return Tr(L"Неверное время, измените его");
+    case todo::Error::InvalidReminder:return Tr(L"Минуты: целое число от 0 до 525600");
+    case todo::Error::StaleScope:return Tr(L"Данные изменились, откройте окно заново");
+    case todo::Error::ReadOnly:case todo::Error::NotLoaded:case todo::Error::UnsupportedVersion:return Tr(L"Дела пока нельзя сохранить. Проверьте файл и откройте заново");
+    case todo::Error::NotFound:case todo::Error::Deleted:return Tr(L"Этого дела больше нет, откройте список заново");
+    case todo::Error::LimitExceeded:return Tr(L"Слишком много дел, изменения не сохранены");
+    default:return Tr(L"Не удалось сохранить, попробуйте ещё раз. Введённое сохранилось");
     }}
-    if(warning==todo::Warning::BackupRecovered)return L"Восстановлено из копии";
-    if(warning==todo::Warning::BackupWriteFailed||warning==todo::Warning::BackupReplaceFailed)return L"Сохранено, но копия не обновилась";
-    if(warning==todo::Warning::CleanupFailed)return L"Не удалось удалить временный файл";
+    if(warning==todo::Warning::BackupRecovered)return Tr(L"Восстановлено из копии");
+    if(warning==todo::Warning::BackupWriteFailed||warning==todo::Warning::BackupReplaceFailed)return Tr(L"Сохранено, но копия не обновилась");
+    if(warning==todo::Warning::CleanupFailed)return Tr(L"Не удалось удалить временный файл");
     return {};
 }
 }

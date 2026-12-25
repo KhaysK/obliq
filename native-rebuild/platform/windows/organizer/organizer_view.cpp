@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/organizer/organizer_view.h"
 #include "platform/windows/organizer/organizer_motion.h"
 #include "platform/windows/organizer/organizer_text.h"
@@ -16,7 +17,7 @@ bool Intersects(WidgetRect a,WidgetRect b){
 }
 bool IsAutomaticNewEntriesCollection(const organizer::Collection& collection){
     return collection.id==organizer::NewEntriesDefaultCollectionId||
-        collection.title==organizer::NewEntriesFallbackTitle;
+        collection.title==organizer::NewEntriesFallbackTitle();
 }
 std::vector<std::size_t> Visible(const organizer::Collection& collection,const OrganizerViewState& view){
     if(view.filtered)return view.visible;
@@ -76,7 +77,7 @@ WidgetRect IconBounds(WidgetRect r,bool collapsed,bool list,float scale=1,float 
         WidgetRect{r.x+(r.width-44*iconScale)/2,r.y+(showNames?8.5f*iconScale:0.f),44*iconScale,44*iconScale};
     const float growth=icon.width*(scale-1);
     icon.x-=growth/2;icon.y-=growth/2+lift;icon.width+=growth;icon.height+=growth;
-    // 整格可见时只约束图标绘制范围；部分行和浮动拖动项仍按真实位置裁切。
+    // Limit the icon only when the whole cell is visible; partial rows are clipped as they are.
     if(viewport&&(scale!=1||lift!=0)&&r.x>=viewport->x&&r.y>=viewport->y&&
         r.x+r.width<=viewport->x+viewport->width&&r.y+r.height<=viewport->y+viewport->height&&
         icon.width<=viewport->width&&icon.height<=viewport->height){
@@ -136,7 +137,7 @@ OrganizerLayout LayoutOrganizer(float width,float height,const organizer::Collec
     result.title.y=3+14*view.unfold;
     result.header={0,0,width,58};
     if(view.tabs.size()>1){
-        // 标签替代标题：位于网格图标与搜索之间，超出宽度时横向滚动。
+        // Tabs replace the title between the grid icon and the search and scroll sideways.
         result.tabStrip={46,17,std::max(0.f,width-46-55),HeaderNameHeight};
         if(width<200)result.tabStrip={12,17,std::max(0.f,width-60),HeaderNameHeight};
         result.tabStrip.x=40+(result.tabStrip.x-40)*view.unfold;
@@ -201,7 +202,7 @@ void DrawOrganizer(WidgetCanvas& canvas,float width,float height,const organizer
     std::optional<std::size_t> hover,const OrganizerImage& image,const OrganizerViewState& view,const OrganizerMotionFrame* motion){
     const auto layout=LayoutOrganizer(width,height,collection,view);
     if(view.mergeTarget||(layout.collapsed&&view.dropTarget)){
-        // 另一个收纳拖到这里松手即合并为标签。
+        // Dropping another collection here merges the two into tabs.
         const float inset=layout.collapsed?2.f:8.f,radius=layout.collapsed?8.f:18.f;
         canvas.Rounded({inset,inset,width-2*inset,height-2*inset},radius,0x8bc8ff,.10f);
         Outline(canvas,{inset+.5f,inset+.5f,width-2*inset-1,height-2*inset-1},radius-.5f,.85f,1.6f);
@@ -250,23 +251,23 @@ void DrawOrganizer(WidgetCanvas& canvas,float width,float height,const organizer
     SearchGlyph(canvas,layout.search,view.unfold);
     if(view.searchOpen){
         if(!view.searchEditing){
-            if(view.query.empty())canvas.Text(L"Поиск по названию",layout.searchInput,12,0xffffff,.6f,false,WidgetTextAlign::Center);
+            if(view.query.empty())canvas.Text(Tr(L"Поиск по названию"),layout.searchInput,12,0xffffff,.6f,false,WidgetTextAlign::Center);
             else canvas.Text(OrganizerWide(view.query),layout.searchInput,12,0xffffff,1,false,WidgetTextAlign::Center);
         }
     }
     if(layout.cells.empty()&&!layout.collapsed){
-        if(view.filtered)canvas.Text(L"Ничего не найдено",{29,layout.viewport.y+30,width-58,16},12,0xffffff,.7f,false,WidgetTextAlign::Center);
+        if(view.filtered)canvas.Text(Tr(L"Ничего не найдено"),{29,layout.viewport.y+30,width-58,16},12,0xffffff,.7f,false,WidgetTextAlign::Center);
         else{
             const float center=(height+20)/2;
             Outline(canvas,{width/2-16,center-43.5f,32,32},10,.5f,1.3f);
             canvas.Line(width/2-7,center-27.5f,width/2+7,center-27.5f,0xffffff,.5f,1.3f);
             canvas.Line(width/2,center-34.5f,width/2,center-20.5f,0xffffff,.5f,1.3f);
             if(IsAutomaticNewEntriesCollection(collection)){
-                canvas.Text(L"Собирать новые значки сюда",{24,center+8.5f,width-48,19},14,0xffffff,.83f,WidgetTextWeight::Medium,WidgetTextAlign::Center);
-                canvas.Text(L"Если включить сбор новых значков, они будут появляться здесь",{24,center+36.5f,width-48,15},11,0xffffff,.5f,false,WidgetTextAlign::Center);
+                canvas.Text(Tr(L"Собирать новые значки сюда"),{24,center+8.5f,width-48,19},14,0xffffff,.83f,WidgetTextWeight::Medium,WidgetTextAlign::Center);
+                canvas.Text(Tr(L"Если включить сбор новых значков, они будут появляться здесь"),{24,center+36.5f,width-48,15},11,0xffffff,.5f,false,WidgetTextAlign::Center);
             }else{
-                canvas.Text(L"Перетащите сюда значки",{24,center+8.5f,width-48,19},14,0xffffff,.83f,WidgetTextWeight::Medium,WidgetTextAlign::Center);
-                canvas.Text(L"Ярлыки, файлы или папки",{24,center+36.5f,width-48,15},11,0xffffff,.5f,false,WidgetTextAlign::Center);
+                canvas.Text(Tr(L"Перетащите сюда значки"),{24,center+8.5f,width-48,19},14,0xffffff,.83f,WidgetTextWeight::Medium,WidgetTextAlign::Center);
+                canvas.Text(Tr(L"Ярлыки, файлы или папки"),{24,center+36.5f,width-48,15},11,0xffffff,.5f,false,WidgetTextAlign::Center);
             }
         }
     }
@@ -321,7 +322,7 @@ void DrawOrganizer(WidgetCanvas& canvas,float width,float height,const organizer
     };
     if(motion){
         const auto primary=std::find_if(motion->cells.rbegin(),motion->cells.rend(),[](const auto& cell){return cell.floating;});
-        // 浮动项最后绘制；移动名称但仅对图标应用缩放/抬升。
+        // Floating items come last; the name moves, only the icon is scaled and raised.
         for(const bool floating:{false,true}){
             if(floating&&motion->marquee){
                 const auto r=*motion->marquee;

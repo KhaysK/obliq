@@ -5,7 +5,6 @@ import {validApplicationSettingsState} from './settings-account-protocol.js';
 import {DIAGNOSTICS_ENABLED} from './diagnostics.js';
 import {settingsRange} from './settings-range.js';
 import {mountInterfaceScaleControl} from './interface-scale-control.js';
-import {localizeChinese} from './localization.js';
 
 export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
@@ -14,62 +13,8 @@ const defaultPerformanceSettings={fullscreenBehavior:'pause',focusBehavior:'igno
   powerSaverBehavior:'ignore',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
   displayPausePolicy:'per-display',algorithm:'grid'};
 const text={
-  'zh-CN':{
-    settings:'设置',categories:'设置分类',back:'返回',general:'通用',performance:'性能设置',user:'用户设置',autostart:'开机启动',updateReminders:'更新提醒',diagnostics:'诊断与维护',support:'问题反馈',about:'关于',agreement:'用户协议',
-    supportDescription:'遇到组件不显示、材质失效、任务栏异常、壁纸卡顿或程序崩溃时，生成一份诊断报告发给我们，我们可以据此直接定位原因。',
-    supportPrivacy:'报告包含系统与显卡信息、各组件状态、运行日志和崩溃记录，不包含账号密码、登录凭据和位置信息。报告只保存在你的桌面，由你决定发给谁。',
-    supportCreate:'生成诊断报告',supportLogs:'打开日志文件夹',supportWorking:'正在生成诊断报告…',
-    supportCopy:'复制诊断信息',supportCopying:'正在收集诊断信息…',supportCopied:'诊断信息已复制，可直接粘贴到评论区或聊天里。',
-    supportChecks:'启动自检',supportChecking:'正在检查…',supportCheckOk:'正常',supportCheckProblem:'异常',supportCheckUnknown:'未知',supportFix:'建议：',
-    supportHelp:'解决方式请查看',supportDocument:'官方bug解决文档',
-    supportDone:'已保存到桌面：{file}，请把这个文件发给我们。',supportFailed:'生成失败：{error}',supportUnavailable:'当前无法生成诊断报告。',
-    language:'语言',languageDescription:'选择 Lume 的显示语言。',
-    interfaceScale:'界面缩放',interfaceScaleRatio:'缩放比例',
-    interfaceScaleDescription:'等比例调整管理界面的窗口、文字和控件大小，默认 75%。',
-    pauseWhenFullscreen:'其他应用全屏时',pauseWhenFocused:'其他应用获得焦点时',pauseOnBattery:'使用电池供电时',
-    pauseInPowerSaver:'Windows 节能模式开启时',pauseInRemoteDesktop:'使用远程桌面时',resumeAfterLock:'从锁屏返回后恢复壁纸',
-    displayPausePolicy:'暂停范围',pauseAlgorithm:'暂停算法',pause:'暂停壁纸',ignore:'继续播放',
-    perDisplay:'每个屏幕分别判断',allDisplays:'任一屏幕触发时暂停全部屏幕',
-    algorithmForeground:'前台应用',algorithmAll:'所有应用',algorithmGrid:'Grid 网格',
-    performanceDescription:'设置动态壁纸在全屏应用、系统电源状态和不同屏幕下的播放策略。',
-    autostartLabel:'开机时自动启动 Lume',
-    dataFolder:'用户数据目录',dataFolderDescription:'更改后，完全退出 Lume 再启动即可迁移设置、待办等数据。',
-    dataFolderPending:'完全退出 Lume 再启动后，设置、待办等数据将迁移到：{path}',
-    dataFolderCancel:'重新选择当前目录可取消迁移。',
-    'data-directory-invalid':'请选择有效文件夹，不能选择磁盘根目录或与当前目录互相包含的文件夹。',
-    'data-directory-unwritable':'无法写入所选目录，请选择有写入权限的文件夹。',
-    'data-directory-unavailable':'原数据目录暂时不可用，本次使用备用目录。请检查原目录所在的磁盘，完全退出 Lume 后再启动。',
-    'data-directory-conflict':'目标目录已有同名数据，请选择空文件夹。',
-    'data-directory-save':'无法保存目录更改，请重试。',
-    'data-move':'数据迁移失败，仍在使用原目录。请重新选择文件夹。',
-    wallpaperFolder:'壁纸下载目录',wallpaperFolderDescription:'下次启动 Lume 后，新下载的壁纸会保存到这里，已有壁纸不会移动。',
-    changeFolder:'更改…',
-    autostartDescription:'登录 Windows 后自动启动 Lume。',version:'版本',checkUpdate:'检查更新',
-    downloadUpdate:'下载并安装',installUpdate:'立即安装',loading:'正在读取设置...',saving:'正在保存...',
-    checking:'正在检查更新...',current:'已是最新版本',available:'发现兼容的新版本',incompatible:'此更新与当前版本不兼容，不能直接安装。',
-    downloading:'正在下载更新',ready:'更新已下载，可以安装',installing:'正在启动安装程序...',error:'检查或更新失败，请重试。',
-    save:'保存失败，已恢复此前设置，请重试。',network:'网络连接失败，请稍后重试。',startupError:'开机启动设置保存失败，请重试。',
-    unavailable:'宿主未连接，设置未保存。',unsupported:'此操作暂不可用。',failure:'操作失败，请重试。',
-    readError:'设置读取失败，请重试。',balancedError:'壁纸播放策略应用失败，请重试。',balancedRollback:'壁纸播放策略恢复失败，请重试。',
-    performanceError:'性能设置应用失败，请重试。',performanceRollback:'性能设置恢复失败，请重试。',
-    startupRollback:'开机启动设置恢复失败，请重试。',updateDisabled:'此版本暂不支持下载或安装更新。',
-    startupConflict:'检测到其他安装目录或未知启动项，未作更改。',
-    updateInvalid:'更新信息验证失败，不能安装。',updateTimeout:'检查更新超时，请重试。',updateCancelled:'已取消检查更新。',
-    diagnosticDescription:'Lume 会自动记录各模块的错误状态；你只需在需要时补充现象，再复制或导出诊断摘要。',
-    diagnosticPrivacy:'运行摘要自动保存在本机，复制或导出后由你决定是否分享，不会自动上传。窗口和运行状态不能证明每个像素都已正确显示。',
-    diagnosticSummary:'问题描述（可选）',diagnosticSummaryPlaceholder:'如果愿意，可以补充你看到的现象',
-    diagnosticCopy:'复制诊断摘要',diagnosticExport:'导出诊断包',
-    diagnosticClear:'清除本地记录',diagnosticEvents:'已记录 {count} 条运行事件',diagnosticNative:'原生诊断：{status}',
-    diagnosticMismatch:'检测到 {count} 个效果不一致',diagnosticFault:'检测到 {count} 个原生故障',
-    diagnosticNativeReady:'正常记录中',diagnosticNativeMemory:'仅保存在当前进程',diagnosticNativeUnavailable:'暂不可用',diagnosticNativeFailed:'本地记录失败',
-    diagnosticMismatchDetail:'{component}：预期 {expected}，当前 {actual}{reason}',
-    diagnosticFaultDetail:'{component}：{code}{message}{count}',diagnosticReason:'（{reason}）',diagnosticFaultMessage:'（{message}）',diagnosticRepeat:'，重复 {count} 次',
-    diagnosticCopied:'诊断摘要已复制，可直接发给 AI 或开发者。',
-    diagnosticExported:'诊断包已导出。',diagnosticCleared:'本地诊断记录已清除。',diagnosticClearFailed:'原生记录暂不可清除，请稍后重试。',
-    diagnosticClearConfirm:'确定清除问题记录和运行事件吗？',
-  },
-  en:{
-    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Сообщить о проблеме',about:'О программе',agreement:'Соглашение',
+  ru:{
+    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Отчёт об ошибке',about:'О программе',agreement:'Соглашение',
     supportDescription:'Если виджет не появляется, пропал эффект стекла, барахлит панель задач, тормозят обои или программа падает, создайте отчёт. По нему можно найти причину.',
     supportPrivacy:'В отчёте есть сведения о системе и видеокарте, состояние функций, журналы и записи о сбоях. Паролей, данных входа и местоположения в нём нет. Он сохраняется на рабочем столе, и только вы решаете, кому его отправить.',
     supportCreate:'Создать отчёт',supportLogs:'Открыть папку журналов',supportWorking:'Создаём отчёт…',
@@ -126,10 +71,65 @@ const text={
     diagnosticExported:'Архив сохранён.',diagnosticCleared:'Записи очищены.',
     diagnosticClearFailed:'Не удалось очистить записи. Попробуйте позже.',diagnosticClearConfirm:'Очистить описание и записи?',
   },
+  en:{
+    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',performance:'Performance',user:'User settings',autostart:'Startup',updateReminders:'Update reminders',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
+    supportDescription:'If a component does not show, materials stop working, the taskbar misbehaves, the wallpaper stutters or Uyut crashes, create a diagnostic report and send it to us so the cause can be found directly.',
+    supportPrivacy:'The report contains system and graphics information, component states, runtime logs and crash records. It never includes passwords, sign-in credentials or your location. It is saved on your desktop and you decide who receives it.',
+    supportCreate:'Create diagnostic report',supportLogs:'Open log folder',supportWorking:'Creating the diagnostic report…',
+    supportCopy:'Copy diagnostic info',supportCopying:'Collecting diagnostic info…',supportCopied:'Diagnostic info copied. Paste it into a comment or chat.',
+    supportChecks:'Startup self-check',supportChecking:'Checking…',supportCheckOk:'OK',supportCheckProblem:'Problem',supportCheckUnknown:'Unknown',supportFix:'Suggestion: ',
+    supportHelp:'For solutions, see',supportDocument:'Official bug troubleshooting guide',
+    supportDone:'Saved to your desktop: {file}. Please send this file to us.',supportFailed:'Could not create the report: {error}',supportUnavailable:'The diagnostic report is not available right now.',
+    language:'Language',languageDescription:'Choose the display language for Uyut.',
+    interfaceScale:'Interface scale',interfaceScaleRatio:'Scale',
+    interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
+    pauseWhenFullscreen:'When another app is fullscreen',pauseWhenFocused:'When another app is in focus',pauseOnBattery:'When running on battery',
+    pauseInPowerSaver:'When Windows Energy Saver is on',pauseInRemoteDesktop:'When using Remote Desktop',resumeAfterLock:'Resume wallpaper after unlocking',
+    displayPausePolicy:'Pause scope',pauseAlgorithm:'Pause algorithm',pause:'Pause wallpaper',ignore:'Keep playing',
+    perDisplay:'Handle each display separately',allDisplays:'Pause all displays when any display triggers',
+    algorithmForeground:'Foreground app',algorithmAll:'All apps',algorithmGrid:'Grid',
+    performanceDescription:'Choose how dynamic wallpapers respond to fullscreen apps, system power state and multiple displays.',
+    autostartLabel:'Start Uyut with Windows',
+    dataFolder:'User data folder',dataFolderDescription:'After changing the folder, fully quit and restart Uyut to move your settings, tasks and related data.',
+    dataFolderPending:'Once you fully quit and restart Uyut, your settings, tasks and related data will move to: {path}',
+    dataFolderCancel:'Select the current folder again to cancel the move.',
+    'data-directory-invalid':'Choose a valid folder other than a drive root, a parent of the current folder or a folder inside it.',
+    'data-directory-unwritable':'Uyut cannot write to this folder. Choose a folder with write access.',
+    'data-directory-unavailable':'Your configured data folder is temporarily unavailable. Uyut is using a fallback folder for this session. Check the original drive, then fully quit and restart Uyut.',
+    'data-directory-conflict':'The destination already contains data with the same name. Choose an empty folder.',
+    'data-directory-save':'Could not save the folder change. Please try again.',
+    'data-move':'The move failed. Uyut is still using the original folder. Please choose a folder again.',
+    wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'After you restart Uyut, new wallpapers will download here. Existing wallpapers will stay where they are.',
+    changeFolder:'Change…',
+    autostartDescription:'Start Uyut automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
+    downloadUpdate:'Download and install',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
+    checking:'Checking for updates...',current:'You are up to date',available:'A compatible update is available',
+    incompatible:'This update is incompatible and cannot be installed directly.',downloading:'Downloading update',
+    ready:'Update downloaded and ready to install',installing:'Starting the installer...',error:'The update failed. Please try again.',
+    save:'Could not save. Your previous settings have been restored.',network:'Network connection failed. Please try again.',
+    startupError:'Could not save the startup setting. Please try again.',unavailable:'The host is disconnected. Settings were not saved.',
+    unsupported:'This operation is currently unavailable.',failure:'The operation failed. Please try again.',
+    readError:'Could not read the settings. Please try again.',balancedError:'Could not apply the wallpaper playback policy.',
+    balancedRollback:'Could not restore the wallpaper playback policy.',performanceError:'Could not apply the performance settings.',
+    performanceRollback:'Could not restore the performance settings.',startupRollback:'Could not restore the startup setting.',
+    startupConflict:'A startup entry belongs to another installation or is unrecognized. It has not been changed.',
+    updateDisabled:'Downloading and installing updates is not supported in this version.',
+    updateInvalid:'Update verification failed. The update cannot be installed.',updateTimeout:'The update check timed out. Please try again.',
+    updateCancelled:'Update check cancelled.',
+    diagnosticDescription:'Uyut records module health and error states automatically. Add a note only if you want, then copy or export the redacted summary.',
+    diagnosticPrivacy:'Runtime summaries are stored locally. You choose whether to share an export; nothing is uploaded automatically. Window and runtime state cannot prove every pixel is rendered correctly.',
+    diagnosticSummary:'Additional description (optional)',diagnosticSummaryPlaceholder:'Add what you saw if you want to provide more context',
+    diagnosticCopy:'Copy diagnostic summary',diagnosticExport:'Export diagnostic package',
+    diagnosticClear:'Clear local records',diagnosticEvents:'{count} runtime events recorded',diagnosticNative:'Native diagnostics: {status}',
+    diagnosticMismatch:'{count} effect mismatches detected',diagnosticFault:'{count} native faults detected',
+    diagnosticNativeReady:'Recording normally',diagnosticNativeMemory:'Current process only',diagnosticNativeUnavailable:'Unavailable',diagnosticNativeFailed:'Local recording failed',
+    diagnosticMismatchDetail:'{component}: expected {expected}, observed {actual}{reason}',
+    diagnosticFaultDetail:'{component}: {code}{message}{count}',diagnosticReason:' ({reason})',diagnosticFaultMessage:' ({message})',diagnosticRepeat:'; repeated {count} times',
+    diagnosticCopied:'Diagnostic summary copied. You can send it to the developer or AI.',
+    diagnosticExported:'Diagnostic package exported.',diagnosticCleared:'Local diagnostic records cleared.',
+    diagnosticClearFailed:'Native records could not be cleared. Try again later.',diagnosticClearConfirm:'Clear the issue note and runtime events?',
+  },
 };
-text['zh-TW']=Object.fromEntries(Object.entries(text['zh-CN']).map(([key,value])=>[
-  key,typeof value==='string'?localizeChinese(value,'zh-TW'):value,
-]));
 const errorKeys={
   save:'save',storage:'save',language:'save','balanced-mode':'save','preferences-save':'save',
   'preferences-read':'readError','preferences-load':'readError','preferences-invalid':'readError','preferences-version':'readError','not-restored':'readError',
@@ -145,7 +145,7 @@ const errorKeys={
   'update-timeout':'updateTimeout','update-cancelled':'updateCancelled',
   'update-checksum':'updateInvalid','update-cache':'failure','update-installer':'failure','update-install-cancelled':'updateCancelled',
 };
-// 与原 SettingsWindow 相同的 Font Awesome 图标路径。
+// Font Awesome icon paths.
 const icon=(name,path,width=512)=>`<svg data-icon="${name}" viewBox="0 0 ${width} 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const sectionIcon={
   general:icon('sliders','M32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 224zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384z'),
@@ -158,16 +158,16 @@ const sectionIcon={
 };
 
 /**
- * 主线程接口：mountApplicationSettings(host,{bridge,onBack,onLanguage})。
- * render(section?) 复用/重新挂接现有 DOM；show(section='general') 显示并首次请求两个 snapshot；
- * hide() 保留分栏滚动及草稿；handleMessage(message) 对有效设置/账号快照返回 true（陈旧消息仅消费）；
- * requestSnapshot() 手动重试；dispose() 释放子控制器与事件，之后调用不再操作 DOM。
- * logout() 委托同一个账号子控制器，供标题栏复用请求与忙碌保护，不改变页面。
- * onAccountBusyChange(boolean) 透传账号子控制器的忙碌变化，由组合层同步其他账号入口。
- * onBack() 只负责回到原页面；onLanguage(language) 随有效显示语言变化调用，包括失败回退；
- * onUpdateChange(update,busy) 同步更新状态及请求锁，由组合层管理内部弹窗。
- * 主线程应加载 application-settings.css，并将 onLanguage 连接 titlebar.setLanguage。
- * DOM：button[data-settings-section]、[data-settings-panel] 使用 general/performance/user/diagnostics/support/about。
+ * mountApplicationSettings(host,{bridge,onBack,onLanguage})
+ * render(section?) reuses the DOM; show(section='general') shows the page and asks for both snapshots;
+ * hide() keeps scroll positions and drafts; handleMessage(message) returns true for settings and account snapshots;
+ * requestSnapshot() retries by hand; dispose() releases the child controller and events.
+ * logout() goes through the same account controller and does not change the page.
+ * onAccountBusyChange(boolean) passes on the account controller's busy state.
+ * onBack() returns to the previous page; onLanguage(language) follows the shown language, also after a failed change;
+ * onUpdateChange(update,busy) reports the update state and the request lock.
+ * Load application-settings.css and connect onLanguage to titlebar.setLanguage.
+ * DOM: button[data-settings-section] and [data-settings-panel] use general/performance/user/diagnostics/support/about.
  */
 export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
   diagnostics=null,getDiagnosticsContext=()=>({})}={}) {
@@ -179,14 +179,14 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <section class="application-settings__content"><h2 data-settings-heading></h2>
     <div class="application-settings__body"><div class="application-settings__panel" data-settings-panel="general">
     <div class="application-settings__fields"><label class="application-settings__field"><span class="application-settings__label" data-settings-text="language"></span>
-    <select data-setting="language"><option value="en">Русский</option></select></label>
+    <select data-setting="language"><option value="ru">Русский</option><option value="en">English</option></select></label>
     <div class="application-settings__field"><label class="application-settings__switch-row"><span class="application-settings__label" data-settings-text="autostartLabel"></span>
     <input type="checkbox" role="switch" data-setting="autostart"></label></div>
     <div class="application-settings__field"><label class="application-settings__switch-row"><span class="application-settings__label" data-settings-text="updateReminders"></span>
     <input type="checkbox" role="switch" data-setting="updateReminders"></label></div>
     <div class="application-settings__field" data-interface-scale-control>
     <div class="application-settings__label" data-settings-text="interfaceScale"></div>
-    ${settingsRange('application-interface-scale','缩放比例',75,50,75,'%',true,'app-settings','interfaceScale')}</div>
+    ${settingsRange('application-interface-scale','Масштаб',75,50,75,'%',true,'app-settings','interfaceScale')}</div>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="dataFolder"></div>
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="data">—</code>
     <button type="button" class="application-settings__path-button" data-settings-action="chooseDataDirectory" data-settings-text="changeFolder"></button></div>
@@ -221,9 +221,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <button type="button" data-support-action="open-logs"><span class="application-settings__glyph" aria-hidden="true">&#xE838;</span><span data-settings-text="supportLogs"></span></button></div>
     <p class="application-settings__diagnostics-events" data-support-status role="status"></p>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="supportChecks"></div>
-    <div class="application-settings__diagnostics-evidence" data-support-checks></div></div>
-    <p class="application-settings__support-help"><span data-settings-text="supportHelp"></span>
-    <a href="https://www.lumedesktop.com/bugs.html" target="_blank" rel="noopener" data-support-action="open-help" data-settings-text="supportDocument"></a></p></div>
+    <div class="application-settings__diagnostics-evidence" data-support-checks></div></div></div>
     <div class="application-settings__panel application-settings__diagnostics" data-settings-panel="diagnostics" hidden>
     <div class="application-settings__diagnostics-intro"><div class="application-settings__label" data-settings-text="diagnostics"></div>
     <p class="application-settings__description" data-settings-text="diagnosticDescription"></p>
@@ -242,21 +240,21 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <div class="application-settings__diagnostics-evidence" data-diagnostic-evidence></div>
     </div>
     <div class="application-settings__panel application-settings__about" data-settings-panel="about" hidden>
-    <div class="application-settings__brand"><div class="application-settings__logo">${LUME_LOGO}</div><div class="application-settings__brand-name">LumeDesktop</div>
+    <div class="application-settings__brand"><div class="application-settings__logo">${LUME_LOGO}</div><div class="application-settings__brand-name">Уют / Uyut</div>
     <div class="application-settings__version"><span data-settings-text="version"></span> 1.1.7</div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
-    <div class="application-settings__copyright">Copyright 2026 LumeDesktop · <button type="button" class="application-settings__legal" data-settings-legal data-settings-text="agreement"></button></div><div class="application-settings__legal-text" data-settings-legal-text hidden></div></div></div>
+    <div class="application-settings__copyright">© 2026 LumeDesktop, KhaysK · AGPL-3.0</div></div></div>
     <p class="application-settings__message" data-settings-message role="status" aria-live="polite"></p></section>`;
   host.replaceChildren(root);
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
   const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
-  let state={revision:-1,language:'en',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
-  let confirmed={language:'en',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75};
+  let state={revision:-1,language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
+  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
-    displayLanguage='en',pendingDiagnosticClear=null;
+    displayLanguage='ru',pendingDiagnosticClear=null;
   const scroll=new Map();
-  // 脱离文档或 display:none 后浏览器会把 scrollTop 读成 0，不能用它覆盖离开前的位置。
+  // Detached or hidden elements report scrollTop 0; do not overwrite the saved position with it.
   const captureScroll=()=>{
     if(!root.isConnected || root.hidden)return;
     panels.forEach(panel=>{if(!panel.hidden)scroll.set(panel.dataset.settingsPanel,panel.scrollTop);});
@@ -271,7 +269,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   function sync() {
     if(disposed) return;
     syncSettingsPending(root,state.revision>=0&&(state.busy||!!pending));
-    const language=effective('language'),t=text[language]||text['zh-CN'];
+    const language=effective('language'),t=text[language]||text['ru'];
     root.lang=language;root.dataset.settingsSection=section;
     root.querySelector('nav').setAttribute('aria-label',t.categories);
     root.querySelectorAll('[data-settings-text]').forEach(e=>{e.textContent=t[e.dataset.settingsText];});
@@ -357,9 +355,9 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       const evidence=$('[data-diagnostic-evidence]');
       if(evidence) {
         evidence.replaceChildren();
-        const componentName=value=>({dock:'Dock',taskbar:language==='en'?'Панель задач':'任务栏',wallpaper:language==='en'?'Обои':'壁纸',
-          icons:language==='en'?'Значки':'桌面图标',organizer:language==='en'?'Группы значков':'图标收纳',weather:language==='en'?'Погода':'天气',
-          calendar:language==='en'?'Календарь':'日历',performance:language==='en'?'Производительность':'性能',almanac:language==='en'?'Китайский календарь':'黄历'})[value] || value;
+        const names={taskbar:['Панель задач','Taskbar'],wallpaper:['Обои','Wallpaper'],icons:['Значки','Desktop icons'],organizer:['Группы значков','Icon groups'],
+          weather:['Погода','Weather'],calendar:['Календарь','Calendar'],performance:['Система','Performance'],dock:['Dock','Dock']};
+        const componentName=value=>names[value]?.[language==='en'?1:0] || value;
         for(const mismatch of mismatches.slice(0,12)) {
           const row=doc.createElement('p');
           row.className='application-settings__diagnostics-evidence-item';
@@ -382,7 +380,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   }
   let supportBusy=false,supportStatus='',supportChecks=null;
   function syncSupport() {
-    const t=text[effective('language')]||text['zh-CN'];
+    const t=text[effective('language')]||text['ru'];
     const status=$('[data-support-status]');
     if(status){status.textContent=supportStatus;status.hidden=!supportStatus;}
     for(const action of ['create','copy']) {
@@ -398,7 +396,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       row.className='application-settings__diagnostics-evidence-item';
       row.dataset.checkStatus=check.status;
       const mark=check.status==='ok'?t.supportCheckOk:check.status==='problem'?t.supportCheckProblem:t.supportCheckUnknown;
-      row.textContent=`[${mark}] ${check.title}${check.detail?'：'+check.detail:''}`;
+      row.textContent=`[${mark}] ${check.title}${check.detail?': '+check.detail:''}`;
       list.append(row);
       if(check.fix){const fix=doc.createElement('p');fix.className='application-settings__diagnostics-evidence-item';fix.textContent=t.supportFix+check.fix;list.append(fix);}
     }
@@ -420,14 +418,14 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   function request(action,fields={}) {
     if(disposed) return false;
     const snapshot=action==='snapshot';
-    // 选择目录由用户直接取消或确认，不进入“保存中”，否则取消后界面会卡在保存态。
+    // Choosing a folder is confirmed or cancelled by the user, so it never enters the saving state.
     const picking=action==='chooseWallpaperDirectory' || action==='chooseDataDirectory';
     if(!snapshot && (state.revision<0 || state.busy || pending)) return false;
     if(action==='downloadUpdate' && state.update.status!=='available')return false;
     if(action==='installUpdate' && state.update.status!=='ready')return false;
     if(!snapshot && !picking) {pending={action,fields,revision:state.revision};localError='';sync();}
     let sent=false;
-    try {sent=bridge?.applicationSettings?.(action,fields)===true;} catch { /* 不显示宿主异常内容。 */ }
+    try {sent=bridge?.applicationSettings?.(action,fields)===true;} catch { /* reported as a short status */ }
     if(!sent) {if(!snapshot && !picking)pending=null;localError='unavailable';sync();}
     return sent;
   }
@@ -469,7 +467,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       ((message.pendingDataDirectory && message.pendingDataDirectory!==state.pendingDataDirectory) ||
        (message.dataDirectoryError && message.dataDirectoryError!==state.dataDirectoryError));
     state={...message,update:{...message.update}};
-    // settled 快照始终携带 native 已确认值；回滚失败也必须显示实际值，不能捏造恢复成功。
+    // A settled snapshot has the confirmed value; show it even after a failed rollback.
     if(!message.busy)confirmed={language:message.language,performanceSettings:{...message.performanceSettings},
       autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75};
     if(pending && !message.busy && message.revision>pending.revision)pending=null;
@@ -481,12 +479,6 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     const button=event.target.closest?.('button, a[data-support-action]');
     if(!button || !root.contains(button) || button.closest('[hidden]'))return;
     if(button.hasAttribute('data-settings-back')) {hide();onBack();return;}
-    if(button.hasAttribute('data-settings-legal')) {
-      const panel=$('[data-settings-legal-text]');
-      if(!panel.hidden){panel.hidden=true;return;}
-      import('./user-agreement.js').then(({USER_AGREEMENT})=>{if(disposed)return;panel.textContent=USER_AGREEMENT;panel.hidden=false;panel.scrollIntoView({block:'nearest'});});
-      return;
-    }
     if(button.dataset.settingsSection) {render(button.dataset.settingsSection);return;}
     if(button.dataset.settingsAction && !button.disabled && button.getAttribute('aria-disabled')!=='true')
       request(button.dataset.settingsAction);
@@ -494,7 +486,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       event.preventDefault();
       if((button.dataset.supportAction==='create'||button.dataset.supportAction==='copy')&&supportBusy)return;
       let sent=false;
-      try {sent=bridge?.diagnosticReport?.(button.dataset.supportAction,'')===true;} catch { /* 宿主不可用时提示即可。 */ }
+      try {sent=bridge?.diagnosticReport?.(button.dataset.supportAction,'')===true;} catch { /* reported as a short status */ }
       const t=text[effective('language')];
       if(!sent) supportStatus=t.supportUnavailable;
       else if(button.dataset.supportAction==='create') {supportBusy=true;supportStatus=t.supportWorking;}
@@ -578,7 +570,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     if(!['language','autostart','updateReminders'].includes(key))return;
     if(event.target.getAttribute('aria-disabled')==='true') {sync();return;}
     const value=key==='language'?event.target.value:event.target.checked;
-    if(key==='language' && !['zh-CN','zh-TW','en'].includes(value)) {sync();return;}
+    if(key==='language' && !['ru','en'].includes(value)) {sync();return;}
     request(key,{value});
   };
   const onInput=event=>{

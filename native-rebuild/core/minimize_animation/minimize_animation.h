@@ -8,7 +8,7 @@ struct Preferences {
     bool enabled = false;
     int durationMs = 450;
     bool restore = true;
-    bool launch = true;  // "展开动画": new windows open out of the Dock (or taskbar)
+    bool launch = true;  // "open animation": new windows open out of the Dock (or taskbar)
     bool multiMonitor = false;
     bool unhideTaskbar = true;
     int unhideDurationMs = 450;

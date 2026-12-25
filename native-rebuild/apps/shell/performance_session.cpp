@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/performance_session.h"
 #include "apps/shell/widget_session_common.h"
 #include "apps/shell/picker_graphics.h"
@@ -15,7 +16,7 @@
 namespace lume::shell {
 using namespace platform::windows;
 namespace {
-// The strip every rectangular widget starts with (weather, almanac, music).
+// The strip every rectangular widget starts with (weather, music).
 // The minimum stays small enough for saved square and strip layouts.
 constexpr widget::Limits Limits{400,190,kPerformanceMinimumSquare,152,720,720};
 // Give a new shape enough room without changing restored or edited bounds.
@@ -56,7 +57,7 @@ struct PerformanceSession::Impl{
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles,Limits),loaded(Unified(store.Load(this->path))),prefs(loaded.value),
         lookFiles(files?*files:localFiles),lookPath(this->path.empty()?std::string{}:this->path+".look"),look(LoadLook(lookFiles,lookPath)),
-        window(instance,L"Производительность",Limits,Ports()),monitor([this]{
+        window(instance,Tr(L"Система"),Limits,Ports()),monitor([this]{
             const auto hwnd=target.load();
             if(hwnd&&!pending.exchange(true)&&!PostMessageW(hwnd,NativeWidgetWindow::UpdateMessage,0,0))pending=false;
         }){}
@@ -70,7 +71,7 @@ struct PerformanceSession::Impl{
         ports.contentVisibilityChanged=[this](bool visible){monitor.SetActive(visible);};
         ports.glassScope=lume::platform::windows::glass_scope::Performance;
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& appearance){
-            return LumeWidgetMenu::ShowPerformance(owner,point,look.style,appearance.frosted,appearance.locked,create?L"Новая производительность":nullptr,appearance.transparent,true,appearance.acrylic);
+            return LumeWidgetMenu::ShowPerformance(owner,point,look.style,appearance.frosted,appearance.locked,create?Tr(L"Новая производительность"):nullptr,appearance.transparent,true,appearance.acrylic);
         };
         ports.command=[this](UINT command,const widget::Preferences&){MenuCommand(command);};
         return ports;
@@ -176,7 +177,7 @@ struct PerformanceSession::Impl{
         if(!ApplyLook(next))return false;
         return !changesShape||Apply(Fitted(prefs,style));
     }
-    // 性能样式 from the right-click menu; the colour is on the settings page.
+    // Performance style from the right-click menu; the colour is on the settings page.
     void MenuCommand(UINT command){
         if(stopped||applying)return;
         if(command<LumeWidgetMenu::PerformanceStyleCommand||command>=LumeWidgetMenu::PerformanceStyleCommand+kPerformanceStyles)return;

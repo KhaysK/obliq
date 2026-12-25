@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 namespace lume::platform::windows {
-// Create: 新建 in the right-click menu asks for another widget of this kind.
+// Create: New in the right-click menu asks for another widget of this kind.
 enum class WidgetAction { Close,Settings,Reset,Lock,Liquid,Frosted,Bounds,Refresh,Solid,Transparent,Create,Acrylic };
 struct WidgetWindowPorts {
     std::function<void(WidgetCanvas&,float,float)> draw;
@@ -58,7 +58,7 @@ struct WidgetWindowPorts {
     std::function<std::optional<WidgetRect>(float,float)> revealBounds={};
     // Whose liquid glass settings this window uses (glass_scope.h).
     uint32_t glassScope=glass_scope::None;
-    // "新建天气" and the like: shown at the top of the default right-click
+    // "New weather" and the like: shown at the top of the default right-click
     // menu when set; choosing it sends WidgetAction::Create.
     std::wstring createLabel={};
     bool supportsNoMaterial=true;

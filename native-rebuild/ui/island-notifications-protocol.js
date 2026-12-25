@@ -13,7 +13,7 @@ export function validIslandNotificationValue(key,value){
   if(!Object.hasOwn(defaults,key))return false;
   if(typeof defaults[key]==='boolean')return typeof value==='boolean';
   if(key==='sleepTime'||key==='offWorkTime')return typeof value==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
-  if(key==='offWorkStyle')return value==='default'||value==='squidward';
+  if(key==='offWorkStyle')return value==='default';
   const range=ranges[key];return !!range&&Number.isInteger(value)&&value>=range[0]&&value<=range[1];
 }
 export function validIslandNotificationCommand(action,fields={}){

@@ -63,7 +63,7 @@ float3 ambientColor(float2 samplePoint, float3 fallback) {
   return sum.rgb / sum.a;
 }
 
-// The colour of 磨砂玻璃: the blurred backdrop pulled towards the wallpaper's
+// The colour of frosted glass: the blurred backdrop pulled towards the wallpaper's
 // own colour, a little richer and lighter, never so light that white text is
 // lost. frost: colour pick-up, blur, brightness, each 0..1.
 float3 frostTone(float3 soft, float3 ambient, float3 frost) {
@@ -185,7 +185,7 @@ float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
   // dock: only soft colour fields of the wallpaper remain.
   bool dockPane = pane && optical.y >= 2.5;
   float spread = dockPane ? 3.0 : 1.0;
-  // motion carries the three controls of 磨砂玻璃 (pick-up, blur, brightness)
+  // motion carries the three controls of frosted glass (pick-up, blur, brightness)
   // and 1; all zero for the overlays of a liquid glass, which keep the
   // earlier frost.
   bool tinted = motion.w > 0.5;
@@ -228,7 +228,7 @@ float4 main(float4 position : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
       // channel differences and turns a blue wallpaper into neutral grey.
       color = tinted ? soft : soft * 0.58;
     }
-    // 磨砂玻璃: a touch lighter towards the top, and a thin bright rim that is
+    // frosted glass: a touch lighter towards the top, and a thin bright rim that is
     // strongest along the top edge.
     float topness = saturate(0.5 - p.y / max(lensSize.y, 1.0));
     if (tinted) color *= 0.97 + 0.06 * topness;

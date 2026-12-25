@@ -78,16 +78,16 @@ struct WidgetCanvas::State {
     ~State(){if(drawing){while(clips){target->PopAxisAlignedClip();--clips;}target->EndDraw();}}
     void Color(std::uint32_t rgb,float alpha){brush->SetColor(D2D1::ColorF(rgb,std::clamp(alpha,0.f,1.f)));}
     IDWriteTextFormat* Format(float size,WidgetTextWeight weight,WidgetTextAlign align,std::wstring_view text,bool serif=false){
-        const bool chinese=ui_font::IsChinese(text);
-        const Key key{size,weight,align,chinese,serif};
+        const bool wide=ui_font::IsWide(text);
+        const Key key{size,weight,align,wide,serif};
         auto found=formats.find(key);
         if(found==formats.end()){
             if(formats.size()>=48)formats.clear();
             auto format=std::make_unique<Com<IDWriteTextFormat>>();
             // Lining figures keep every day/count digit on the same baseline.
-            const auto face=serif?(chinese?L"SimSun":L"Times New Roman"):ui_font::Family(text);
+            const auto face=serif?L"Times New Roman":ui_font::Family();
             if(FAILED(factories->write->CreateTextFormat(face,nullptr,static_cast<DWRITE_FONT_WEIGHT>(weight),
-                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"zh-CN",format->Put())))return nullptr;
+                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"ru-RU",format->Put())))return nullptr;
             (*format)->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             (*format)->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             (*format)->SetTextAlignment(align==WidgetTextAlign::Center?DWRITE_TEXT_ALIGNMENT_CENTER:align==WidgetTextAlign::Right?DWRITE_TEXT_ALIGNMENT_TRAILING:DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -208,7 +208,7 @@ float WidgetCanvas::MeasureText(const std::wstring& text,float size,bool semibol
 }
 float WidgetCanvas::MeasureText(const std::wstring& text,float size,WidgetTextWeight weight){
     auto& s=*state_;if(!s.drawing||text.empty()||!std::isfinite(size)||size<=0)return 0;
-    const auto key=State::MetricKey{text,size,weight,WidgetTextAlign::Left,ui_font::IsChinese(text)};
+    const auto key=State::MetricKey{text,size,weight,WidgetTextAlign::Left,ui_font::IsWide(text)};
     if(const auto found=s.metrics.find(key);found!=s.metrics.end())return found->second;
     const auto format=s.Format(size,weight,WidgetTextAlign::Left,text);if(!format)return 0;
     Com<IDWriteTextLayout> layout;DWRITE_TEXT_METRICS metrics{};

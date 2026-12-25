@@ -24,7 +24,7 @@ struct Annotation {
     std::wstring text;
     std::uint32_t color=0xef4444;
     int width=3,variant=0;
-    std::wstring fontFamily=L"Microsoft YaHei UI";
+    std::wstring fontFamily=L"Segoe UI";
     int fontSize=0,brushSize=0;
     bool bold=false,italic=false,outline=false;
 };

@@ -1,5 +1,5 @@
+#include "core/localization/localization.h"
 #include "platform/windows/weather/weather_view.h"
-#include "core/weather/weather_places.h"
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
@@ -18,7 +18,7 @@ unsigned WeatherIconResource(int code,bool day){
 }
 std::wstring WeatherText(std::string_view source){
     if(source.empty()||source.size()>4096)return {};
-    const auto simplified=weather::SimplifyWeatherPlaceName(source);
+    const auto simplified=std::string(source);
     const int size=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,simplified.data(),static_cast<int>(simplified.size()),nullptr,0);
     if(size<=0)return {};
     std::wstring text(static_cast<std::size_t>(size),L'\0');
@@ -39,12 +39,12 @@ std::wstring WeatherHourLabel(std::string_view value){
 }
 std::wstring WeatherStatus(const WeatherReading& reading){
     if(reading.error==weather::ProviderError::InvalidLocation)
-        return reading.snapshot?L"Место не определено · показана прошлая погода":L"Место не определено, повторите или выберите город";
+        return reading.snapshot?Tr(L"Место не определено · показана прошлая погода"):Tr(L"Место не определено, повторите или выберите город");
     if(reading.error!=weather::ProviderError::None)
-        return reading.snapshot?L"Не обновилось · показана прошлая погода":L"Нет места или погоды, выберите город в настройках";
-    if(reading.loading&&reading.snapshot)return L"Обновляем · показана прошлая погода";
-    if(reading.cacheWriteFailed)return L"Погода обновлена, но не сохранена";
-    if(reading.snapshot&&reading.snapshot->approximateLocation)return L"Место по IP · город можно выбрать в настройках";
+        return reading.snapshot?Tr(L"Не обновилось · показана прошлая погода"):Tr(L"Нет места или погоды, выберите город в настройках");
+    if(reading.loading&&reading.snapshot)return Tr(L"Обновляем · показана прошлая погода");
+    if(reading.cacheWriteFailed)return Tr(L"Погода обновлена, но не сохранена");
+    if(reading.snapshot&&reading.snapshot->approximateLocation)return Tr(L"Место по IP · город можно выбрать в настройках");
     return {};
 }
 std::wstring FitWeatherLabel(WidgetCanvas& canvas,const std::wstring& text,float width){

@@ -6,7 +6,7 @@
 #include <atomic>
 #include <cstdint>
 
-// The corner radius the user chose for a desktop widget (settings page, 圆角).
+// The corner radius the user chose for a desktop widget (settings page, corner radius).
 // One value per component, keyed like its glass settings (glass_scope.h) and
 // stored with them. A component without a choice keeps the radius its layout
 // gives it.

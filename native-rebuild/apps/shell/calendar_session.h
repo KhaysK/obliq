@@ -27,9 +27,9 @@ public:
     void RefreshTodos(){if(runtime_.IsRunning())runtime_.RefreshTodos();}
     void SetWeather(platform::windows::CalendarWeather weather){runtime_.SetWeather(std::move(weather));}
     void SetWeatherConsumer(std::function<void(bool)>);
-    // Whether this calendar shows the weather right now (样式四 while running).
+    // Whether this calendar shows the weather right now (style 4 while running).
     bool WeatherRequested() const { return weatherRequested_; }
-    // 新建日历 in the right-click menu.
+    // New calendar in the right-click menu.
     void SetCreateHandler(std::function<void()> handler) { create_=std::move(handler); }
     // Whose glass settings and corner radius this calendar uses (glass_scope.h).
     void SetGlassScope(uint32_t scope) { runtime_.SetGlassScope(scope); }

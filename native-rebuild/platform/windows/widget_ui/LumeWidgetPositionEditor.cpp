@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "StdAfx.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/widget_ui/ui_font.h"
@@ -5,6 +6,8 @@
 #include "LumeWidgetPositionEditor.h"
 
 #include <commctrl.h>
+
+using lume::Tr;
 
 namespace
 {
@@ -95,7 +98,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 		const auto dip = [state](int value) { return static_cast<int>(std::lround(value * state->scale)); };
 		state->font = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family(L"Место"));
+			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family());
 		state->numericFont = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
 			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family());
@@ -109,10 +112,10 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 		state->editY = CreateWindowEx(WS_EX_CLIENTEDGE, L"EDIT", L"",
 			WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL,
 			dip(55), dip(84), dip(225), dip(30), window, (HMENU)(INT_PTR)kEditY, nullptr, nullptr);
-		CreateWindow(L"BUTTON", L"\u53d6\u6d88",
+		CreateWindow(L"BUTTON", Tr(L"Отмена"),
 			WS_CHILD | WS_VISIBLE | WS_TABSTOP,
 			dip(132), dip(136), dip(72), dip(32), window, (HMENU)IDCANCEL, nullptr, nullptr);
-		CreateWindow(L"BUTTON", L"\u786e\u5b9a",
+		CreateWindow(L"BUTTON", Tr(L"ОК"),
 			WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
 			dip(212), dip(136), dip(72), dip(32), window, (HMENU)IDOK, nullptr, nullptr);
 		for (HWND child = GetWindow(window, GW_CHILD); child;
@@ -198,7 +201,7 @@ bool LumeWidgetPositionEditor::Show(HWND owner, int& x, int& y)
 	state.window = CreateWindowEx(
 		WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
 		kWindowClass,
-		L"\u4f4d\u7f6e",
+		Tr(L"Место"),
 		WS_POPUP | WS_CAPTION | WS_SYSMENU,
 		left, top, width, height,
 		owner, nullptr, GetModuleHandle(nullptr), &state);

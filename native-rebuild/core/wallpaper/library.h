@@ -24,6 +24,13 @@ struct LibraryResult {
     std::string error;
 };
 
+// A wallpaper that comes with the program. Its title follows the language.
+struct IncludedWallpaper {
+    std::string id, file, preview, titleRu, titleEn;
+    MediaKind kind = MediaKind::Image;
+    std::uint32_t width = 0, height = 0;
+};
+
 // All calls are serialized by the owning wallpaper actor.
 class Library final {
 public:
@@ -34,6 +41,10 @@ public:
     LibraryResult Load() noexcept;
     LibraryResult Save() noexcept;
     LibraryResult ImportLocal(const std::string& path, const std::atomic<bool>* cancel = nullptr) noexcept;
+    // Adds the wallpapers listed in folder/included.json, each of them once: one
+    // that the user removes does not come back with the next start or version.
+    LibraryResult InstallIncluded(const std::string& folder) noexcept;
+    const IncludedWallpaper* Included(const std::string& id) const noexcept;
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
     LibraryResult ResolvePlayablePath(const std::string& id) const noexcept;
@@ -47,6 +58,7 @@ public:
 private:
     std::string root_;
     std::vector<LibraryEntry> items_;
+    std::vector<IncludedWallpaper> included_;
     ProtectedResolver protectedResolver_;
     bool recovered_ = false;
 };

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/clock/clock_renderer.h"
 #include "platform/windows/widget_ui/widget_corner.h"
 #include <d2d1.h>
@@ -105,7 +106,7 @@ const wchar_t* const kWeekdays[]={L"Вс",L"Пн",L"Вт",L"Ср",L"Чт",L"Пт
 const wchar_t* const kMonths[]={L"January",L"February",L"March",L"April",L"May",L"June",L"July",L"August",L"September",L"October",L"November",L"December"};
 
 
-// The first city Windows names for the current time zone ("北京" for China
+// The first city Windows names for the current time zone ("Berlin" for Germany
 // Standard Time), for the city card. Empty when Windows gives none.
 std::wstring ZoneCity() {
     DYNAMIC_TIME_ZONE_INFORMATION zone{};
@@ -121,7 +122,7 @@ std::wstring ZoneCity() {
     RegCloseKey(key);
     std::wstring text=display;
     if (const auto offset=text.find(L')'); offset!=std::wstring::npos) text.erase(0,offset+1);
-    if (const auto end=text.find_first_of(L",，、;；"); end!=std::wstring::npos) text.erase(end);
+    if (const auto end=text.find_first_of(L",;"); end!=std::wstring::npos) text.erase(end);
     const auto first=text.find_first_not_of(L' ');
     if (first==std::wstring::npos) return {};
     return text.substr(first,text.find_last_not_of(L' ')-first+1);
@@ -146,7 +147,7 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         Com<IDWriteTextLayout> layout;
         const float boxHeight=points*unit*2.0f;
         if (FAILED(write->CreateTextFormat(family,nullptr,weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,
-                points*unit,L"zh-CN",format.put()))) return false;
+                points*unit,L"ru-RU",format.put()))) return false;
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         // `leading`: centerX is the left edge of the text instead of its middle.
         format->SetTextAlignment(leading ? DWRITE_TEXT_ALIGNMENT_LEADING : DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -163,16 +164,16 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         return true;
     };
     if (style==clock::Style::DigitalCard) {
-        return text(std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+kWeekdays[time.wDayOfWeek],
-                    13,DWRITE_FONT_WEIGHT_SEMI_BOLD,85,50,170,0.72f,L"Microsoft YaHei UI") &&
+        return text(std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+Tr(kWeekdays[time.wDayOfWeek]),
+                    13,DWRITE_FONT_WEIGHT_SEMI_BOLD,85,50,170,0.72f,L"Segoe UI") &&
             text(std::to_wstring(time.wHour)+L":"+Two(time.wMinute),54,DWRITE_FONT_WEIGHT_SEMI_BOLD,85,96,170,1);
     }
     if (style==clock::Style::CityCard) {
         static const std::wstring zone=ZoneCity();
-        const std::wstring date=std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+kWeekdays[time.wDayOfWeek];
+        const std::wstring date=std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+Tr(kWeekdays[time.wDayOfWeek]);
         return text(Two(time.wHour)+L":"+Two(time.wMinute),47,DWRITE_FONT_WEIGHT_LIGHT,20,70,150,1,L"Segoe UI",true) &&
-            text(zone.empty() ? L"Местное время" : zone,14.5f,DWRITE_FONT_WEIGHT_BOLD,22,118,140,1,L"Microsoft YaHei UI",true) &&
-            text(date,11.5f,DWRITE_FONT_WEIGHT_NORMAL,22,139,140,0.74f,L"Microsoft YaHei UI",true);
+            text(zone.empty() ? Tr(L"Местное время") : zone,14.5f,DWRITE_FONT_WEIGHT_BOLD,22,118,140,1,L"Segoe UI",true) &&
+            text(date,11.5f,DWRITE_FONT_WEIGHT_NORMAL,22,139,140,0.74f,L"Segoe UI",true);
     }
     Com<ID2D1StrokeStyle> round;
     if (FAILED(factory->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,
@@ -369,8 +370,8 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
         line(Two(time.wHour%12==0 ? 12 : time.wHour%12)+L":"+Two(time.wMinute)+(time.wHour<12 ? L"|AM" : L"|PM"),
              L"Futurist Fixed-width",80*0.2f,910*0.2f,0,0xffffff,255);
     } else if (style==clock::Style::Simple) {
-        line(std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+kWeekdays[time.wDayOfWeek],
-             L"Microsoft YaHei UI",14,8,0,0xffffff,195,DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        line(std::to_wstring(time.wDay)+(time.wMonth<10?L".0":L".")+std::to_wstring(time.wMonth)+L" "+Tr(kWeekdays[time.wDayOfWeek]),
+             L"Segoe UI",14,8,0,0xffffff,195,DWRITE_FONT_WEIGHT_SEMI_BOLD);
         line(seconds(),L"Segoe UI",60,36,0,0xffffff,255,DWRITE_FONT_WEIGHT_BOLD);
     } else if (style==clock::Style::LargeDate) {
         line(seconds(),L"Segoe UI",66,0,0,0xffffff,255,DWRITE_FONT_WEIGHT_BOLD);

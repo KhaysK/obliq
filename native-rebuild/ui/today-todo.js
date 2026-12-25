@@ -5,40 +5,40 @@ import {glassSettingsSection} from './glass-settings.js';
 import {t} from './localization.js';
 import {todoBoardMarkup} from './todo-board.js';
 
-const materials=()=>[['solid',t('普通','Обычный')],['liquid-glass',t('液态玻璃','Жидкое стекло')],['frosted-glass',t('磨砂玻璃','Матовое стекло')],['acrylic',t('亚克力材质','Акрил')],['none',t('无材质','Без эффекта')]];
+const materials=()=>[['solid',t('Обычный','Standard')],['liquid-glass',t('Жидкое стекло','Liquid glass')],['frosted-glass',t('Матовое стекло','Frosted glass')],['acrylic',t('Акрил','Acrylic')],['none',t('Без эффекта','No material')]];
 export function todayTodoStatus(state) {
   if(state.todayTodoStatus==='saving')return '';
-  if(state.todayTodoStatus==='loading')return t('正在读取设置...','Загружаем настройки...');
-  if(state.todayTodoStatus==='unavailable')return t('桌面宿主未连接，待办清单设置未保存','Нет связи с программой. Настройки не сохранены.');
+  if(state.todayTodoStatus==='loading')return t('Загружаем настройки...','Loading settings...');
+  if(state.todayTodoStatus==='unavailable')return t('Нет связи с программой. Настройки не сохранены.','Desktop host disconnected. To-do list settings were not saved.');
   if(state.todayTodoStatus==='error')return {
-    runtime:t('待办清单组件启动失败，请检查安装文件','Не удалось запустить. Проверьте файлы программы.'),
-    layer:t('无法把待办清单放到桌面层，可能有更高权限的覆盖窗口；请关闭后重试','Не удалось поместить виджет на рабочий стол. Возможно, мешает программа с правами администратора. Закройте её и попробуйте снова.'),
-    save:t('待办清单设置保存失败，已恢复此前设置，请重试','Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.'),
-    rollback:t('待办清单组件恢复失败，请重新启用组件','Не удалось восстановить. Включите ещё раз.'),
-  }[state.todayTodoError] || t('待办清单配置读取失败，当前使用默认设置；尚未保存','Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.');
-  if(state.todayTodoLoadStatus==='recovered')return t('已从备份恢复待办清单配置，尚未保存到主配置','Настройки восстановлены из копии, но ещё не сохранены.');
-  if(state.todayTodoMaterialStatus==='transparent-fallback')return t('当前使用兼容材质','Используется совместимый эффект.');
+    runtime:t('Не удалось запустить. Проверьте файлы программы.','Could not start the to-do list widget. Check the installation files.'),
+    layer:t('Не удалось поместить виджет на рабочий стол. Возможно, мешает программа с правами администратора. Закройте её и попробуйте снова.','Could not place the to-do list on the desktop layer. A higher-privilege overlay may block it; close it and try again.'),
+    save:t('Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.','Could not save to-do list settings. Previous settings restored. Please try again.'),
+    rollback:t('Не удалось восстановить. Включите ещё раз.','Could not restore the to-do list widget. Enable it again.'),
+  }[state.todayTodoError] || t('Не удалось загрузить настройки. Используются стандартные, они ещё не сохранены.','Could not load to-do list settings. Using defaults; not yet saved.');
+  if(state.todayTodoLoadStatus==='recovered')return t('Настройки восстановлены из копии, но ещё не сохранены.','To-do list settings restored from backup; not yet saved to the main configuration.');
+  if(state.todayTodoMaterialStatus==='transparent-fallback')return t('Используется совместимый эффект.','Using a compatible material.');
   return '';
 }
 export function todayTodoNotice(state,{previousStatus,hasInlineStatus=false}={}) {
   if(hasInlineStatus)return null;
   if(['error','unavailable','recovered'].includes(state.todayTodoStatus))return todayTodoStatus(state);
-  if(state.todayTodoStatus==='saved'&&previousStatus==='saving')return t('待办清单设置已应用并保存','Настройки сохранены');
+  if(state.todayTodoStatus==='saved'&&previousStatus==='saving')return t('Настройки сохранены','To-do list settings applied and saved');
   return null;
 }
 export function todayTodoPage(state,tab='settings') {
-  const description=t('在桌面管理今日待办，支持勾选、编辑和删除。','Задачи на сегодня: отмечайте, меняйте и удаляйте прямо на рабочем столе.');
+  const description=t('Задачи на сегодня: отмечайте, меняйте и удаляйте прямо на рабочем столе.','Manage today’s tasks on your desktop: complete, edit or delete them.');
   const disabled=state.todayTodoStatus==='saving',p=state.todayTodo;
   const body=tab==='todo'?todoBoardMarkup('widget'):tab==='settings'?
     settingsGroup(
       `<div class="setting-row">${settingsWidgetSize('todayTodo-size',p.width??400,400,disabled,'todayTodo')}</div>`+
-      `<div class="setting-row"><label for="todayTodo-material">${t('材质设置','Эффект фона')}</label>${settingsSelect('todayTodo-material',t('材质设置','Эффект фона'),p.material,materials(),disabled)}</div>`+
-      settingsColor('todayTodo-color',t('组件颜色','Цвет виджета'),p.color??'#2c2c2e',disabled),t('外观','Внешний вид'))+
+      `<div class="setting-row"><label for="todayTodo-material">${t('Эффект фона','Material')}</label>${settingsSelect('todayTodo-material',t('Эффект фона','Material'),p.material,materials(),disabled)}</div>`+
+      settingsColor('todayTodo-color',t('Цвет виджета','Component color'),p.color??'#2c2c2e',disabled),t('Внешний вид','Appearance'))+
     glassSettingsSection('todayTodo')+
     `${settingsReset('todayTodo-reset',disabled)}`:
-    `<div class="settings-details"><h3>${t('功能说明','О виджете')}</h3><p>${h(description)}</p><p>${t('清单仅显示今天的待办，修改与日历同步。点击圆圈勾选完成，右键某条待办可编辑或删除。右键菜单中“新建待办”添加今天的事项，“新建清单”添加另一份独立桌面组件。各清单分别保存位置、大小和材质，关闭一份不影响其他清单。更多内容可用鼠标滚轮直接上下滑动，不显示翻页箭头和滚动条；也可拖拽边框放大，支持锁定位置。重复日程的预览项沿用日历的系列操作。','Здесь только задачи на сегодня, они общие с календарём. Нажмите на кружок, чтобы завершить задачу, или правой кнопкой, чтобы изменить или удалить. «Новый список» добавит ещё один виджет со своим местом и видом.')}</p></div>`;
-  return settingsFrame({title:t('待办清单','Список задач'),description,tab,body,status:todayTodoStatus(state),error:state.todayTodoStatus==='error',scope:'todayTodo',
-    extraPages:[['todo',t('待办','Задачи')]]});
+    `<div class="settings-details"><h3>${t('О виджете','About this widget')}</h3><p>${h(description)}</p><p>${t('Здесь только задачи на сегодня, они общие с календарём. Нажмите на кружок, чтобы завершить задачу, или правой кнопкой, чтобы изменить или удалить. «Новый список» добавит ещё один виджет со своим местом и видом.','Only today’s tasks are shown and changes sync with the calendar. Check a circle to complete or right-click a task to edit or delete. New task adds an item for today. New checklist adds an independent desktop widget. Each checklist keeps its own position, size and material; closing one leaves the others open. Use the mouse wheel to scroll directly without paging arrows or a scrollbar. Drag the borders to enlarge, or lock the position. Projected repeating tasks use calendar series actions.')}</p></div>`;
+  return settingsFrame({title:t('Список задач','To-do list'),description,tab,body,status:todayTodoStatus(state),error:state.todayTodoStatus==='error',scope:'todayTodo',
+    extraPages:[['todo',t('Задачи','To-dos')]]});
 }
 export function syncTodayTodoControls(root,state) {
   const disabled=state.todayTodoStatus==='saving';

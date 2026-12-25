@@ -1,7 +1,7 @@
+#include "core/localization/localization.h"
 // The four styles of the weather widget. They share one frame, one type scale
 // and one icon set; all are laid out for 320x152 and grow with the window.
 #include "platform/windows/weather/weather_view.h"
-#include "core/weather/weather_places.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -30,11 +30,11 @@ struct Facts {
 };
 Facts FactsFor(const WeatherReading& reading,std::string_view city){
     Facts f;f.data=reading.snapshot?&*reading.snapshot:nullptr;
-    f.city=f.data?WeatherText(f.data->cityName):L"Текущее место";
-    if(!f.data)for(const auto& item:weather::Cities())if(city==item.id)f.city=WeatherText(item.name);
+    f.city=f.data?WeatherText(f.data->cityName):Tr(L"Текущее место");
+    if(!f.data)if(const auto place=weather::NamedLocation(city))f.city=WeatherText(place->name);
     f.located=f.data?f.data->cityId=="auto":city=="auto";
     f.temp=(f.data?WeatherTemperature(f.data->temperature):L"--")+L"°";
-    f.condition=f.data?WeatherText(f.data->condition):reading.error==weather::ProviderError::None?L"Загружаем":L"Недоступно";
+    f.condition=f.data?WeatherText(f.data->condition):reading.error==weather::ProviderError::None?Tr(L"Загружаем"):Tr(L"Недоступно");
     f.icon=f.data?WeatherIconResource(f.data->weatherCode,f.data->isDay):0;
     const auto* day=f.data&&!f.data->forecast.empty()?&f.data->forecast[0]:nullptr;
     f.high=(day?WeatherTemperature(day->high):L"--")+L"°";
@@ -64,9 +64,9 @@ void City(WidgetCanvas& canvas,const Facts& f,float x,float y,float size,float l
     }
 }
 std::wstring HourText(std::size_t index,const weather::ForecastHour& hour){
-    if(index==0)return L"Сейчас";
+    if(index==0)return Tr(L"Сейчас");
     auto label=WeatherHourLabel(hour.time);
-    return label.find(L':')==std::wstring::npos&&label!=L"--"?label+L"ч":label;
+    return label.find(L':')==std::wstring::npos&&label!=L"--"?label+Tr(L"ч"):label;
 }
 unsigned HourIcon(const weather::ForecastHour& hour){
     const bool day=hour.isDay.value_or(hour.time.size()>=13&&hour.time.substr(11,2)>="06"&&hour.time.substr(11,2)<"18");
@@ -87,7 +87,7 @@ void Status(WidgetCanvas& canvas,const WeatherReading& reading,const Frame& m){
     canvas.Text(WeatherStatus(reading),{m.left,m.floor-13*m.s,m.right-m.left,11*m.s},8*m.s,0xffd5ae,1,false,WidgetTextAlign::Center);
 }
 
-// 样式一: the icon leads a bold temperature with today's range beside it, the
+// style 1: the icon leads a bold temperature with today's range beside it, the
 // place and condition sit on the right, six hours along the bottom.
 void StyleOne(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const float s=m.s;
@@ -96,7 +96,7 @@ void StyleOne(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const float tempWidth=canvas.MeasureText(f.temp,38*s,Semibold)+1;
     canvas.Text(f.temp,{x,m.top-8*s,tempWidth,52*s},38*s,0xffffff,1,Semibold);
     x+=tempWidth+7*s;
-    const auto high=L"Макс. "+f.high,low=L"Мин. "+f.low;
+    const auto high=Tr(L"Макс. ")+f.high,low=Tr(L"Мин. ")+f.low;
     const float range=std::max(canvas.MeasureText(high,kNote*s,Normal),canvas.MeasureText(low,kNote*s,Normal))+1;
     canvas.Text(high,{x,m.top+3*s,range,15*s},kNote*s,0xffffff,kNoteAlpha,Normal);
     canvas.Text(low,{x,m.top+19*s,range,15*s},kNote*s,0xffffff,kNoteAlpha,Normal);
@@ -105,7 +105,7 @@ void StyleOne(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     canvas.Text(Fit(canvas,f.condition,kNote*s,Normal,limit),{m.right-limit,m.top+19*s,limit,15*s},kNote*s,0xffffff,kNoteAlpha,Normal,WidgetTextAlign::Right);
     Hours(canvas,f,m);
 }
-// 样式二: city and a large thin temperature on the left, today's summary on
+// style 2: city and a large thin temperature on the left, today's summary on
 // the right, six hours along the bottom.
 void StyleTwo(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const float s=m.s,width=m.right-m.left;
@@ -113,10 +113,10 @@ void StyleTwo(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     canvas.Text(f.temp,{m.left-2*s,m.top+5*s,width*.6f,58*s},43*s,0xffffff,1,Light);
     DrawWeatherIcon(canvas,f.icon,{m.right-26*s,m.top-4*s,26*s,26*s});
     canvas.Text(Fit(canvas,f.condition,12*s,Medium,width*.42f),{m.right-width*.42f,m.top+25*s,width*.42f,16*s},12*s,0xffffff,1,Medium,WidgetTextAlign::Right);
-    canvas.Text(L"Макс. "+f.high+L"  Мин. "+f.low,{m.right-width*.5f,m.top+41*s,width*.5f,15*s},kNote*s,0xffffff,kNoteAlpha,Normal,WidgetTextAlign::Right);
+    canvas.Text(Tr(L"Макс. ")+f.high+Tr(L"  Мин. ")+f.low,{m.right-width*.5f,m.top+41*s,width*.5f,15*s},kNote*s,0xffffff,kNoteAlpha,Normal,WidgetTextAlign::Right);
     Hours(canvas,f,m);
 }
-// 样式三: now on the left, the coming days with their temperature ranges on
+// style 3: now on the left, the coming days with their temperature ranges on
 // the right.
 void StyleThree(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const float s=m.s,split=m.left+122*s;
@@ -125,8 +125,8 @@ void StyleThree(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     DrawWeatherIcon(canvas,f.icon,{m.left-1*s,m.top+57*s,22*s,22*s});
     canvas.Text(Fit(canvas,f.condition,12*s,Medium,split-m.left-36*s),{m.left+26*s,m.top+60*s,split-m.left-36*s,16*s},12*s,0xffffff,1,Medium);
     if(f.data){
-        std::wstring detail=L"Влажность "+WeatherTemperature(f.data->humidity)+L"%";
-        if(f.data->apparentTemperature)detail=L"Ощущается "+WeatherTemperature(*f.data->apparentTemperature)+L"°  "+detail;
+        std::wstring detail=Tr(L"Влажность ")+WeatherTemperature(f.data->humidity)+L"%";
+        if(f.data->apparentTemperature)detail=Tr(L"Ощущается ")+WeatherTemperature(*f.data->apparentTemperature)+L"°  "+detail;
         canvas.Text(detail,{m.left,m.bottom-15*s,split-m.left-6*s,14*s},kHourLabel*s,0xffffff,kLabelAlpha);
     }
     canvas.Rounded({split-1*s,m.top+2*s,1*s,m.bottom-m.top-4*s},.5f*s,0xffffff,.16f);
@@ -142,7 +142,7 @@ void StyleThree(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     for(std::size_t i=0;i<3;++i){
         const auto* day=i<days?&f.data->forecast[i]:nullptr;
         const float y=m.top+row*static_cast<float>(i),middle=y+row/2;
-        canvas.Text(names[i],{x,middle-8*s,30*s,16*s},12*s,0xffffff,i?.82f:1,i?Normal:Medium);
+        canvas.Text(Tr(names[i]),{x,middle-8*s,30*s,16*s},12*s,0xffffff,i?.82f:1,i?Normal:Medium);
         if(day)DrawWeatherIcon(canvas,WeatherIconResource(day->weatherCode,true),{x+31*s,middle-11*s,kHourIcon*s,kHourIcon*s});
         canvas.Text(day?WeatherTemperature(day->low)+L"°":L"--",{x+54*s,middle-8*s,27*s,16*s},12*s,0xffffff,.72f,Normal,WidgetTextAlign::Right);
         const float barLeft=x+87*s,barRight=m.right-31*s,bar=barRight-barLeft;
@@ -159,7 +159,7 @@ void StyleThree(WidgetCanvas& canvas,const Facts& f,const Frame& m){
         canvas.Text(day?WeatherTemperature(day->high)+L"°":L"--",{m.right-28*s,middle-8.5f*s,28*s,17*s},kHourValue*s,0xffffff,1,Medium,WidgetTextAlign::Right);
     }
 }
-// 样式四: a compact header and the next six hours as a temperature curve.
+// style 4: a compact header and the next six hours as a temperature curve.
 void StyleFour(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const float s=m.s,width=m.right-m.left;
     const float tempWidth=canvas.MeasureText(f.temp,40*s,Light)+1;
@@ -172,7 +172,7 @@ void StyleFour(WidgetCanvas& canvas,const Facts& f,const Frame& m){
     const std::size_t count=f.data?std::min<std::size_t>(6,f.data->hourly.size()):0;
     const float column=width/6,labelTop=m.bottom-13*s,plotTop=m.top+62*s,plotBottom=labelTop-7*s;
     if(count<2){
-        canvas.Text(f.data?L"Нет прогноза по часам":f.condition,{m.left,(plotTop+plotBottom)/2-8*s,width,16*s},kNote*s,0xffffff,.7f,Normal,WidgetTextAlign::Center);
+        canvas.Text(f.data?Tr(L"Нет прогноза по часам"):f.condition,{m.left,(plotTop+plotBottom)/2-8*s,width,16*s},kNote*s,0xffffff,.7f,Normal,WidgetTextAlign::Center);
         return;
     }
     double low=1000,high=-1000;

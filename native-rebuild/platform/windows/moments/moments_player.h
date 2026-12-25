@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 namespace lume::platform::windows {
-// By extension: what the 时光 widget can show.
+// By extension: what the Moments widget can show.
 bool MomentsIsVideo(const std::wstring& path);
 bool MomentsIsPhoto(const std::wstring& path);
 inline bool MomentsSupported(const std::wstring& path){return MomentsIsVideo(path)||MomentsIsPhoto(path);}

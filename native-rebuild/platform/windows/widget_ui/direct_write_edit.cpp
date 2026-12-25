@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "direct_write_edit.h"
 #include "LumeWidgetMenu.h"
 #include <commctrl.h>
@@ -110,7 +111,7 @@ struct Frame {
         const auto handle=reinterpret_cast<HFONT>(s.Native(WM_GETFONT));
         if(handle)GetObjectW(handle,sizeof(font),&font);
         if(!font.lfHeight)font.lfHeight=-13;
-        if(!font.lfFaceName[0])wcscpy_s(font.lfFaceName,L"Microsoft YaHei UI");
+        if(!font.lfFaceName[0])wcscpy_s(font.lfFaceName,L"Segoe UI");
         if(!font.lfWeight)font.lfWeight=FW_NORMAL;
         if(FAILED(s.write->CreateTextFormat(font.lfFaceName,nullptr,
             static_cast<DWRITE_FONT_WEIGHT>(std::clamp<LONG>(font.lfWeight,100,900)),
@@ -367,10 +368,10 @@ LRESULT CALLBACK Procedure(HWND hwnd,UINT message,WPARAM w,LPARAM l){
             POINT position{GET_X_LPARAM(l),GET_Y_LPARAM(l)};
             if(position.x==-1&&position.y==-1){GetCaretPos(&position);ClientToScreen(hwnd,&position);}
             const std::vector<LumeWidgetMenu::Action> actions{
-                {L"Отменить",1,editable&&s.Native(EM_CANUNDO)!=0},
-                {L"Вырезать",2,editable&&selected&&!password},{L"Копировать",3,selected&&!password},
-                {L"Вставить",4,editable&&IsClipboardFormatAvailable(CF_UNICODETEXT)!=FALSE},
-                {L"Удалить",5,editable&&selected},{L"Выделить всё",6,s.Native(WM_GETTEXTLENGTH)>0}};
+                {Tr(L"Отменить"),1,editable&&s.Native(EM_CANUNDO)!=0},
+                {Tr(L"Вырезать"),2,editable&&selected&&!password},{Tr(L"Копировать"),3,selected&&!password},
+                {Tr(L"Вставить"),4,editable&&IsClipboardFormatAvailable(CF_UNICODETEXT)!=FALSE},
+                {Tr(L"Удалить"),5,editable&&selected},{Tr(L"Выделить всё"),6,s.Native(WM_GETTEXTLENGTH)>0}};
             const auto command=LumeWidgetMenu::ShowItems(hwnd,position,actions);
             if(!s.alive)return 0;
             switch(command){case 1:SendMessageW(hwnd,WM_UNDO,0,0);break;case 2:SendMessageW(hwnd,WM_CUT,0,0);break;

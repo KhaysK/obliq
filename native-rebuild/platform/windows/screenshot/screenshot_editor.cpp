@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/screenshot/screenshot_editor.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/screenshot/screenshot_render.h"
@@ -27,7 +28,7 @@ void Fill(Gdiplus::Graphics& g,Rect r,std::uint32_t rgb,BYTE alpha=255){
     Gdiplus::SolidBrush b(Color(rgb,alpha));g.FillRectangle(&b,Box(r));g.SetSmoothingMode(smoothing);
 }
 void Text(Gdiplus::Graphics& g,const std::wstring& text,Rect r,float size,std::uint32_t rgb){
-    direct_write::Style style; style.size=size; style.family=L"Microsoft YaHei UI";style.flags=DT_WORDBREAK|DT_NOPREFIX;
+    direct_write::Style style; style.size=size; style.family=L"Segoe UI";style.flags=DT_WORDBREAK|DT_NOPREFIX;
     direct_write::Draw(g,text,Box(r),Color(rgb),style);
 }
 void DrawImage(Gdiplus::Graphics& g,const Image& image,Rect destination){
@@ -44,7 +45,7 @@ struct ScreenshotEditor::Impl {
     int drag=0,variant=0,width=3,mosaicStrength=3,brushSize=39,fontSize=20,hover=-1;std::uint32_t color=0xff0000;bool drawing=false,selecting=false,closing=false,busy=false,active=false,exportBlocked=false;
     bool bold=false,italic=false,outline=false,sizeOpen=false,updatingControls=false,latestAdjustable=false;
     Tool latestTool=Tool::Select;
-    std::wstring fontFamily=L"Microsoft YaHei UI";
+    std::wstring fontFamily=L"Segoe UI";
     HWND fontChoice=nullptr,fontSizeChoice=nullptr,strengthSlider=nullptr,strokeSlider=nullptr,strokeValue=nullptr,arrowChoice=nullptr;
     HFONT controlsFont=nullptr;int controlsDpi=0;HCURSOR brushCursor=nullptr;int cursorDiameter=0;
     Rect fontRect{},fontSizeRect{},strengthRect{},arrowRect{},sizePopup{};
@@ -52,17 +53,17 @@ struct ScreenshotEditor::Impl {
     std::wstring error;
     int OptionId(std::size_t index)const{return optionIds[index];}
     const wchar_t* OptionName(int id)const{
-        if(id==0)return L"\u5927\u5c0f";
-        if(id>=2&&id<=5){constexpr const wchar_t* names[]{L"\u77e9\u5f62",L"\u692d\u5706",L"\u5b9e\u5fc3\u77e9\u5f62",L"\u5b9e\u5fc3\u692d\u5706"};return names[id-2];}
-        if(id==7)return L"\u7c97\u4f53";if(id==8)return L"\u659c\u4f53";if(id==9)return L"\u63cf\u8fb9\u6587\u5b57";
-        if(id>=10&&id<=13){constexpr const wchar_t* names[]{L"\u6d82\u62b9\u9a6c\u8d5b\u514b",L"\u6d82\u62b9\u6a21\u7cca",L"\u77e9\u5f62\u9a6c\u8d5b\u514b",L"\u77e9\u5f62\u6a21\u7cca"};return names[id-10];}
-        if(id==44)return L"\u81ea\u5b9a\u4e49\u989c\u8272";
-        return L"\u989c\u8272";
+        if(id==0)return Tr(L"Размер");
+        if(id>=2&&id<=5){constexpr const wchar_t* names[]{L"Прямоугольник",L"Овал",L"Закрашенный прямоугольник",L"Закрашенный овал"};return Tr(names[id-2]);}
+        if(id==7)return Tr(L"Жирный");if(id==8)return Tr(L"Курсив");if(id==9)return Tr(L"Текст с обводкой");
+        if(id>=10&&id<=13){constexpr const wchar_t* names[]{L"Мозаика кистью",L"Размытие кистью",L"Мозаика областью",L"Размытие областью"};return Tr(names[id-10]);}
+        if(id==44)return Tr(L"Свой цвет");
+        return Tr(L"Цвет");
     }
     struct Pin {
         Impl* owner=nullptr;HWND window=nullptr;Image image;float zoom=1;POINT offset{};
         ~Pin(){if(window)DestroyWindow(window);}
-        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,L"\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u6216\u66f4\u6362\u76ee\u5f55",L"Lume",MB_OK|MB_ICONWARNING);}
+        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,Tr(L"Не удалось сохранить. Повторите или выберите другую папку"),L"Lume",MB_OK|MB_ICONWARNING);}
         static LRESULT CALLBACK Proc(HWND hwnd,UINT message,WPARAM w,LPARAM l){
             auto* self=reinterpret_cast<Pin*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
             if(message==WM_NCCREATE){self=static_cast<Pin*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);self->window=hwnd;SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(self));}
@@ -86,7 +87,7 @@ struct ScreenshotEditor::Impl {
                 return 0;
             case WM_CONTEXTMENU:{
                 POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};if(p.x==-1&&p.y==-1)GetCursorPos(&p);
-                const auto command=LumeWidgetMenu::ShowItems(hwnd,p,{{L"\u590d\u5236",1},{L"\u4fdd\u5b58",2},{L"100%",3},{L"\u5173\u95ed",4}});
+                const auto command=LumeWidgetMenu::ShowItems(hwnd,p,{{Tr(L"Копировать"),1},{Tr(L"Сохранить"),2},{L"100%",3},{Tr(L"Закрыть"),4}});
                 if(command==1){if(!self->owner->Copy(hwnd,self->image))MessageBeep(MB_ICONWARNING);}
                 else if(command==2)self->Save();
                 else if(command==3){self->zoom=1;SetWindowPos(hwnd,nullptr,0,0,self->image.width,self->image.height,SWP_NOMOVE|SWP_NOZORDER);InvalidateRect(hwnd,nullptr,FALSE);}
@@ -118,7 +119,7 @@ struct ScreenshotEditor::Impl {
         selection={};history.Clear();tool=Tool::Select;variant=0;hover=-1;exportBlocked=false;error.clear();
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpfnWndProc=Procedure;wc.hCursor=LoadCursorW(nullptr,IDC_CROSS);wc.lpszClassName=EditorClass;wc.style=CS_DBLCLKS;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){Stop();return false;}
-        window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,EditorClass,L"Lume \u622a\u56fe",WS_POPUP|WS_CLIPCHILDREN,origin.x,origin.y,source.width,source.height,nullptr,nullptr,instance,this);
+        window=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,EditorClass,Tr(L"Снимок экрана"),WS_POPUP|WS_CLIPCHILDREN,origin.x,origin.y,source.width,source.height,nullptr,nullptr,instance,this);
         if(!window){Stop();return false;}
         window_layer::Register(window,window_layer::Kind::ExplicitTool);
         scale=static_cast<float>(GetDpiForWindow(window))/96;if(scale<=0)scale=1;
@@ -131,9 +132,9 @@ struct ScreenshotEditor::Impl {
         strokeValue=child(L"EDIT",WS_BORDER|ES_NUMBER|ES_CENTER,4514);arrowChoice=child(L"COMBOBOX",comboStyle,4515);
         if(!fontChoice||!fontSizeChoice||!strengthSlider||!strokeSlider||!strokeValue||!arrowChoice){Stop();return false;}
         if(!direct_write_edit::Attach(strokeValue)){Stop();return false;}
-        for(const auto name:{L"Microsoft YaHei UI",L"Microsoft YaHei",L"SimSun",L"SimHei",L"KaiTi",L"Arial",L"Segoe UI",L"Times New Roman"})SendMessageW(fontChoice,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
+        for(const auto name:{L"Segoe UI",L"Arial",L"Calibri",L"Verdana",L"Georgia",L"Times New Roman",L"Courier New",L"Comic Sans MS"})SendMessageW(fontChoice,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
         for(int size:{10,12,14,16,18,20,24,28,32,36,48,64,72,96,128,160,200}){const auto text=std::to_wstring(size);SendMessageW(fontSizeChoice,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(text.c_str()));}
-        for(const auto name:{L"\u7bad\u5934",L"\u76f4\u7ebf",L"\u53cc\u5411\u7bad\u5934",L"\u6e10\u7c97\u7bad\u5934"})SendMessageW(arrowChoice,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
+        for(const auto name:{Tr(L"Стрелка"),Tr(L"Линия"),Tr(L"Двойная стрелка"),Tr(L"Стрелка с утолщением")})SendMessageW(arrowChoice,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
         SendMessageW(strengthSlider,TBM_SETRANGE,TRUE,MAKELONG(2,20));SendMessageW(strokeSlider,TBM_SETRANGE,TRUE,MAKELONG(1,100));
         SendMessageW(strokeValue,EM_SETLIMITTEXT,3,0);SetWindowSubclass(strokeValue,SizeProcedure,1,reinterpret_cast<DWORD_PTR>(this));
         for(HWND control:{fontChoice,fontSizeChoice,arrowChoice,strengthSlider,strokeSlider})SetWindowSubclass(control,ControlProcedure,1,reinterpret_cast<DWORD_PTR>(this));
@@ -160,7 +161,7 @@ struct ScreenshotEditor::Impl {
     bool Commit(Annotation a){
         const auto committedTool=a.tool;
         if(history.Add(std::move(a))){latestAdjustable=true;latestTool=committedTool;return true;}
-        exportBlocked=true;error=L"\u5df2\u8fbe\u7f16\u8f91\u4e0a\u9650\uff0c\u8bf7\u64a4\u9500\u540e\u91cd\u65b0\u6807\u6ce8";return false;
+        exportBlocked=true;error=Tr(L"Слишком много правок. Отмените часть");return false;
     }
     void FreezeLatest(){latestAdjustable=false;}
     void Style(Annotation& a)const{
@@ -420,12 +421,12 @@ struct ScreenshotEditor::Impl {
     void PinImage(Image image){
         pins.erase(std::remove_if(pins.begin(),pins.end(),[](const auto& p){return !p->window;}),pins.end());
         std::size_t pixels=image.pixels.size();for(const auto& pin:pins)pixels+=pin->image.pixels.size();
-        if(pins.size()>=12||pixels>64u*1024u*1024u){error=L"\u8bf7\u5148\u5173\u95ed\u4e00\u5f20\u8d34\u56fe";Repaint();return;}
+        if(pins.size()>=12||pixels>64u*1024u*1024u){error=Tr(L"Сначала закройте один из закреплённых снимков");Repaint();return;}
         auto pin=std::make_unique<Pin>();pin->owner=this;pin->image=std::move(image);
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpszClassName=PinClass;wc.lpfnWndProc=Pin::Proc;wc.hCursor=LoadCursorW(nullptr,IDC_SIZEALL);wc.style=CS_DBLCLKS;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return;
-        HWND hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,PinClass,L"Lume \u8d34\u56fe",WS_POPUP|WS_BORDER,origin.x+selection.left,origin.y+selection.top,pin->image.width,pin->image.height,nullptr,nullptr,instance,pin.get());
-        if(!hwnd){error=L"\u8d34\u56fe\u521b\u5efa\u5931\u8d25";Repaint();return;}
+        HWND hwnd=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW,PinClass,Tr(L"Закреплённый снимок"),WS_POPUP|WS_BORDER,origin.x+selection.left,origin.y+selection.top,pin->image.width,pin->image.height,nullptr,nullptr,instance,pin.get());
+        if(!hwnd){error=Tr(L"Не удалось закрепить снимок");Repaint();return;}
         window_layer::Register(hwnd,window_layer::Kind::Editor);
         pins.push_back(std::move(pin));Stop();ShowWindow(hwnd,SW_SHOW);SetForegroundWindow(hwnd);
     }
@@ -434,7 +435,7 @@ struct ScreenshotEditor::Impl {
         if(command==Command::Close){Stop();return;}
         if(drawing||selecting||drag)return;
         error.clear();EndText(true);
-        if(exportBlocked&&command!=Command::Undo&&command!=Command::Redo){error=L"\u6807\u6ce8\u672a\u4fdd\u5b58\uff0c\u8bf7\u64a4\u9500\u540e\u91cd\u65b0\u6807\u6ce8";Repaint();return;}
+        if(exportBlocked&&command!=Command::Undo&&command!=Command::Redo){error=Tr(L"Пометка не сохранилась. Отмените и нарисуйте снова");Repaint();return;}
         const int i=static_cast<int>(command);
         if(i<=static_cast<int>(Command::Eraser)){
             const Tool tools[]{Tool::Shape,Tool::Arrow,Tool::Pen,Tool::Marker,Tool::Mosaic,Tool::Text,Tool::Eraser};
@@ -450,8 +451,8 @@ struct ScreenshotEditor::Impl {
         else if(command==Command::Save)ok=Save(window,image);
         busy=false;
         if(ok){FreezeLatest();Stop();}else{
-            if(command==Command::Copy)error=L"\u526a\u8d34\u677f\u6682\u4e0d\u53ef\u7528\uff0c\u8bf7\u91cd\u8bd5";
-            else if(GetLastError()!=ERROR_CANCELLED)error=L"\u4fdd\u5b58\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5\u6216\u66f4\u6362\u76ee\u5f55";
+            if(command==Command::Copy)error=Tr(L"Буфер обмена занят, попробуйте ещё раз");
+            else if(GetLastError()!=ERROR_CANCELLED)error=Tr(L"Не удалось сохранить. Повторите или выберите другую папку");
             Repaint();}
     }
     void Down(Point p){

@@ -70,7 +70,6 @@ const healthFields = {
   "weather-state": ["enabled", "running", "loading", "hasWeather", "weatherError", "loadStatus", "error"],
   "calendar-settings": ["saved", "materialStatus", "error"],
   "performance-state": ["enabled", "running", "materialStatus", "loadStatus", "error"],
-  "almanac-state": ["enabled", "running", "materialStatus", "loadStatus", "error"],
   "minimize-state": ["enabled", "running", "hosts", "hooks", "pendingCleanup", "loadStatus", "error"],
 };
 
@@ -494,7 +493,7 @@ export function buildDiagnosticReport({
   return {
     format: "lume-diagnostic-v1",
     generatedAt: text(generatedAt, 40),
-    app: {name: "LumeDesktop", version: text(version, 64), language: ["zh-CN", "zh-TW", "en"].includes(language) ? language : "en", view: text(view, 64)},
+    app: {name: "LumeDesktop", version: text(version, 64), language: language === "en" ? "en" : "ru", view: text(view, 64)},
     environment: {
       platform: text(platform),
       userAgent: text(userAgent),
@@ -512,7 +511,7 @@ export function buildDiagnosticReport({
     health: sanitizeHealthMap(health),
     native: nativeReport,
     mismatches: reportMismatches,
-    privacy: "仅包含应用版本、运行环境摘要、错误类型和用户主动填写的问题描述；不会自动上传账号、令牌、Cookie、完整文件路径、URL 或壁纸内容。",
+    privacy: "Contains only the app version, a system summary, error types and the notes you typed. Nothing is uploaded automatically.",
   };
 }
 

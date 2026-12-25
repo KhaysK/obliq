@@ -13,7 +13,6 @@ std::optional<std::string> DiagnosticModule(ui::PageCommand command) {
     if(value>=static_cast<int>(ui::PageCommand::PomodoroEnable)&&value<=static_cast<int>(ui::PageCommand::PomodoroInstanceLast))return "pomodoro";
     if(value>=static_cast<int>(ui::PageCommand::CountdownEnable)&&value<=static_cast<int>(ui::PageCommand::CountdownDateLast))return "countdown";
     if(value>=static_cast<int>(ui::PageCommand::MomentsEnable)&&value<=static_cast<int>(ui::PageCommand::MomentsInstanceLast))return "moments";
-    if(value>=static_cast<int>(ui::PageCommand::AlmanacEnable)&&value<=static_cast<int>(ui::PageCommand::AlmanacReset))return "almanac";
     if(value>=static_cast<int>(ui::PageCommand::WeatherEnable)&&value<=static_cast<int>(ui::PageCommand::WeatherStyle4))return "weather";
     if(value>=static_cast<int>(ui::PageCommand::OrganizerEnable)&&value<=static_cast<int>(ui::PageCommand::OrganizerIconScaleLast))return "organizer";
     if(value>=static_cast<int>(ui::PageCommand::IconsEnable)&&value<=static_cast<int>(ui::PageCommand::IconsDelayLast))return "icons";

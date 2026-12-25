@@ -8,8 +8,9 @@
 
 namespace lume::platform::windows::ui_font {
 // One policy for native component labels and their measuring/editing paths.
-// A mixed Chinese label uses YaHei UI as a whole to preserve shaping/spacing.
-inline bool IsChinese(std::wstring_view text) {
+// Wide East Asian characters (a song or file name may have them) need more room
+// than letters; the font itself comes from the system's fallback.
+inline bool IsWide(std::wstring_view text) {
     for (const wchar_t c : text) {
         if ((c >= 0x2e80 && c <= 0x9fff) || (c >= 0xf900 && c <= 0xfaff) ||
             (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xffef) ||
@@ -33,22 +34,21 @@ inline bool Available(const wchar_t* family) {
     return found;
 }
 inline std::wstring Resolve(const wchar_t* preferred) {
-    for (const auto family : {preferred, L"Segoe UI", L"Microsoft YaHei UI", L"Tahoma"})
+    for (const auto family : {preferred, L"Segoe UI", L"Tahoma"})
         if (family && *family && Available(family)) return family;
     LOGFONTW stock{};
     if (GetObjectW(GetStockObject(DEFAULT_GUI_FONT), sizeof(stock), &stock) && stock.lfFaceName[0])
         return stock.lfFaceName;
     return L"Arial";
 }
-inline const wchar_t* Family(std::wstring_view text = {}) {
+inline const wchar_t* Family() {
     // Cache names only, never font handles or graphics resources.
-    static const auto latin = Resolve(L"Segoe UI");
-    static const auto chinese = Resolve(L"Microsoft YaHei UI");
-    return (IsChinese(text) ? chinese : latin).c_str();
+    static const auto family = Resolve(L"Segoe UI");
+    return family.c_str();
 }
 inline std::unique_ptr<Gdiplus::Font> GdiPlus(const wchar_t* preferred, float size,
                                             int style = Gdiplus::FontStyleRegular) {
-    for (const auto name : {preferred, Family(), Family(L"中文")}) {
+    for (const auto name : {preferred, Family()}) {
         Gdiplus::FontFamily family(name);
         if (family.GetLastStatus() != Gdiplus::Ok || !family.IsStyleAvailable(style)) continue;
         auto font = std::make_unique<Gdiplus::Font>(&family, size, style, Gdiplus::UnitPixel);

@@ -8,9 +8,9 @@ let nextId=0;
 export function mountSettingsChoice(root) {
   const doc=root.ownerDocument,view=doc.defaultView,entries=new Map();
   let active=null,disposed=false,queued=false;
-  const english=source=>(source.closest('[lang]')?.lang||doc.documentElement.lang||'zh-CN').startsWith('en');
-  const words=source=>english(source)?{hour:'Часы',minute:'Минуты',apply:'Готово',cancel:'Отмена',time:'Выберите время'}:
-    {hour:'小时',minute:'分钟',apply:'完成',cancel:'取消',time:'选择时间'};
+  const english=source=>(source.closest('[lang]')?.lang||doc.documentElement.lang||'ru').startsWith('en');
+  const words=source=>english(source)?{hour:'Hour',minute:'Minute',apply:'Done',cancel:'Cancel',time:'Choose time'}:
+    {hour:'Часы',minute:'Минуты',apply:'Готово',cancel:'Отмена',time:'Выберите время'};
   const labelOf=source=>source.getAttribute('aria-label')||source.labels?.[0]?.querySelector('.application-settings__label,.tb-label,span')?.textContent?.trim()||source.title||'';
   const unavailable=source=>!!(source.disabled||source.getAttribute('aria-disabled')==='true'||source.readOnly);
   const visible=source=>source.isConnected&&root.contains(source)&&!source.closest('[hidden],[inert]');

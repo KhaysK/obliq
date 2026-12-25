@@ -27,12 +27,12 @@ constexpr std::size_t MaxResponse = auth::kCatalogMaxResponse;
 constexpr std::size_t kMaxLibraryCollections = 1000;
 struct KugouCard { const char* id; const char* title; };
 constexpr KugouCard KugouCards[] = {
-    {"3006", u8"VIP \u4e13\u5c5e\u63a8\u8350"},
-    {"3001", u8"\u79c1\u4eba\u4e13\u5c5e\u597d\u6b4c"},
-    {"3004", u8"\u5c0f\u4f17\u5b9d\u85cf\u4f73\u4f5c"},
-    {"3014", u8"\u559c\u6b22\u8fd9\u9996\u6b4c\u7684 TA \u4e5f\u559c\u6b22"},
-    {"3101", u8"\u6982\u5ff5\u65b0\u63a8"},
-    {"3005", u8"\u6f6e\u6d41\u5c1d\u9c9c"},
+    {"3006", u8"VIP picks"},
+    {"3001", u8"Made for you"},
+    {"3004", u8"Hidden gems"},
+    {"3014", u8"Fans also like"},
+    {"3101", u8"New ideas"},
+    {"3005", u8"Trending"},
 };
 [[noreturn]] void Fail(const char* error = "invalid-response") { throw std::runtime_error(error); }
 const Json& At(const Json& j, const char* path) {
@@ -124,7 +124,7 @@ bool VipRequired(const Json& wrapped, const Json& track, Provider provider) {
     if (provider == Provider::QQ)
         return paid(track, {"/pay/pay_play", "/pay/payplay", "/pay_play"}) ||
             paid(wrapped, {"/pay/pay_play", "/pay/payplay", "/pay_play"});
-    // KuGou privilege of the standard file decides: 10 = 音乐包/VIP only
+    // KuGou privilege of the standard file decides: 10 = music pack/VIP only
     // (live 2026-10-11: v5/url answers fail_process pkg/buy for a free
     // account), 8 = free. Search spells the fields PayType/Privilege.
     for (const auto* value : {&track, &wrapped})
@@ -806,7 +806,7 @@ struct Context {
                     } catch (...) { auth::CheckCancelled(cancelled); }
                 }
             } else {
-                const auto body = N("/api/playlist/list", {{"cat", u8"\u5168\u90e8"},
+                const auto body = N("/api/playlist/list", {{"cat", std::string("\xE5\x85\xA8\xE9\x83\xA8")},
                     {"order", "hot"}, {"limit", limit}, {"offset", offset}, {"total", true}});
                 for (const auto& item : List(body, {"/playlists"})) {
                     if (page["playlists"].size() == static_cast<std::size_t>(limit)) break;

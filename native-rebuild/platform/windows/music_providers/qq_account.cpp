@@ -756,9 +756,9 @@ Reply Profile(Json& secrets, const Json& credential, const Cancelled& cancelled,
             const auto now = NowSeconds() * 1000;
             if (expiresAt == 0) expiresAt = QqTime(ProfileText(vip, {"sOverDateTime"}));
             // Live account (2026-10-11), green only: iVipFlag=1 and iSuperVip=1
-            // with the icon help text 豪华绿钻 and an upsell "¥1升SVIP", while
-            // HugeVip=0. So iSuperVip is the 豪华 (deluxe) green tier, and the
-            // 超级会员 SVIP is HugeVip with HugeVipStart/HugeVipEnd.
+            // with a help text and an offer to upgrade, while
+            // HugeVip=0. So iSuperVip is the deluxe tier, and the
+            // SVIP tier is HugeVip with HugeVipStart/HugeVipEnd.
             const bool luxury = ProfileNumber(vip, {"iSuperVip", "isSuperVip", "is_super_vip", "superVip", "super_vip"}) > 0;
             auto superExpiresAt = ProfileNumber(vip, {"svipEnd", "hugeVipEnd"});
             if (superExpiresAt > 0 && superExpiresAt < 10'000'000'000LL) superExpiresAt *= 1000;
@@ -773,11 +773,11 @@ Reply Profile(Json& secrets, const Json& credential, const Cancelled& cancelled,
             // belong to SVIP when it is active, otherwise to green.
             const auto genericIcon = ProfileImage(ProfileText(vip, {"vipIcon", "vip_icon", "vipIconAlt", "iconUrl"}));
             const bool genericSuper = superActive || QqSuperIconUrl(genericIcon) ||
-                genericName.find(u8"\u8d85\u7ea7") != std::string::npos;
-            Membership green{"qq-green-vip", luxury ? u8"\u8c6a\u534e\u7eff\u94bb" : u8"\u7eff\u94bb", level, greenActive,
+                genericName.find("\xE8\xB6\x85\xE7\xBA\xA7") != std::string::npos;
+            Membership green{"qq-green-vip", luxury ? "Deluxe VIP" : "VIP", level, greenActive,
                 genericSuper ? std::string{} : genericIcon, expiresAt};
             if (!genericSuper && !genericName.empty()) green.label = genericName;
-            Membership super{"qq-super-vip", u8"\u8d85\u7ea7\u4f1a\u5458", superLevel, superActive,
+            Membership super{"qq-super-vip", "Super VIP", superLevel, superActive,
                 ProfileImage(ProfileText(vip, {"superVipIcon", "svipIcon"})), superExpiresAt};
             if (super.iconUrl.empty() && genericSuper) super.iconUrl = genericIcon;
             if (level > 0 && (green.iconUrl.empty() || super.iconUrl.empty())) {

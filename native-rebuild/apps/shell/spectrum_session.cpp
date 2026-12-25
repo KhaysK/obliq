@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/spectrum_session.h"
 #include "apps/shell/widget_session_common.h"
 #include "apps/shell/picker_graphics.h"
@@ -22,7 +23,7 @@ struct SpectrumSession::Impl{
     Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
         path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Спектр звука",WindowLimits,Ports()),capture([this]{
+        window(instance,Tr(L"Спектр звука"),WindowLimits,Ports()),capture([this]{
             const auto hwnd=target.load();
             if(hwnd&&!pending.exchange(true)&&!PostMessageW(hwnd,NativeWidgetWindow::UpdateMessage,0,0))pending=false;
         }){}
@@ -53,7 +54,7 @@ struct SpectrumSession::Impl{
             // The size submenu lists 50..300% in steps of ten.
             const int percent=(spectrum::ScalePercent(bounds)+5)/10*10;
             const auto result=LumeWidgetMenu::ShowSpectrum(owner,point,static_cast<int>(prefs.style),percent,prefs.window.locked,
-                                                           bounds.x,bounds.y,create?L"Новый спектр":nullptr);
+                                                           bounds.x,bounds.y,create?Tr(L"Новый спектр"):nullptr);
             Gdiplus::GdiplusShutdown(token);return result;
         };
         ports.command=[this](UINT command,const widget::Preferences& bounds){MenuCommand(command,bounds);};
@@ -78,7 +79,7 @@ struct SpectrumSession::Impl{
             L",\"pulse\":"+bar(prefs.pulse)+L",\"blocks\":"+bar(prefs.blocks)+L",\"waves\":"+bar(prefs.waves)+
             L",\"color\":\""+widget_session::ColorText(prefs.blocks.color)+L"\"}";
     }
-    // The settings page's 组件颜色: the one colour 样式二 is drawn in.
+    // The settings page's widget colour: the one colour style 2 is drawn in.
     std::wstring EditColor(HWND owner){
         if(stopped||applying||!owner||!IsWindow(owner))return State();
         PickerGraphics graphics;

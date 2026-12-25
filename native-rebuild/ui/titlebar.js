@@ -1,28 +1,24 @@
 import { GEAR_ICON_PATH, MUSIC_ICON_PATH, WALLPAPER_ICON_PATH } from "./icons.js";
 import {isAccountSnapshot,safeAvatarUrl,accountErrorMessage,VIP_BADGE_URL,LUME_LOGO} from './account.js';
 import {syncSettingsControlBusy} from './settings-frame.js';
-import {localizeChinese} from './localization.js';
 const icon = (path) =>
   `<svg class="svg-inline--fa" viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const labels={
-  'zh-CN':{login:'登录',loginTitle:'登录 Lume',menu:'打开账户菜单',account:'Lume 账户菜单',user:'用户设置',logout:'退出登录',
-    restoring:'正在恢复...',reconnecting:'等待重新连接',authorizing:'登录中...',cancel:'取消登录',working:'正在处理...',fallback:'Lume 用户',
-    settings:'设置',music:'音乐',wallpaper:'壁纸',minimize:'最小化',maximize:'全屏',restore:'还原',close:'关闭',vip:'VIP 会员'},
-  en:{login:'Войти',loginTitle:'Вход в аккаунт',menu:'Открыть меню аккаунта',account:'Меню аккаунта',user:'Аккаунт',logout:'Выйти',
+  ru:{login:'Войти',loginTitle:'Вход в аккаунт',menu:'Открыть меню аккаунта',account:'Меню аккаунта',user:'Аккаунт',logout:'Выйти',
     restoring:'Восстанавливаем...',reconnecting:'Ждём соединения',authorizing:'Входим...',cancel:'Отменить вход',working:'Выполняем...',fallback:'Пользователь',
     settings:'Настройки',music:'Музыка',wallpaper:'Обои',minimize:'Свернуть',maximize:'На весь экран',restore:'Восстановить',close:'Закрыть',vip:'VIP'},
+  en:{login:'Sign in',loginTitle:'Sign in to Lume',menu:'Open account menu',account:'Lume account menu',user:'User settings',logout:'Sign out',
+    restoring:'Restoring...',reconnecting:'Waiting to reconnect',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'Lume user',
+    settings:'Settings',music:'Music',wallpaper:'Wallpaper',minimize:'Minimize',maximize:'Fullscreen',restore:'Restore',close:'Close',vip:'VIP member'},
 };
-labels['zh-TW']=Object.fromEntries(Object.entries(labels['zh-CN']).map(([key,value])=>[
-  key,localizeChinese(value,'zh-TW'),
-]));
 
 /**
- * update(fullscreen) 保持旧接口；setSurface('music'|'panel') 更新共享入口。
- * updateAccount(snapshot) 只接受公开确认快照；setLanguage('zh-CN'|'en')。
- * onSettings(section) 负责主页面导航；onMusic() 仅在提供时加入音乐入口；onLogin/onLogout 若提供则替代默认 bridge.account 调用，
- * 应同步返回 true/false（可直接传账号控制器 login/logout），不得重复发送。取消始终经 bridge。
- * setAccountBusy(boolean) 接收组合层传入的账号忙碌状态，不读取其他组件的 DOM。
- * 不主动订阅快照；dispose() 幂等释放文档/窗口事件及 DOM。
+ * update(fullscreen) as before; setSurface('music'|'panel') updates the shared entry.
+ * updateAccount(snapshot) takes confirmed public snapshots; setLanguage('ru'|'en').
+ * onSettings(section) opens the page; onMusic() adds the music entry when given; onLogin/onLogout replace bridge.account when given
+ * and return true/false at once. Cancel always goes through the bridge.
+ * setAccountBusy(boolean) takes the busy state from outside.
+ * dispose() releases document and window events and the DOM.
  */
 export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   const doc=host.ownerDocument,win=doc.defaultView;
@@ -35,9 +31,9 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     <button type="button" class="lume-titlebar__account-command" role="menuitem" data-account-menu-action="settings" tabindex="-1"></button>
     <button type="button" class="lume-titlebar__account-command" role="menuitem" data-account-menu-action="logout" tabindex="-1"></button></div></div>
     <button type="button" class="lume-titlebar__button lume-titlebar__launcher" data-titlebar-settings>${icon(GEAR_ICON_PATH)}</button>${callbacks.onMusic?`<button type="button" class="lume-titlebar__button lume-titlebar__launcher" data-titlebar-music>${icon(MUSIC_ICON_PATH)}</button>`:''}${[
-    ["minimize", "最小化", "\uE921"],
-    ["maximize", "全屏", "\uE922"],
-    ["close", "关闭", "\uE8BB"],
+    ["minimize", "Свернуть", "\uE921"],
+    ["maximize", "На весь экран", "\uE922"],
+    ["close", "Закрыть", "\uE8BB"],
   ]
     .map(
       ([action, label, glyph]) =>
@@ -47,7 +43,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   const root=host.firstElementChild,$=selector=>root.querySelector(selector);
   const login=$('.lume-titlebar__login'),menu=$('[data-lume-account-menu]'),account=$('.lume-titlebar__account');
   const menuItems=[...menu.querySelectorAll('[role="menuitem"]')],avatar=$('.lume-titlebar__avatar');
-  let fullscreen=false,immersive=false,hovered=false,menuOpen=false,disposed=false,language='en',surface='panel',pending=null,localError='',failedAvatar='';
+  let fullscreen=false,immersive=false,hovered=false,menuOpen=false,disposed=false,language='ru',surface='panel',pending=null,localError='',failedAvatar='';
   let accountBusy=false;
   let state={revision:-1,status:'signed-out',busy:false,error:'',profile:null};
   const listeners=[];
@@ -81,6 +77,8 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     const label=p?(p.displayName || t.fallback):authorizing?t.authorizing:
       restoring?(!state.busy && state.error?t.reconnecting:t.restoring):t.login;
     const error=accountErrorMessage(localError || state.error,language);
+    // Without an account there is nothing to show here; signing in is in Settings.
+    account.style.display=p || authorizing || restoring ? '' : 'none';
     root.lang=language;
     $('[data-lume-account-label]').textContent=label;
     $('[data-lume-account-name]').textContent=p?.displayName || '';
@@ -124,7 +122,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
     try {
       const callback=action==='login'?callbacks.onLogin:action==='logout'?callbacks.onLogout:null;
       sent=(callback?callback():bridge?.account?.(action,{}))===true;
-    } catch { /* 仅映射短代码，避免把宿主异常内容带入界面。 */ }
+    } catch { /* reported as a short status */ }
     if(!sent) {pending=null;localError='unavailable';sync();}
     return sent;
   }
@@ -132,7 +130,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   listen(host,"pointerleave",()=>{hovered=false;visible();});
   listen(root,'focusin',visible);
   listen(root,'focusout',event=>{
-    // 鼠标切换菜单项时 activeElement 会暂时指向 body，不能因此提前关闭菜单。
+    // While the pointer moves between items activeElement may be body; do not close the menu for that.
     if(account.contains(event.relatedTarget))return;
     queueMicrotask(()=>{
       if(disposed)return;
@@ -209,7 +207,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
       if(disposed || !isAccountSnapshot(message))return false;
       if(message.revision<=state.revision)return true;
       const previous=state.profile;
-      // 原生错误快照仍携带已确认资料；错误或忙碌不等于退出登录。
+      // An error snapshot still has confirmed data; an error or a busy state is not a sign-out.
       const profile=message.status==='signed-in'?{...message.profile}:null;
       if(previous?.id!==profile?.id)closeMenu(menu.contains(doc.activeElement));
       state={...message,profile};
@@ -217,7 +215,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
       if(!message.busy)pending=null;
       localError='';sync();return true;
     },
-    setLanguage(value) {if(disposed)return;language=['en','zh-TW'].includes(value)?value:'zh-CN';sync();},
+    setLanguage(value) {if(disposed)return;language=value==='en'?'en':'ru';sync();},
     setAccountBusy(value) {if(disposed)return;accountBusy=!!value;sync();},
     dispose() {
       if(disposed)return;

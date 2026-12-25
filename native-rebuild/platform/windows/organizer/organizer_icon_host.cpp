@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/organizer/organizer_icon_protocol.h"
 #include "platform/windows/organizer/dock_shell_menu.h"
 #include "platform/windows/organizer/shell_open.h"
@@ -13,6 +14,8 @@
 #include <cwchar>
 #include <string_view>
 #include <vector>
+
+using lume::Tr;
 
 namespace {
 using namespace lume::platform::windows::organizer_icon_ipc;
@@ -266,8 +269,8 @@ bool ShowShellContextMenu(HWND parent,POINT point,const std::vector<std::wstring
             GetMenuStringW(menu,nativeCount+1,title,_countof(title),MF_BYPOSITION)>0&&
             lstrcmpW(title,L"LumeDesktop")==0&&
             GetMenuItemCount(child)==1&&GetMenuItemID(child,0)==settingsId);
-        const bool clean=dockMenu&&nativeCount>0&&!ContainsMenuLabel(menu,L"Меню")&&
-            !ContainsMenuLabel(menu,L"Удалить настройки");
+        const bool clean=dockMenu&&nativeCount>0&&!ContainsMenuLabel(menu,Tr(L"Меню"))&&
+            !ContainsMenuLabel(menu,Tr(L"Удалить настройки"));
         DestroyMenu(menu);return clean;
     }
 

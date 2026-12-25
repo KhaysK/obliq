@@ -27,11 +27,11 @@ struct MusicDesktopSessionOptions {
     std::function<void(const std::wstring&)> notify = {};
     // Worker completion posts to the shell message pump; never drains from the worker.
     std::function<void()> wake = {};
-    // False for a widget added with 新建音乐: the first one alone registers
+    // False for a widget added with New music: the first one alone registers
     // the system media controls.
     bool mediaControls = true;
     std::uint32_t glassScope = 0;
-    // 新建音乐 in the widget's right-click menu.
+    // New music in the widget's right-click menu.
     std::function<void()> create = {};
 };
 

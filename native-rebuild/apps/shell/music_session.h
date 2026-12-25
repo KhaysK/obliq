@@ -60,7 +60,7 @@ struct MusicSessionOptions {
         const std::function<bool()>&)> resolveSource;
     std::function<music::LocalLyricsResult(const music::Track&,
         const std::function<bool()>&)> readOnlineLyrics;
-    // 音符律动: decode and analyze the source playback just loaded (path or
+    // melody: decode and analyze the source playback just loaded (path or
     // signed URL). Runs on its own worker and must honor cancellation.
     std::function<music::MelodyAnalysis(const std::string& source,
         const std::function<bool()>&)> analyzeScore;

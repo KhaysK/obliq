@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "StdAfx.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/lume_window_ids.h"
@@ -16,6 +17,8 @@
 #include <fstream>
 #include <string_view>
 #include <unordered_map>
+
+using lume::Tr;
 
 namespace
 {
@@ -42,9 +45,6 @@ enum class MenuKind
 	TimeStyle,
 	SpectrumStyle,
 	WeatherStyle,
-	WeatherProvince,
-	WeatherCity,
-	WeatherDistrict,
 	PerformanceStyle,
 	PanelStyle
 };
@@ -77,177 +77,6 @@ struct MenuItem
 	bool enabled = true;
 	std::vector<MenuItem> children{};
 };
-
-struct WeatherMenuDistrict { std::wstring label; std::string id; };
-struct WeatherMenuCity {
-	std::wstring label;
-	std::string id;
-	std::vector<WeatherMenuDistrict> districts;
-};
-struct WeatherMenuProvince {
-	std::wstring label;
-	std::string id;
-	std::vector<WeatherMenuCity> cities;
-};
-struct WeatherMenuDirectory {
-	bool loaded = false;
-	std::vector<WeatherMenuProvince> provinces;
-};
-std::unordered_map<UINT, std::string> weatherMenuLocationCommands;
-
-std::optional<std::wstring> WeatherMenuWide(std::string_view value)
-{
-	if (value.empty()) return std::wstring{};
-	const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-		static_cast<int>(value.size()), nullptr, 0);
-	if (length <= 0) return {};
-	std::wstring result(static_cast<std::size_t>(length), L'\0');
-	if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-		static_cast<int>(value.size()), result.data(), length) != length) return {};
-	return result;
-}
-
-bool WeatherMenuLess(const std::wstring& left, const std::wstring& right)
-{
-	const int result = CompareStringEx(L"zh-CN", 0, left.c_str(), static_cast<int>(left.size()),
-		right.c_str(), static_cast<int>(right.size()), nullptr, nullptr, 0);
-	return result == CSTR_LESS_THAN || (result == 0 && left < right);
-}
-
-WeatherMenuDirectory& WeatherLocations()
-{
-	static WeatherMenuDirectory directory;
-	if (directory.loaded) return directory;
-	directory.loaded = true;
-	std::filesystem::path image;
-	std::wstring executable(32768, L'\0');
-	const DWORD written = GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
-	if (written && written < executable.size()) {
-		executable.resize(written);
-		auto folder = std::filesystem::path(executable).parent_path();
-		for (int depth = 0; depth < 5 && !folder.empty(); ++depth, folder = folder.parent_path()) {
-			const auto candidate = folder / L"ui" / L"assets" / L"weather" / L"locations.json";
-			std::error_code error;
-			if (std::filesystem::is_regular_file(candidate, error)) { image = candidate; break; }
-		}
-	}
-	if (image.empty()) {
-		std::error_code currentError;
-		const auto folder = std::filesystem::current_path(currentError);
-		if (!currentError) {
-			const auto candidate = folder / L"ui" / L"assets" / L"weather" / L"locations.json";
-			std::error_code error;
-			if (std::filesystem::is_regular_file(candidate, error)) image = candidate;
-		}
-	}
-	if (image.empty()) return directory;
-	std::error_code sizeError;
-	const auto bytes = std::filesystem::file_size(image, sizeError);
-	if (sizeError || !bytes || bytes > 2 * 1024 * 1024) return directory;
-	try {
-		std::ifstream input(image, std::ios::binary);
-		const auto json = nlohmann::json::parse(input, nullptr, false);
-		if (!input || !json.is_array() || json.size() > 10000) return directory;
-		std::unordered_map<std::wstring, std::size_t> provinceIndices;
-		std::unordered_map<std::wstring, std::size_t> cityIndices;
-		for (const auto& row : json) {
-			if (!row.is_array() || row.size() != 7) continue;
-			const auto id = row[0].is_string() ? row[0].get<std::string>() : std::string{};
-			const auto name = row[1].is_string() ? row[1].get<std::string>() : std::string{};
-			const auto provinceName = row[4].is_string() ? row[4].get<std::string>() : std::string{};
-			const auto cityName = row[5].is_string() ? row[5].get<std::string>() : std::string{};
-			const auto level = row[6].is_string() ? row[6].get<std::string>() : std::string{};
-			if (id.rfind("geo-", 0) != 0 || name.empty() || provinceName.empty()) continue;
-			const auto wideName = WeatherMenuWide(name);
-			const auto wideProvince = WeatherMenuWide(provinceName);
-			if (!wideName || !wideProvince) continue;
-			if (!provinceIndices.count(*wideProvince)) {
-				provinceIndices.emplace(*wideProvince, directory.provinces.size());
-				directory.provinces.push_back({*wideProvince, {}, {}});
-			}
-			auto& province = directory.provinces[provinceIndices.at(*wideProvince)];
-			if (level == "province") { province.id = id; continue; }
-			if (cityName.empty()) continue;
-			const auto wideCity = WeatherMenuWide(cityName);
-			if (!wideCity) continue;
-			const std::wstring cityKey = *wideProvince + L"\n" + *wideCity;
-			if (!cityIndices.count(cityKey)) {
-				cityIndices.emplace(cityKey, province.cities.size());
-				province.cities.push_back({*wideCity, {}, {}});
-			}
-			auto& city = province.cities[cityIndices.at(cityKey)];
-			if (level == "city") city.id = id;
-			else if (level == "district") city.districts.push_back({*wideName, id});
-		}
-		for (auto& province : directory.provinces) {
-			std::sort(province.cities.begin(), province.cities.end(), [](const auto& a, const auto& b) {
-				return WeatherMenuLess(a.label, b.label);
-			});
-			for (auto& city : province.cities)
-				std::sort(city.districts.begin(), city.districts.end(), [](const auto& a, const auto& b) {
-					return WeatherMenuLess(a.label, b.label);
-				});
-		}
-		std::sort(directory.provinces.begin(), directory.provinces.end(), [](const auto& a, const auto& b) {
-			return WeatherMenuLess(a.label, b.label);
-		});
-	} catch (...) {
-		directory.provinces.clear();
-	}
-	return directory;
-}
-
-UINT WeatherMenuCommand(const std::string& id)
-{
-	const UINT command = LumeWidgetMenu::WeatherLocationCommandFirst +
-		static_cast<UINT>(weatherMenuLocationCommands.size());
-	weatherMenuLocationCommands.emplace(command, id);
-	return command;
-}
-
-MenuItem WeatherMenuChoice(const std::wstring& label, const std::string& id, const std::string& selected)
-{
-	return {label, WeatherMenuCommand(id), MenuKind::Root, MenuIcon::None, false, id == selected};
-}
-
-std::vector<MenuItem> WeatherProvinceItems(const std::string& selected)
-{
-	std::vector<MenuItem> items;
-	for (const auto& province : WeatherLocations().provinces) {
-		MenuItem provinceItem{province.label, 0, MenuKind::WeatherCity};
-		if (!province.id.empty())
-			provinceItem.children.push_back(WeatherMenuChoice(L"Вся провинция", province.id, selected));
-		for (const auto& city : province.cities) {
-			if (city.districts.empty()) {
-				if (!city.id.empty()) provinceItem.children.push_back(WeatherMenuChoice(city.label, city.id, selected));
-				continue;
-			}
-			MenuItem cityItem{city.label, 0, MenuKind::WeatherDistrict};
-			if (!city.id.empty()) cityItem.children.push_back(WeatherMenuChoice(L"Весь город", city.id, selected));
-			for (const auto& district : city.districts)
-				cityItem.children.push_back(WeatherMenuChoice(district.label, district.id, selected));
-			provinceItem.children.push_back(std::move(cityItem));
-		}
-		if (provinceItem.children.empty()) {
-			if (!province.id.empty()) items.push_back(WeatherMenuChoice(province.label, province.id, selected));
-		} else items.push_back(std::move(provinceItem));
-	}
-	return items;
-}
-
-std::string WeatherMenuSelectedId(const std::string& city)
-{
-	if (city.rfind("geo-", 0) == 0) return city;
-	static const std::unordered_map<std::string, std::string> legacy{
-		{"beijing", "geo-1816670"}, {"shanghai", "geo-1796236"},
-		{"guangzhou", "geo-1809858"}, {"shenzhen", "geo-1795565"},
-		{"hangzhou", "geo-1808926"}, {"chengdu", "geo-1815286"},
-		{"wuhan", "geo-1791247"}, {"nanjing", "geo-1799962"},
-		{"zhengzhou", "geo-1784658"}
-	};
-	const auto found = legacy.find(city);
-	return found == legacy.end() ? std::string{} : found->second;
-}
 
 struct OrganizerMenuOptions {
 	bool collapsed = false;
@@ -316,17 +145,17 @@ void AddRootItems(MenuState* state)
 {
 	state->items =
 	{
-		{ L"Новые часы", LumeWidgetMenu::CreateCommand, MenuKind::Root, MenuIcon::Create },
-		{ L"\u65f6\u95f4\u6837\u5f0f", 0, MenuKind::TimeStyle, MenuIcon::Color },
-		{ L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
-		// 大小, 位置 and 组件颜色 are on the settings page.
+		{ Tr(L"Новые часы"), LumeWidgetMenu::CreateCommand, MenuKind::Root, MenuIcon::Create },
+		{ Tr(L"Стиль часов"), 0, MenuKind::TimeStyle, MenuIcon::Color },
+		{ Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
+		// Size, position and widget colour are on the settings page.
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
-		{ L"\u6253\u5f00\u8bbe\u7f6e", 11,
+		{ Tr(L"Открыть настройки"), 11,
 			MenuKind::Root, MenuIcon::Settings },
-		{ L"\u9501\u5b9a\u4f4d\u7f6e", IDM_LUME_WIDGET_LOCK,
+		{ Tr(L"Закрепить место"), IDM_LUME_WIDGET_LOCK,
 			MenuKind::Root, MenuIcon::Lock, false, state->locked },
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
-		{ L"\u5173\u95ed\u7ec4\u4ef6", IDM_CLOSESKIN,
+		{ Tr(L"Закрыть виджет"), IDM_CLOSESKIN,
 			MenuKind::Root, MenuIcon::Close }
 	};
 }
@@ -360,9 +189,9 @@ void AddPositionItems(MenuState* state)
 		{ xLabel, IDM_LUME_WIDGET_POSITION, MenuKind::Position },
 		{ yLabel, IDM_LUME_WIDGET_POSITION, MenuKind::Position },
 		{ L"", 0, MenuKind::Position, MenuIcon::None, true },
-		{ L"\u5c45\u4e2d", IDM_LUME_WIDGET_CENTER,
+		{ Tr(L"По центру"), IDM_LUME_WIDGET_CENTER,
 			MenuKind::Position, MenuIcon::Center },
-		{ L"\u6c34\u5e73\u5c45\u4e2d", IDM_LUME_WIDGET_CENTER_HORIZONTAL,
+		{ Tr(L"По центру по ширине"), IDM_LUME_WIDGET_CENTER_HORIZONTAL,
 			MenuKind::Position, MenuIcon::Center }
 	};
 }
@@ -375,35 +204,35 @@ void AddMaterialItems(MenuState* state)
 	state->items.clear();
 	if (state->clockMaterial >= 0)
 	{
-		state->items.push_back({ L"Без эффекта", kMaterialNoneCommand, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 0 });
-		state->items.push_back({ L"Жидкое стекло", 8, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 1 });
-		state->items.push_back({ L"Матовое стекло", 9, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 2 });
-        if (state->material.offersAcrylic) state->items.push_back({L"Акрил", LumeWidgetMenu::AcrylicCommand, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 3});
+		state->items.push_back({ Tr(L"Без эффекта"), kMaterialNoneCommand, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 0 });
+		state->items.push_back({ Tr(L"Жидкое стекло"), 8, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 1 });
+		state->items.push_back({ Tr(L"Матовое стекло"), 9, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 2 });
+        if (state->material.offersAcrylic) state->items.push_back({Tr(L"Акрил"), LumeWidgetMenu::AcrylicCommand, MenuKind::Material, MenuIcon::None, false, state->clockMaterial == 3});
 		return;
 	}
     const auto& material = state->material;
     const auto add = [&](const wchar_t* label, UINT command) {
         state->items.push_back({label, command, MenuKind::Material, MenuIcon::None, false, material.selected == command});
     };
-    if (material.offersSolid) add(L"Обычный", kMaterialSolidCommand);
-    add(L"Жидкое стекло", 8);
-    add(L"Матовое стекло", 9);
-    if (material.offersAcrylic) add(L"Акрил", LumeWidgetMenu::AcrylicCommand);
-    if (material.noneCommand) add(L"Без эффекта", material.noneCommand);
+    if (material.offersSolid) add(Tr(L"Обычный"), kMaterialSolidCommand);
+    add(Tr(L"Жидкое стекло"), 8);
+    add(Tr(L"Матовое стекло"), 9);
+    if (material.offersAcrylic) add(Tr(L"Акрил"), LumeWidgetMenu::AcrylicCommand);
+    if (material.noneCommand) add(Tr(L"Без эффекта"), material.noneCommand);
 }
 
 void AddCalendarThemeItems(MenuState* state)
 {
 	state->items =
 	{
-		{ L"Стиль 1", 13, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 0 },
-		{ L"Стиль 2", 14, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 1 },
-		{ L"Стиль 3", 15, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 2 },
-		{ L"Стиль 4", 16, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 3 },
-		{ L"Стиль 5", LumeWidgetMenu::CalendarSquareCommand, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 4 },
-		{ L"Стиль 6", LumeWidgetMenu::CalendarSquareCommand + 1, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 5 },
-		{ L"Стиль 7", LumeWidgetMenu::CalendarSquareCommand + 2, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 6 },
-		{ L"Стиль 8", LumeWidgetMenu::CalendarSquareCommand + 3, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 7 }
+		{ Tr(L"Стиль 1"), 13, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 0 },
+		{ Tr(L"Стиль 2"), 14, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 1 },
+		{ Tr(L"Стиль 3"), 15, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 2 },
+		{ Tr(L"Стиль 4"), 16, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 3 },
+		{ Tr(L"Стиль 5"), LumeWidgetMenu::CalendarSquareCommand, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 4 },
+		{ Tr(L"Стиль 6"), LumeWidgetMenu::CalendarSquareCommand + 1, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 5 },
+		{ Tr(L"Стиль 7"), LumeWidgetMenu::CalendarSquareCommand + 2, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 6 },
+		{ Tr(L"Стиль 8"), LumeWidgetMenu::CalendarSquareCommand + 3, MenuKind::CalendarTheme, MenuIcon::None, false, state->calendarTheme == 7 }
 	};
 }
 
@@ -411,17 +240,17 @@ void AddTimeStyleItems(MenuState* state)
 {
 	state->items =
 	{
-		{ L"\u6837\u5f0f\u4e00", 15, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 0 },
-		{ L"\u6837\u5f0f\u4e8c", 16, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 1 },
-		{ L"\u6837\u5f0f\u4e09", 17, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 2 },
+		{ Tr(L"Стиль 1"), 15, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 0 },
+		{ Tr(L"Стиль 2"), 16, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 1 },
+		{ Tr(L"Стиль 3"), 17, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 2 },
 		// Commands stay 15 + clock::Style; the two retired styles (18, 19) are not listed.
-		{ L"\u6837\u5f0f\u56db", 20, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 5 },
-		{ L"\u6837\u5f0f\u4e94", 21, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 6 },
-		{ L"Часы: классика", 22, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 7 },
-		{ L"Часы: цифровые", 23, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 8 },
-		{ L"Часы: минимум", 24, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 9 },
-		{ L"Часы: квадрат", 25, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 10 },
-		{ L"Часы: город", 26, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 11 }
+		{ Tr(L"Стиль 4"), 20, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 5 },
+		{ Tr(L"Стиль 5"), 21, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 6 },
+		{ Tr(L"Часы: классика"), 22, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 7 },
+		{ Tr(L"Часы: цифровые"), 23, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 8 },
+		{ Tr(L"Часы: минимум"), 24, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 9 },
+		{ Tr(L"Часы: квадрат"), 25, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 10 },
+		{ Tr(L"Часы: город"), 26, MenuKind::TimeStyle, MenuIcon::None, false, state->timeStyle == 11 }
 	};
 }
 
@@ -429,9 +258,9 @@ void AddSpectrumStyleItems(MenuState* state)
 {
 	state->items =
 	{
-		{ L"Стиль 1", 30, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 0 },
-		{ L"Стиль 2", 31, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 1 },
-		{ L"Стиль 3", 32, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 2 }
+		{ Tr(L"Стиль 1"), 30, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 0 },
+		{ Tr(L"Стиль 2"), 31, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 1 },
+		{ Tr(L"Стиль 3"), 32, MenuKind::SpectrumStyle, MenuIcon::None, false, state->timeStyle == 2 }
 	};
 }
 
@@ -442,10 +271,10 @@ void AddWeatherStyleItems(MenuState* state)
 	const UINT first = LumeWidgetMenu::WeatherStyleCommand;
 	state->items =
 	{
-		{ L"Стиль 1", first, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 1 },
-		{ L"Стиль 2", first + 1, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 2 },
-		{ L"Стиль 3", first + 2, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 3 },
-		{ L"Стиль 4", first + 3, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 4 }
+		{ Tr(L"Стиль 1"), first, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 1 },
+		{ Tr(L"Стиль 2"), first + 1, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 2 },
+		{ Tr(L"Стиль 3"), first + 2, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 3 },
+		{ Tr(L"Стиль 4"), first + 3, MenuKind::WeatherStyle, MenuIcon::None, false, weatherMenuStyle == 4 }
 	};
 }
 
@@ -456,9 +285,9 @@ void AddPerformanceStyleItems(MenuState* state)
 	const UINT first = LumeWidgetMenu::PerformanceStyleCommand;
 	state->items =
 	{
-		{ L"Стиль 1", first, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 1 },
-		{ L"Стиль 2", first + 1, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 2 },
-		{ L"Стиль 3", first + 2, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 3 }
+		{ Tr(L"Стиль 1"), first, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 1 },
+		{ Tr(L"Стиль 2"), first + 1, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 2 },
+		{ Tr(L"Стиль 3"), first + 2, MenuKind::PerformanceStyle, MenuIcon::None, false, performanceMenuStyle == 3 }
 	};
 }
 
@@ -476,15 +305,13 @@ void AddPanelStyleItems(MenuState* state)
 bool IsActionSubmenu(MenuKind kind)
 {
 	return kind == MenuKind::PanelStyle || kind == MenuKind::PerformanceStyle || kind == MenuKind::WeatherStyle ||
-		kind == MenuKind::WeatherProvince || kind == MenuKind::WeatherCity || kind == MenuKind::WeatherDistrict ||
 		kind == MenuKind::SpectrumStyle || kind == MenuKind::Material || kind == MenuKind::CalendarTheme ||
 		kind == MenuKind::OrganizerDisplay || kind == MenuKind::TimeStyle;
 }
 
 bool IsScrollableMenu(MenuKind kind)
 {
-	return kind == MenuKind::Size || kind == MenuKind::WeatherProvince ||
-		kind == MenuKind::WeatherCity || kind == MenuKind::WeatherDistrict;
+	return kind == MenuKind::Size;
 }
 
 int ItemHeight(const MenuState* state, const MenuItem& item)
@@ -1007,11 +834,11 @@ UINT ShowPopup(HWND owner, POINT position, MenuKind kind,
 	else if (kind == MenuKind::OrganizerDisplay)
 	{
 		state.items = {
-			{L"Свернуть",4,MenuKind::Root,MenuIcon::None,false,organizer.collapsed},
-			{L"Развернуть",5,MenuKind::Root,MenuIcon::None,false,!organizer.collapsed},
+			{Tr(L"Свернуть"),4,MenuKind::Root,MenuIcon::None,false,organizer.collapsed},
+			{Tr(L"Развернуть"),5,MenuKind::Root,MenuIcon::None,false,!organizer.collapsed},
 			{L"",0,MenuKind::Root,MenuIcon::None,true},
-			{L"Список",6,MenuKind::Root,MenuIcon::None,false,organizer.list},
-			{L"Значки",7,MenuKind::Root,MenuIcon::None,false,!organizer.list}
+			{Tr(L"Список"),6,MenuKind::Root,MenuIcon::None,false,organizer.list},
+			{Tr(L"Значки"),7,MenuKind::Root,MenuIcon::None,false,!organizer.list}
 		};
 	}
 	else AddMaterialItems(&state);
@@ -1117,64 +944,54 @@ UINT LumeWidgetMenu::ShowActions(HWND owner, POINT position, bool canRefresh,
 	if (createLabel)
 		items.push_back({ createLabel, CreateCommand, MenuKind::Root, MenuIcon::Create });
 	if (canCalendarTheme)
-		items.push_back({ L"\u65e5\u5386\u6837\u5f0f", 0, MenuKind::CalendarTheme, MenuIcon::Color });
+		items.push_back({ Tr(L"Стиль календаря"), 0, MenuKind::CalendarTheme, MenuIcon::Color });
 	if (canMaterial)
-		items.push_back({ L"\u6750\u8d28\u8bbe\u7f6e", 0, MenuKind::Material, MenuIcon::Material });
+		items.push_back({ Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material });
 	if (canRefresh)
-		items.push_back({ L"\u5237\u65b0\u5929\u6c14", 2, MenuKind::Root, MenuIcon::Refresh });
+		items.push_back({ Tr(L"Обновить погоду"), 2, MenuKind::Root, MenuIcon::Refresh });
 	if (canCreate)
 	{
-		items.push_back({ compact ? L"\u5c55\u5f00\u6a21\u5f0f" : L"\u6536\u7f29\u6a21\u5f0f",
+		items.push_back({ compact ? Tr(L"Развернуть") : Tr(L"Свернуть"),
 			compact ? 5u : 4u, MenuKind::Root, MenuIcon::Size });
-		items.push_back({ list ? L"\u56fe\u6807\u6a21\u5f0f" : L"\u5217\u8868\u6a21\u5f0f",
+		items.push_back({ list ? Tr(L"Значками") : Tr(L"Списком"),
 			list ? 7u : 6u, MenuKind::Root, MenuIcon::Size });
-		items.push_back({ L"\u65b0\u5efa\u6536\u7eb3", 3, MenuKind::Root, MenuIcon::Create });
+		items.push_back({ Tr(L"Новая группа"), 3, MenuKind::Root, MenuIcon::Create });
 	}
 	if (!items.empty())
 		items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
-	items.push_back({ L"\u6253\u5f00\u8bbe\u7f6e", 11, MenuKind::Root, MenuIcon::Settings });
-	items.push_back({ L"\u9501\u5b9a\u4f4d\u7f6e", 12, MenuKind::Root, MenuIcon::Lock, false, locked });
-	items.push_back({ L"\u5173\u95ed\u7ec4\u4ef6", 1, MenuKind::Root, MenuIcon::Close });
+	items.push_back({ Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings });
+	items.push_back({ Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked });
+	items.push_back({ Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close });
     const auto material = canCalendarTheme ? MaterialMenu::Calendar(frosted,solid,none) :
         supportsNone ? MaterialMenu::Widget(frosted,none) : MaterialMenu::Glass(frosted);
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, material.WithAcrylic(acrylicAvailable, acrylic), calendarTheme);
 }
-UINT LumeWidgetMenu::ShowWeather(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel, bool none, bool acrylicAvailable, bool acrylic, const std::string& city)
+UINT LumeWidgetMenu::ShowWeather(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel, bool none, bool acrylicAvailable, bool acrylic)
 {
-	weatherMenuLocationCommands.clear();
-	const auto selected = WeatherMenuSelectedId(city);
-	auto locations = WeatherProvinceItems(selected);
-	if (locations.empty())
-		locations.push_back({L"Список городов недоступен, открыть настройки", 11, MenuKind::Root});
 	std::vector<MenuItem> items{
-		{ L"Стиль погоды", 0, MenuKind::WeatherStyle, MenuIcon::Color },
-		{ L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
-		{ L"Обновить погоду", 2, MenuKind::Root, MenuIcon::Refresh },
-		{ L"Выбрать город", 0, MenuKind::WeatherProvince, MenuIcon::Position, false, false, true, std::move(locations) },
+		{ Tr(L"Стиль погоды"), 0, MenuKind::WeatherStyle, MenuIcon::Color },
+		{ Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
+		{ Tr(L"Обновить погоду"), 2, MenuKind::Root, MenuIcon::Refresh },
+		{ Tr(L"Выбрать город"), 11, MenuKind::Root, MenuIcon::Position },
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
-		{ L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings },
-		{ L"Закрепить место", 12, MenuKind::Root, MenuIcon::Lock, false, locked },
-		{ L"Закрыть виджет", 1, MenuKind::Root, MenuIcon::Close }
+		{ Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+		{ Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked },
+		{ Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close }
 	};
 	if (createLabel)
 		items.insert(items.begin(), { createLabel, CreateCommand, MenuKind::Root, MenuIcon::Create });
 	weatherMenuStyle = style;
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Widget(frosted,none).WithAcrylic(acrylicAvailable, acrylic));
 }
-std::optional<std::string> LumeWidgetMenu::WeatherLocationFromCommand(UINT command)
-{
-	const auto found = weatherMenuLocationCommands.find(command);
-	return found == weatherMenuLocationCommands.end() ? std::optional<std::string>{} : found->second;
-}
 UINT LumeWidgetMenu::ShowPerformance(HWND owner, POINT position, int style, bool frosted, bool locked, const wchar_t* createLabel, bool none, bool acrylicAvailable, bool acrylic)
 {
 	std::vector<MenuItem> items{
-		{ L"Стиль производительности", 0, MenuKind::PerformanceStyle, MenuIcon::Color },
-		{ L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
+		{ Tr(L"Стиль производительности"), 0, MenuKind::PerformanceStyle, MenuIcon::Color },
+		{ Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
-		{ L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings },
-		{ L"Закрепить место", 12, MenuKind::Root, MenuIcon::Lock, false, locked },
-		{ L"Закрыть виджет", 1, MenuKind::Root, MenuIcon::Close }
+		{ Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+		{ Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked },
+		{ Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close }
 	};
 	if (createLabel)
 		items.insert(items.begin(), { createLabel, CreateCommand, MenuKind::Root, MenuIcon::Create });
@@ -1193,11 +1010,11 @@ UINT LumeWidgetMenu::ShowPanel(HWND owner, POINT position, const std::vector<Pan
 	}
 	if (!actions.empty()) items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
 	items.push_back({ styleTitle, 0, MenuKind::PanelStyle, MenuIcon::Color });
-	items.push_back({ L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material });
+	items.push_back({ Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material });
 	items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
-	items.push_back({ L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings });
-	items.push_back({ L"Закрепить место", 12, MenuKind::Root, MenuIcon::Lock, false, locked });
-	items.push_back({ L"Закрыть виджет", 1, MenuKind::Root, MenuIcon::Close });
+	items.push_back({ Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings });
+	items.push_back({ Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked });
+	items.push_back({ Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close });
 	panelMenuStyles = styles;
 	panelMenuStyle = style;
 	return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Widget(frosted,none).WithAcrylic(acrylicAvailable, acrylic));
@@ -1205,13 +1022,13 @@ UINT LumeWidgetMenu::ShowPanel(HWND owner, POINT position, const std::vector<Pan
 UINT LumeWidgetMenu::ShowSpectrum(HWND owner, POINT position, int style, int scalePercent, bool locked, int x, int y, const wchar_t* createLabel)
 {
 	std::vector<MenuItem> items{
-		{ L"Стиль спектра", 0, MenuKind::SpectrumStyle, MenuIcon::Color },
-		{ L"Размер виджета", 0, MenuKind::Size, MenuIcon::Size },
-		{ L"Место", 0, MenuKind::Position, MenuIcon::Position },
+		{ Tr(L"Стиль спектра"), 0, MenuKind::SpectrumStyle, MenuIcon::Color },
+		{ Tr(L"Размер виджета"), 0, MenuKind::Size, MenuIcon::Size },
+		{ Tr(L"Место"), 0, MenuKind::Position, MenuIcon::Position },
 		{ L"", 0, MenuKind::Root, MenuIcon::None, true },
-		{ L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings },
-		{ L"Закрепить место", 12, MenuKind::Root, MenuIcon::Lock, false, locked },
-		{ L"Закрыть виджет", 1, MenuKind::Root, MenuIcon::Close }
+		{ Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+		{ Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked },
+		{ Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close }
 	};
 	if (createLabel)
 		items.insert(items.begin(), { createLabel, CreateCommand, MenuKind::Root, MenuIcon::Create });
@@ -1220,24 +1037,24 @@ UINT LumeWidgetMenu::ShowSpectrum(HWND owner, POINT position, int style, int sca
 UINT LumeWidgetMenu::ShowRadial(HWND owner, POINT position, bool frosted, bool none, bool acrylicAvailable, bool acrylic)
 {
     std::vector<MenuItem> items {
-        { L"\u6750\u8d28\u8bbe\u7f6e", 0, MenuKind::Material, MenuIcon::Material },
-        { L"\u81ea\u5b9a\u4e49\u5feb\u6377\u952e", 13, MenuKind::Root, MenuIcon::Settings },
+        { Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
+        { Tr(L"Свои клавиши"), 13, MenuKind::Root, MenuIcon::Settings },
         { L"", 0, MenuKind::Root, MenuIcon::None, true },
-        { L"\u6253\u5f00\u8bbe\u7f6e", 11, MenuKind::Root, MenuIcon::Settings },
-        { L"\u5173\u95ed\u8f6e\u76d8", 1, MenuKind::Root, MenuIcon::Close }
+        { Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+        { Tr(L"Закрыть меню"), 1, MenuKind::Root, MenuIcon::Close }
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Widget(frosted,none).WithAcrylic(acrylicAvailable, acrylic));
 }
 UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool list,bool frosted,bool locked,bool none, bool acrylicAvailable, bool acrylic)
 {
     std::vector<MenuItem> items{
-        {L"Вид",0,MenuKind::OrganizerDisplay,MenuIcon::Size},
-        {L"Новая группа",3,MenuKind::Root,MenuIcon::Create},
-        {L"Настройка эффекта фона",0,MenuKind::Material,MenuIcon::Material},
+        {Tr(L"Вид"),0,MenuKind::OrganizerDisplay,MenuIcon::Size},
+        {Tr(L"Новая группа"),3,MenuKind::Root,MenuIcon::Create},
+        {Tr(L"Настройка эффекта фона"),0,MenuKind::Material,MenuIcon::Material},
         {L"",0,MenuKind::Root,MenuIcon::None,true},
-        {L"Открыть настройки",11,MenuKind::Root,MenuIcon::Settings},
-        {L"Закрепить место",12,MenuKind::Root,MenuIcon::Lock,false,locked},
-        {L"Закрыть виджет",1,MenuKind::Root,MenuIcon::Close}
+        {Tr(L"Открыть настройки"),11,MenuKind::Root,MenuIcon::Settings},
+        {Tr(L"Закрепить место"),12,MenuKind::Root,MenuIcon::Lock,false,locked},
+        {Tr(L"Закрыть виджет"),1,MenuKind::Root,MenuIcon::Close}
     };
 	return ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,MaterialMenu::Widget(frosted,none,OrganizerMaterialNone).WithAcrylic(acrylicAvailable, acrylic),0,0,false,Scope::Desktop,{collapsed,list});
 }
@@ -1245,8 +1062,8 @@ UINT LumeWidgetMenu::ShowOrganizer(HWND owner,POINT position,bool collapsed,bool
 UINT LumeWidgetMenu::ShowOrganizerSystemItem(HWND owner, POINT position)
 {
     const std::vector<MenuItem> items {
-        {L"打开", OrganizerOpenSystemItem},
-        {L"Убрать из группы", OrganizerRemoveIcon, MenuKind::Root, MenuIcon::Close}
+        {Tr(L"Открыть"), OrganizerOpenSystemItem},
+        {Tr(L"Убрать из группы"), OrganizerRemoveIcon, MenuKind::Root, MenuIcon::Close}
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, {});
 }
@@ -1264,12 +1081,12 @@ UINT LumeWidgetMenu::ShowItems(HWND owner, POINT position, const std::vector<Act
 UINT LumeWidgetMenu::ShowNotes(HWND owner, POINT position, bool frosted, bool locked, bool acrylic)
 {
     std::vector<MenuItem> items {
-        { L"Новая заметка", 3, MenuKind::Root, MenuIcon::Create },
-        { L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
+        { Tr(L"Новая заметка"), 3, MenuKind::Root, MenuIcon::Create },
+        { Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
         { L"", 0, MenuKind::Root, MenuIcon::None, true },
-        { L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings },
-        { L"Закрепить место", 12, MenuKind::Root, MenuIcon::Lock, false, locked },
-        { L"Закрыть заметку", 1, MenuKind::Root, MenuIcon::Close }
+        { Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+        { Tr(L"Закрепить место"), 12, MenuKind::Root, MenuIcon::Lock, false, locked },
+        { Tr(L"Закрыть заметку"), 1, MenuKind::Root, MenuIcon::Close }
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Glass(frosted).WithAcrylic(true, acrylic));
 }
@@ -1280,16 +1097,16 @@ UINT DockPopup(HWND owner, POINT position, bool frosted, bool none, bool startPi
 {
     using M = LumeWidgetMenu;
     std::vector<MenuItem> items {
-        { L"Новая группа", 40, MenuKind::Root, MenuIcon::Create },
-        { L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
+        { Tr(L"Новая группа"), 40, MenuKind::Root, MenuIcon::Create },
+        { Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
     };
-    if (canPin) items.push_back({L"Закрепить в Dock", 20, MenuKind::Root, MenuIcon::Pin});
-    if (!startPinned) items.push_back({L"Добавить меню «Пуск»", M::AddStartMenu, MenuKind::Root, MenuIcon::Create});
+    if (canPin) items.push_back({Tr(L"Закрепить в Dock"), 20, MenuKind::Root, MenuIcon::Pin});
+    if (!startPinned) items.push_back({Tr(L"Добавить меню «Пуск»"), M::AddStartMenu, MenuKind::Root, MenuIcon::Create});
     items.push_back({L"", 0, MenuKind::Root, MenuIcon::None, true});
-    items.push_back({L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings});
-    if (canCloseWindow) items.push_back({L"Закрыть окно", 24, MenuKind::Root, MenuIcon::Close});
-    if (canRemove) items.push_back({L"Убрать значок", 21, MenuKind::Root, MenuIcon::Close});
-    items.push_back({L"Закрыть Dock", 1, MenuKind::Root, MenuIcon::Close});
+    items.push_back({Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings});
+    if (canCloseWindow) items.push_back({Tr(L"Закрыть окно"), 24, MenuKind::Root, MenuIcon::Close});
+    if (canRemove) items.push_back({Tr(L"Убрать значок"), 21, MenuKind::Root, MenuIcon::Close});
+    items.push_back({Tr(L"Закрыть Dock"), 1, MenuKind::Root, MenuIcon::Close});
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Widget(frosted,none).WithAcrylic(acrylicAvailable, acrylic));
 }
 }
@@ -1302,12 +1119,12 @@ UINT LumeWidgetMenu::ShowDock(HWND owner, POINT position, bool frosted, bool non
 UINT LumeWidgetMenu::ShowIsland(HWND owner, POINT position, bool frosted, bool none, bool editCountdown, bool acrylicAvailable, bool acrylic)
 {
     std::vector<MenuItem> items {
-        { L"Настройка эффекта фона", 0, MenuKind::Material, MenuIcon::Material },
+        { Tr(L"Настройка эффекта фона"), 0, MenuKind::Material, MenuIcon::Material },
         { L"", 0, MenuKind::Root, MenuIcon::None, true },
-        { L"Открыть настройки", 11, MenuKind::Root, MenuIcon::Settings },
-        { L"Закрыть виджет", 1, MenuKind::Root, MenuIcon::Close }
+        { Tr(L"Открыть настройки"), 11, MenuKind::Root, MenuIcon::Settings },
+        { Tr(L"Закрыть виджет"), 1, MenuKind::Root, MenuIcon::Close }
     };
-    if (editCountdown) items.insert(items.begin(), { L"Изменить отсчёт", 12, MenuKind::Root, MenuIcon::Settings });
+    if (editCountdown) items.insert(items.begin(), { Tr(L"Изменить отсчёт"), 12, MenuKind::Root, MenuIcon::Settings });
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items, MaterialMenu::Widget(frosted,none).WithAcrylic(acrylicAvailable, acrylic));
 }
 
@@ -1319,23 +1136,23 @@ UINT LumeWidgetMenu::ShowDockItem(HWND owner, POINT position, bool pinned, bool 
         return DockPopup(owner, position, frosted, none, startPinned, !pinned, pinned, runningItem, acrylicAvailable, acrylic);
     std::vector<MenuItem> items;
     if (!pinned)
-        items.push_back({ L"Закрепить в Dock", 20, MenuKind::Root, MenuIcon::Pin });
+        items.push_back({ Tr(L"Закрепить в Dock"), 20, MenuKind::Root, MenuIcon::Pin });
     else
-        items.push_back({ L"Убрать значок", 21, MenuKind::Root, MenuIcon::Close });
-    if (canReveal) items.push_back({ L"Открыть папку с файлом", 22, MenuKind::Root, MenuIcon::Position });
+        items.push_back({ Tr(L"Убрать значок"), 21, MenuKind::Root, MenuIcon::Close });
+    if (canReveal) items.push_back({ Tr(L"Открыть папку с файлом"), 22, MenuKind::Root, MenuIcon::Position });
     if (inCollection)
     {
         items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
-        items.push_back({ L"Вынести из группы", 42, MenuKind::Root, MenuIcon::Close });
+        items.push_back({ Tr(L"Вынести из группы"), 42, MenuKind::Root, MenuIcon::Close });
     }
     else if (removable)
     {
         items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
-        items.push_back({ L"Убрать из меню программ", 23, MenuKind::Root, MenuIcon::Close });
+        items.push_back({ Tr(L"Убрать из меню программ"), 23, MenuKind::Root, MenuIcon::Close });
     }
     if (runningItem) {
         items.push_back({ L"", 0, MenuKind::Root, MenuIcon::None, true });
-        items.push_back({ L"Закрыть окно", 24, MenuKind::Root, MenuIcon::Close });
+        items.push_back({ Tr(L"Закрыть окно"), 24, MenuKind::Root, MenuIcon::Close });
     }
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items);
 }
@@ -1343,8 +1160,8 @@ UINT LumeWidgetMenu::ShowDockItem(HWND owner, POINT position, bool pinned, bool 
 UINT LumeWidgetMenu::ShowLaunchpadAdd(HWND owner, POINT position)
 {
     std::vector<MenuItem> items {
-        { L"Добавить файл…", 30, MenuKind::Root, MenuIcon::Create },
-        { L"Новая группа", 40, MenuKind::Root, MenuIcon::Create }
+        { Tr(L"Добавить файл…"), 30, MenuKind::Root, MenuIcon::Create },
+        { Tr(L"Новая группа"), 40, MenuKind::Root, MenuIcon::Create }
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items);
 }
@@ -1352,11 +1169,11 @@ UINT LumeWidgetMenu::ShowLaunchpadAdd(HWND owner, POINT position)
 UINT LumeWidgetMenu::ShowLaunchpadCollection(HWND owner, POINT position, bool dockActions, bool pinned)
 {
     std::vector<MenuItem> items {
-        { L"Переименовать", 40, MenuKind::Root, MenuIcon::Create },
+        { Tr(L"Переименовать"), 40, MenuKind::Root, MenuIcon::Create },
         { L"", 0, MenuKind::Root, MenuIcon::None, true },
-        { L"Удалить группу", 41, MenuKind::Root, MenuIcon::Close }
+        { Tr(L"Удалить группу"), 41, MenuKind::Root, MenuIcon::Close }
     };
-    if (dockActions) items.insert(items.begin(), {pinned ? L"Убрать из Dock" : L"Добавить в Dock", pinned ? 45u : 44u,
+    if (dockActions) items.insert(items.begin(), {pinned ? Tr(L"Убрать из Dock") : Tr(L"Добавить в Dock"), pinned ? 45u : 44u,
         MenuKind::Root, MenuIcon::Pin});
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items);
 }
@@ -1364,29 +1181,29 @@ UINT LumeWidgetMenu::ShowLaunchpadCollection(HWND owner, POINT position, bool do
 UINT LumeWidgetMenu::ShowLaunchpadAddKind(HWND owner, POINT position)
 {
     std::vector<MenuItem> items {
-        { L"Файл…", 30, MenuKind::Root, MenuIcon::Create },
-        { L"Папка…", 31, MenuKind::Root, MenuIcon::Create }
+        { Tr(L"Файл…"), 30, MenuKind::Root, MenuIcon::Create },
+        { Tr(L"Папка…"), 31, MenuKind::Root, MenuIcon::Create }
     };
     return ShowPopup(owner, position, MenuKind::Root, 0, 0, 100, false, &items);
 }
 
 UINT LumeWidgetMenu::ShowScreenshotPin(HWND owner, POINT position)
 {
-    return ShowItems(owner, position, {{L"Копировать", 1}, {L"Сохранить", 2}, {L"Масштаб 100%", 3}, {L"Закрыть", 4}});
+    return ShowItems(owner, position, {{Tr(L"Копировать"), 1}, {Tr(L"Сохранить"), 2}, {Tr(L"Масштаб 100%"), 3}, {Tr(L"Закрыть"), 4}});
 }
 
 UINT LumeWidgetMenu::ShowTodayTodo(HWND owner,POINT position,bool item,bool writable,bool,bool frosted,bool locked,bool solid,bool none, bool acrylicAvailable, bool acrylic){
     std::vector<MenuItem> items;
     if(item){
-        items.push_back({L"Изменить задачу",50,MenuKind::Root,MenuIcon::Settings,false,false,writable});
-        items.push_back({L"Удалить задачу",51,MenuKind::Root,MenuIcon::Close,false,false,writable});
+        items.push_back({Tr(L"Изменить задачу"),50,MenuKind::Root,MenuIcon::Settings,false,false,writable});
+        items.push_back({Tr(L"Удалить задачу"),51,MenuKind::Root,MenuIcon::Close,false,false,writable});
         items.push_back({L"",0,MenuKind::Root,MenuIcon::None,true});
     }
-    items.push_back({L"Новый список",52,MenuKind::Root,MenuIcon::Create,false,false,writable});
-    items.push_back({L"Настройка эффекта фона",0,MenuKind::Material,MenuIcon::Material});
+    items.push_back({Tr(L"Новый список"),52,MenuKind::Root,MenuIcon::Create,false,false,writable});
+    items.push_back({Tr(L"Настройка эффекта фона"),0,MenuKind::Material,MenuIcon::Material});
     items.push_back({L"",0,MenuKind::Root,MenuIcon::None,true});
-    items.push_back({L"Открыть настройки",11,MenuKind::Root,MenuIcon::Settings});
-    items.push_back({L"Закрепить место",12,MenuKind::Root,MenuIcon::Lock,false,locked});
-    items.push_back({L"Закрыть виджет",1,MenuKind::Root,MenuIcon::Close});
+    items.push_back({Tr(L"Открыть настройки"),11,MenuKind::Root,MenuIcon::Settings});
+    items.push_back({Tr(L"Закрепить место"),12,MenuKind::Root,MenuIcon::Lock,false,locked});
+    items.push_back({Tr(L"Закрыть виджет"),1,MenuKind::Root,MenuIcon::Close});
     return ShowPopup(owner,position,MenuKind::Root,0,0,100,false,&items,MaterialMenu::Calendar(frosted,solid,none).WithAcrylic(acrylicAvailable, acrylic));
 }

@@ -14,13 +14,11 @@ std::wstring LyricLineAt(const std::vector<music::LyricLine>& lines, double posi
 // The island's timed form of lyric lines (empty lines kept as gaps).
 dynamic_island::LyricCues LyricCuesOf(const std::vector<music::LyricLine>& lines);
 
-// Lyrics for music another program plays (QQ Music, NetEase Cloud Music, ...).
-// Windows hands over only title, artist and, from some players, the position:
-// the lyrics are looked up by title and artist in the online catalogues
-// (NetEase, KuGou, QQ; no account needed) on a background thread and cached.
-// QQ Music's position is read from its window (PlayerPosition). Players without
-// a measured position keep their track information and transport controls;
-// synchronized lyrics require a real timeline, including after a seek.
+// Lyrics for music another program plays (Spotify, a browser, ...). Windows
+// hands over only title, artist and, from some players, the position: the
+// lyrics are looked up in the open LRCLIB catalogue on a background thread and
+// cached. Players without a measured position keep their track information and
+// controls; synchronized lyrics require a real timeline, including after a seek.
 class ExternalLyrics final {
 public:
     ExternalLyrics();

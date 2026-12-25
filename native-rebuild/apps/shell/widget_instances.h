@@ -15,20 +15,20 @@
 
 namespace lume::shell {
 // The widgets of one kind on the desktop. The first is the one the component
-// list switches on and off; the others are added with 新建 in a widget's
+// list switches on and off; the others are added with New in a widget's
 // right-click menu and are gone again once closed. Each keeps its own
 // preferences file: the first at the kind's path, the others at
 // "<path>.instance-<n>.json" (the to-do list's convention). A closed slot is
-// reused by the next 新建, starting from the defaults.
+// reused by the next New, starting from the defaults.
 //
-// The settings page shows one widget at a time, "组件一", "组件二", ...: page
+// The settings page shows one widget at a time, "Widget 1", "Widget 2", ...: page
 // commands go to the selected one, and its state carries "instance" (which
 // one, from 1) and "instances" (how many are on the desktop).
 //
 // The component list's switch is for the whole kind: off takes every widget
 // of the kind from the desktop, on brings back the ones it took. Those are
 // "paused", not closed: their slots are kept, and which they are is written
-// to "<path>.paused" so that it holds over a restart. 关闭组件 in a widget's
+// to "<path>.paused" so that it holds over a restart. Close widget in a widget's
 // own menu still closes that one widget for good.
 //
 // Session needs Restore(), Shutdown(), HandlePage(PageCommand), State(),
@@ -135,7 +135,7 @@ public:
     }
 
     // The settings page turns to the widget kept at `path` (the one whose
-    // 打开设置 was chosen).
+    // Settings was chosen).
     void Show(const std::string& path) {
         for (std::size_t index = 0; index < Limit; ++index) {
             if (!Active(index) || Path(index) != path) continue;
@@ -147,7 +147,7 @@ public:
         }
     }
 
-    // 新建 in any widget's menu: the first free slot starts from the defaults.
+    // New in any widget's menu: the first free slot starts from the defaults.
     void Create() {
         for (std::size_t index = 1; index < Limit; ++index) {
             // A paused widget keeps its slot: it comes back with the kind.

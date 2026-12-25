@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "core/weather/weather.h"
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
@@ -70,7 +71,7 @@ Condition MetCondition(const Json& value) {
     const auto found = symbols.find(plain);
     if (found == symbols.end()) Invalid();
     const int code = thunder ? 95 : found->second;
-    return {code, thunder ? u8"Гроза с дождём" : plain.find("sleet") != std::string::npos ? u8"Дождь со снегом" : ConditionLabel(code), day};
+    return {code, thunder ? Tr(u8"Гроза с дождём") : plain.find("sleet") != std::string::npos ? Tr(u8"Дождь со снегом") : ConditionLabel(code), day};
 }
 Location ReadLocation(const Json& value) {
     return {Number(value.at("latitude"), -90, 90), Number(value.at("longitude"), -180, 180),
@@ -101,10 +102,10 @@ std::optional<Snapshot> ParseMet(std::string_view body, const Location& location
         if (std::abs(times[index] - now) > Hour || series.size() - index < 6) return {};
         Snapshot result;
         result.cityId = cityId;
-        result.cityName = location.name.empty() ? u8"Текущее место" : location.name;
+        result.cityName = location.name.empty() ? Tr(u8"Текущее место") : location.name;
         result.location = location;
         result.timezone = location.timezone.empty() ?
-            (cityId == "auto" ? "UTC" : "Asia/Shanghai") : location.timezone;
+            "UTC" : location.timezone;
         result.location.timezone = result.timezone;
         result.source = Source::MetNorway;
         result.sourceUrl = "https://api.met.no/weatherapi/locationforecast/2.0/compact";

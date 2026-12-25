@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/screenshot/screenshot_render.h"
 #include "platform/windows/widget_ui/direct_write_text.h"
 #include "platform/windows/widget_ui/icon_art.h"
@@ -131,7 +132,7 @@ void Filter(Image& image,Bounds rect,bool blur,int width,Bounds samples,const st
 }
 direct_write::Style TextStyle(const screenshot::Annotation& a){
     direct_write::Style style;style.size=static_cast<float>(screenshot::AnnotationFontSize(a));
-    style.family=a.fontFamily.empty()?L"Microsoft YaHei UI":a.fontFamily.c_str();
+    style.family=a.fontFamily.empty()?L"Segoe UI":a.fontFamily.c_str();
     style.weight=a.bold?FW_BOLD:FW_NORMAL;style.italic=a.italic;style.flags=DT_NOPREFIX;return style;
 }
 void DrawAnnotationText(Graphics& g,const screenshot::Annotation& a){
@@ -278,8 +279,8 @@ Image Composite(const Image& source,const std::vector<screenshot::Annotation>& a
     return result;
 }
 const wchar_t* CommandName(Command command){
-    constexpr const wchar_t* names[]{L"\u5f62\u72b6",L"\u7bad\u5934 / \u76f4\u7ebf",L"\u753b\u7b14",L"\u8367\u5149\u7b14",L"\u9a6c\u8d5b\u514b / \u6a21\u7cca",L"\u6587\u5b57",L"\u6a61\u76ae\u64e6",L"\u64a4\u9500",L"\u91cd\u505a",L"\u5173\u95ed",L"\u8d34\u56fe",L"\u4fdd\u5b58",L"\u590d\u5236"};
-    const int i=static_cast<int>(command);return i>=0&&i<CommandCount?names[i]:L"";
+    constexpr const wchar_t* names[]{L"Фигуры",L"Стрелка и линия",L"Карандаш",L"Маркер",L"Мозаика и размытие",L"Текст",L"Ластик",L"Отменить",L"Вернуть",L"Закрыть",L"Закрепить",L"Сохранить",L"Копировать"};
+    const int i=static_cast<int>(command);return i>=0&&i<CommandCount?Tr(names[i]):L"";
 }
 void DrawIcon(Graphics& g,Command command,float x,float y,float size,Color color){
     const int index=static_cast<int>(command);

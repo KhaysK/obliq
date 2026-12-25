@@ -31,6 +31,8 @@ namespace lume::music::auth {
 namespace {
 using Ordered = nlohmann::ordered_json;
 using Params = std::map<std::string, std::string>;
+// What the service answers when it wants a check by the user.
+constexpr char VerificationReply[] = "\xE6\x9C\xAC\xE6\xAC\xA1\xE8\xAF\xB7\xE6\xB1\x82\xE9\x9C\x80\xE8\xA6\x81\xE9\xAA\x8C\xE8\xAF\x81";
 constexpr char PublicKey[] =
     "-----BEGIN PUBLIC KEY-----\n"
     "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQDECi0Np2UR87scwrvTr72L6oO01rBb"
@@ -167,9 +169,9 @@ Json Parse(const std::string& text) {
 }
 bool Verification(const Json& j) {
     return Number(j, "errcode") == 20028 || Number(j, "error_code") == 20028 ||
-        Text(j, "error").find(u8"\u672c\u6b21\u8bf7\u6c42\u9700\u8981\u9a8c\u8bc1") != std::string::npos ||
-        Text(j, "error_msg").find(u8"\u672c\u6b21\u8bf7\u6c42\u9700\u8981\u9a8c\u8bc1") != std::string::npos ||
-        Text(j, "msg").find(u8"\u672c\u6b21\u8bf7\u6c42\u9700\u8981\u9a8c\u8bc1") != std::string::npos;
+        Text(j, "error").find(VerificationReply) != std::string::npos ||
+        Text(j, "error_msg").find(VerificationReply) != std::string::npos ||
+        Text(j, "msg").find(VerificationReply) != std::string::npos;
 }
 void Success(const Json& j) {
     if (Number(j, "status") != 1 || Number(j, "error_code", 0) != 0 ||
@@ -291,15 +293,15 @@ Reply Profile(Json& secrets, const Cancelled& cancelled, const Exchange& exchang
     reply.displayName = Text(*data, "nickname", 256);
     if (reply.displayName.empty() || returnedId != userid) throw Failure{"invalid-response"};
     reply.avatarUrl = KugouImage(Text(*data, "pic", 2048));
-    // vip_type/m_type: 豪华VIP and 音乐包; su_vip_*: 超级VIP. A live account
+    // vip_type/m_type: deluxe VIP and music pack; su_vip_*: super VIP. A live account
     // without membership returned zeros and empty times (2026-10-11).
     const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
     const auto superEnd = KugouTime(*data, "su_vip_end_time");
     const bool superActive = superEnd > now;
     const bool vipActive = superActive || Integer(*data, "vip_type") > 0 || Integer(*data, "m_type") > 0;
-    std::string label = superActive ? u8"\u8d85\u7ea7VIP" : Integer(*data, "vip_type") > 0 ? u8"\u8c6a\u534eVIP" :
-        Integer(*data, "m_type") > 0 ? u8"\u97f3\u4e50\u5305" : u8"\u9177\u72d7VIP";
+    std::string label = superActive ? "Super VIP" : Integer(*data, "vip_type") > 0 ? "Deluxe VIP" :
+        Integer(*data, "m_type") > 0 ? "Music pack" : "KuGou VIP";
     reply.memberships = {Membership{"kugou-vip", label, Integer(*data, "svip_level"), vipActive, {}, superActive ? superEnd : 0}};
     secrets.erase("qrKey");
     return reply;

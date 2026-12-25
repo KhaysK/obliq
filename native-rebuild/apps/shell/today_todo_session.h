@@ -25,7 +25,7 @@ public:
     // Native menus and the settings page target the checklist they represent.
     std::optional<std::wstring> HandleMaterialSelection(ui::PageCommand, HWND source);
     std::optional<std::wstring> HandlePage(ui::PageCommand);
-    // The settings page's 组件颜色: a colour picker over owner.
+    // The settings page's widget colour: a colour picker over owner.
     std::wstring EditColor(HWND owner);
     std::wstring State()const;
     void Shutdown();

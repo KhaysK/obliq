@@ -5,7 +5,7 @@ namespace weather_fixture {
 using namespace lume::weather;
 using Json = nlohmann::json;
 constexpr Millis Now = 1789616100000; // 2026-09-17T03:35:00Z, fixed source fixture.
-const Location Shanghai{31.385123, 120.981234, u8"昆山", "Asia/Shanghai"};
+const Location Shanghai{31.385123, 120.981234, u8"Kunshan", "Asia/Shanghai"};
 inline std::optional<std::string> Local(Millis time, std::string_view zone) {
     if (zone == "Asia/Shanghai" || zone == "Asia/Hong_Kong") return FormatOffset(time, 480);
     if (zone == "Asia/Tokyo") return FormatOffset(time, 540);
@@ -34,18 +34,18 @@ inline std::string PublicPage(int start = 3, std::string date = "2026-09-22", st
         hours.push_back({{"time", std::to_string(hour > 12 ? hour - 12 : hour) + (hour > 12 ? "pm" : "am")},
             {"tmp", std::to_string(23 + i % 5)}, {"code", hour >= 6 && hour < 18 ? "101" : "151"}});
     }
-    std::string page = u8"<h1 class='c-submenu__location'>昆山市</h1>"
+    std::string page = u8"<h1 class='c-submenu__location'>Kunshan</h1>"
         "<div class='c-city-weather-current'><p class='current-time'>" + date + " " + observed +
         u8"</p><div class='current-live'><div class='current-live__item'><img src='https://static.qweather.com/151.png'></div>"
-        "<div class='current-live__item'><p>22°</p><p>多云</p></div></div>"
-        "<div class='current-basic___item'><p>90%</p><p>相对湿度</p></div>"
-        "<div class='current-basic___item'><p>24°</p><p>体感温度</p></div></div>"
+        "<div class='current-live__item'><p>22°</p><p>Cloudy</p></div></div>"
+        "<div class='current-basic___item'><p>90%</p><p>Humidity</p></div>"
+        "<div class='current-basic___item'><p>24°</p><p>Feels like</p></div></div>"
         "<div class='c-city-weather-forecast'>";
     const auto midnight = *ParseLocalMinute(date + "T00:00", 0);
     for (int i = 0; i < 3; ++i) {
         const auto day = *FormatOffset(midnight + i * Day, 0);
-        page += "<a class='city-forecast-tabs__row'><div class='date'><p>" + std::string(u8"今天") + "</p><p>" +
-            day.substr(5, 2) + u8"月" + day.substr(8, 2) + u8"日</p></div>"
+        page += "<a class='city-forecast-tabs__row'><div class='date'><p>" + std::string(u8"Today") + "</p><p>" +
+            day.substr(5, 2) + "/" + day.substr(8, 2) + "</p></div>"
             "<img class='icon' src='https://static.qweather.com/101.png'><span class='temp'>29°</span><span class='temp last'>22°</span></a>";
     }
     return page + "</div><script>\nwindow.hour24 = " + hours.dump() + ";</script>";

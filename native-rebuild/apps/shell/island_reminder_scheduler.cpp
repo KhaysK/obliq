@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/island_reminder_scheduler.h"
 #include <algorithm>
 #include <utility>
@@ -80,12 +81,12 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
     if (intervalDue(water_, p.waterEnabled, p.waterIntervalMinutes) &&
         waterCount_ < static_cast<unsigned>(std::clamp(p.waterGoal, 1, 20))) {
         ++waterCount_;
-        emit(IslandReminderKind::Water, "water", tick.english ? L"Пора попить воды" : L"该喝点水了",
-            tick.english ? L"Не забывайте пить воду." : L"忙碌时，也记得补充水分。");
+        emit(IslandReminderKind::Water, "water", tick.english ? L"Time for some water" : L"Пора попить воды",
+            tick.english ? L"Take a moment to stay hydrated." : L"Не забывайте пить воду.");
     }
     if (intervalDue(stand_, p.standEnabled, p.standIntervalMinutes))
-        emit(IslandReminderKind::Stand, "stand", tick.english ? L"Пора размяться" : L"起来活动一下吧",
-            tick.english ? L"Встаньте и немного подвигайтесь." : L"起身走走，舒展一下。");
+        emit(IslandReminderKind::Stand, "stand", tick.english ? L"Time to take a break" : L"Пора размяться",
+            tick.english ? L"Stand up and stretch for a moment." : L"Встаньте и немного подвигайтесь.");
 
     const int bedtime = TimeOfDay(p.sleepTime);
     const auto sleepKey = p.sleepTime + "/" + std::to_string(p.sleepLeadMinutes);
@@ -106,16 +107,15 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
             minute - *sleepMinute_ <= 2 : minute == triggerAt;
         if (present && !gap && crossed && (!sleepBedDay_ || *sleepBedDay_ != bedDay)) {
             sleepBedDay_ = bedDay;
-            emit(IslandReminderKind::Sleep, "sleep", tick.english ? L"Пора готовиться ко сну" : L"准备休息吧",
-                tick.english ? L"Время сна: " + std::wstring(p.sleepTime.begin(), p.sleepTime.end()) + L". Пора заканчивать дела."
-                    : L"Время сна: " + std::wstring(p.sleepTime.begin(), p.sleepTime.end()) + L". Пора заканчивать дела.");
+            emit(IslandReminderKind::Sleep, "sleep", tick.english ? L"Time to wind down" : L"Пора готовиться ко сну",
+                tick.english ? L"Your bedtime is " + std::wstring(p.sleepTime.begin(), p.sleepTime.end()) + L". Give yourself time to relax."
+                    : Tr(L"Время сна: ") + std::wstring(p.sleepTime.begin(), p.sleepTime.end()) + Tr(L". Пора заканчивать дела."));
         }
         sleepMinute_ = minute; sleepSettings_ = sleepKey;
     }
 
     const int offWork = TimeOfDay(p.offWorkTime);
-    const bool squidward = p.offWorkStyle == "squidward";
-    if (!p.offWorkEnabled || offWork < 0 || !validTime || (!squidward && p.offWorkStyle != "default")) {
+    if (!p.offWorkEnabled || offWork < 0 || !validTime) {
         offWorkSecond_.reset(); offWorkSettings_.clear(); offWorkPresent_ = false;
     } else {
         constexpr std::int64_t DaySeconds = 86400;
@@ -125,10 +125,10 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
         // Adjacent target days handle both a 00:00 reminder at 23:59:55 and
         // a normal heartbeat that crosses that trigger into the next day.
         for (const auto targetDay : {tick.localDay - 1, tick.localDay, tick.localDay + 1}) {
-            const auto triggerAt = targetDay * DaySeconds + offWork * 60 - (squidward ? 5 : 0);
+            const auto triggerAt = targetDay * DaySeconds + offWork * 60;
             const bool crossed = armed && *offWorkSecond_ < triggerAt && second >= triggerAt;
             const bool initial = !armed && second >= triggerAt &&
-                second - triggerAt < (squidward ? 1 : 60);
+                second - triggerAt < 60;
             const auto consumed = offWorkDays_.find(offWork);
             if ((!crossed && !initial) || (consumed != offWorkDays_.end() && targetDay <= consumed->second)) continue;
             // Consume this time slot even when protected. A different future
@@ -136,13 +136,10 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
             // clock rollback cannot replay a consumed slot.
             offWorkDays_[offWork] = targetDay;
             const bool recent = !armed || second - *offWorkSecond_ <= static_cast<std::int64_t>(MaxTickGapMillis / 1000);
-            const bool onTime = !squidward || second - triggerAt <= 1;
-            if (present && (!armed || offWorkPresent_) && !gap && recent && onTime)
+            if (present && (!armed || offWorkPresent_) && !gap && recent)
                 emit(IslandReminderKind::OffWork, "off-work",
-                    squidward ? (tick.english ? L"Сквидвард" : L"章鱼哥") :
-                        (tick.english ? L"Пора заканчивать работу" : L"该下班啦"),
-                    squidward ? (tick.english ? L"Я закончил, мистер Крабс." : L"Я закончил, мистер Крабс") :
-                        (tick.english ? L"Завершайте дела и отдыхайте." : L"收尾一下今天的工作，准备下班吧。"),
+                    tick.english ? L"Time to finish work" : L"Пора заканчивать работу",
+                    (tick.english ? L"Wrap up for today and enjoy your evening." : L"Завершайте дела и отдыхайте."),
                     p.offWorkStyle);
         }
         offWorkSecond_ = second; offWorkSettings_ = key; offWorkPresent_ = present;
@@ -191,12 +188,12 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
     }
     const auto dayKey = std::to_wstring(tick.localDay) + L":";
     alert(0, p.weatherSevere, severeCode ? dayKey + std::to_wstring(severeCode) + L":" + severeHour : L"",
-        IslandReminderKind::SevereWeather, "severe-weather", tick.english ? L"Непогода" : L"强天气提醒",
-        weather.city + (tick.english ? L": ожидается сильный дождь, снег или гроза. Проверьте погоду перед выходом."
-            : L"近期天气数据中有较强降水、降雪或雷雨，出门前请留意天气。"));
+        IslandReminderKind::SevereWeather, "severe-weather", tick.english ? L"Strong weather conditions" : L"Непогода",
+        weather.city + (tick.english ? L": heavy rain, snow or thunderstorms are in the weather data. Check conditions before going out."
+            : L": ожидается сильный дождь, снег или гроза. Проверьте погоду перед выходом."));
     alert(1, p.weatherRain, rainKey.empty() ? L"" : dayKey + rainKey, IslandReminderKind::Rain, "rain",
-        tick.english ? L"Возьмите зонт" : L"出门记得带伞",
-        weather.city + (tick.english ? L": в ближайшие часы возможен дождь." : L"未来几小时的逐时预报中有降雨，出门记得带伞。"));
+        tick.english ? L"Rain may be on the way" : L"Возьмите зонт",
+        weather.city + (tick.english ? L": the hourly forecast shows rain in the next few hours." : L": в ближайшие часы возможен дождь."));
     const int threshold = std::clamp(p.temperatureDropDegrees, 1, 15);
     const bool adjacent = previousTemperature_ && !gap && tick.nowMs >= previousWeatherAt_ &&
         tick.nowMs - previousWeatherAt_ <= MaxWeatherAgeMillis;
@@ -205,10 +202,10 @@ std::vector<IslandReminderNotice> IslandReminderScheduler::Tick(
     const auto dropKey = observedDrop || forecastDrop ? dayKey + std::to_wstring(threshold) + L":" +
         std::to_wstring(forecastDrop ? *futureLow : weather.temperature) : L"";
     alert(2, p.weatherTemperatureDrop, dropKey, IslandReminderKind::TemperatureDrop, "temperature-drop",
-        tick.english ? L"Холодает" : L"降温了，记得添衣",
-        weather.city + (forecastDrop ? (tick.english ? L": в ближайшие часы похолодает минимум на " : L"未来几小时可能降温至少 ")
-            : (tick.english ? L": стало холоднее минимум на " : L"最新气温较上次下降至少 ")) +
-            std::to_wstring(threshold) + (tick.english ? L"°C. Оденьтесь теплее." : L"°C，记得适当添衣。"));
+        tick.english ? L"The temperature is dropping" : L"Холодает",
+        weather.city + (forecastDrop ? (tick.english ? L": the next few hours may be at least " : L": в ближайшие часы похолодает минимум на ")
+            : (tick.english ? L": the latest reading is at least " : L": стало холоднее минимум на ")) +
+            std::to_wstring(threshold) + (tick.english ? L"°C cooler. Keep an extra layer handy." : L"°C. Оденьтесь теплее."));
     previousTemperature_ = weather.temperature; previousWeatherAt_ = tick.nowMs;
     return notices;
 }

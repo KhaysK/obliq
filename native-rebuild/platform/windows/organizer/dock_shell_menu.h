@@ -40,28 +40,28 @@ inline bool AppendDockShellMenu(HMENU root,DockShellMenuOptions options,UINT com
             AppendMenuW(popup,MF_STRING|(action==options.material?MF_CHECKED:0),
                         commandBase+static_cast<UINT>(action),options.english?en:zh);
     };
-    bool ok=add(menu,A::Open,L"打开",L"Открыть")&&
-        add(menu,A::Reveal,L"打开文件所在位置",L"Открыть папку с файлом")&&
-        add(menu,A::Pin,L"Закрепить в Dock",L"Закрепить в Dock")&&
-        add(menu,A::Unpin,L"Убрать из Dock",L"Убрать из Dock")&&
-        add(menu,A::CloseWindow,L"Закрыть окно",L"Закрыть окно")&&
-        add(menu,A::RenameCollection,L"Переименовать группу",L"Переименовать группу")&&
-        add(menu,A::DeleteCollection,L"Удалить группу",L"Удалить группу")&&
-        add(menu,A::Remove,L"Убрать",L"Убрать")&&
-        add(menu,A::NewCollection,L"Новая группа",L"Новая группа")&&
-        add(menu,A::AddStartMenu,L"Добавить меню «Пуск»",L"Добавить меню «Пуск»")&&
-        add(menu,A::Options,L"Настройки",L"Настройки");
+    bool ok=add(menu,A::Open,L"Открыть",L"Open")&&
+        add(menu,A::Reveal,L"Открыть папку с файлом",L"Open file location")&&
+        add(menu,A::Pin,L"Закрепить в Dock",L"Pin to Dock")&&
+        add(menu,A::Unpin,L"Убрать из Dock",L"Remove from Dock")&&
+        add(menu,A::CloseWindow,L"Закрыть окно",L"Close window")&&
+        add(menu,A::RenameCollection,L"Переименовать группу",L"Rename collection")&&
+        add(menu,A::DeleteCollection,L"Удалить группу",L"Delete collection")&&
+        add(menu,A::Remove,L"Убрать",L"Remove")&&
+        add(menu,A::NewCollection,L"Новая группа",L"New collection")&&
+        add(menu,A::AddStartMenu,L"Добавить меню «Пуск»",L"Add Start menu")&&
+        add(menu,A::Options,L"Настройки",L"Options");
     if(ok&&(options.actions&DockShellMenuMaterialBits)){
         const auto material=CreatePopupMenu();
-        ok=material&&add(material,A::NoneMaterial,L"Прозрачный",L"Прозрачный")&&
-            add(material,A::Liquid,L"Жидкое стекло",L"Жидкое стекло")&&
-            add(material,A::Frosted,L"Матовое стекло",L"Матовое стекло")&&
-            add(material,A::Acrylic,L"Акрил",L"Акрил")&&
-            AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(material),options.english?L"Эффект фона":L"材质");
+        ok=material&&add(material,A::NoneMaterial,L"Прозрачный",L"Transparent")&&
+            add(material,A::Liquid,L"Жидкое стекло",L"Liquid glass")&&
+            add(material,A::Frosted,L"Матовое стекло",L"Frosted glass")&&
+            add(material,A::Acrylic,L"Акрил",L"Acrylic")&&
+            AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(material),options.english?L"Material":L"Эффект фона");
         if(!ok&&material)DestroyMenu(material);
     }
-    ok=ok&&add(menu,A::Settings,L"Dock 设置",L"Настройки Dock")&&
-        add(menu,A::CloseDock,L"Закрыть Dock",L"Закрыть Dock")&&
+    ok=ok&&add(menu,A::Settings,L"Настройки Dock",L"Dock settings")&&
+        add(menu,A::CloseDock,L"Закрыть Dock",L"Close Dock")&&
         AppendMenuW(root,MF_POPUP,reinterpret_cast<UINT_PTR>(menu),L"LumeDesktop");
     if(!ok)DestroyMenu(menu);
     return ok;
