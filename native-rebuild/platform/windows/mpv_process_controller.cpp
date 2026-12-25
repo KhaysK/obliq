@@ -29,8 +29,12 @@ namespace {
 using Json = nlohmann::json;
 constexpr wchar_t kHostClass[] = L"Lume.Native.WallpaperHost";
 constexpr DWORD kStartupTimeout = 10000;
-constexpr DWORD kCommandTimeout = 1200;
-constexpr DWORD kVideoPresentationTimeout = 1500;
+constexpr DWORD kCommandTimeout = 3000;
+// While a slow computer opens a film the player does not answer for seconds.
+// Giving up early used to bring the old wallpaper back.
+constexpr DWORD kLoadCommandTimeout = 7000;
+constexpr DWORD kExitTimeout = 1200;
+constexpr DWORD kVideoPresentationTimeout = 4000;
 constexpr DWORD kVideoProgressRequestTimeout = 100;
 constexpr double kVideoPresentationProgress = 0.12;
 constexpr ULONGLONG kPlaybackStallMs = 12000;
@@ -738,11 +742,11 @@ struct MpvProcessController::Impl {
         while (GetTickCount64() < deadline && player.Running() && !Cancelled()) {
             Json path;
             Json frame;
-            const auto commandDeadline = (std::min)(deadline, GetTickCount64() + kCommandTimeout);
+            const auto commandDeadline = (std::min)(deadline, GetTickCount64() + kLoadCommandTimeout);
             if (Request(player, Json::array({"get_property", "path"}), &path, commandDeadline) &&
                 path.is_string() && SamePath(path.get<std::string>(), media) &&
                 Request(player, Json::array({"get_property", "video-frame-info"}), &frame,
-                        (std::min)(deadline, GetTickCount64() + kCommandTimeout)) &&
+                        (std::min)(deadline, GetTickCount64() + kLoadCommandTimeout)) &&
                 player.loaded && frame.is_object() && !frame.empty()) {
                 if (requireVideoProgress) {
                     Json position;
@@ -788,7 +792,7 @@ struct MpvProcessController::Impl {
         const auto piped = player.streamPlugin ? wallpaper_pipe::PlayerUrl(media) : std::string{};
         const auto& target = piped.empty() ? media : piped;
         if (!Request(player, Json::array({"loadfile", target, "replace"}), nullptr,
-                     (std::min)(deadline, GetTickCount64() + kCommandTimeout))) return false;
+                     (std::min)(deadline, GetTickCount64() + kLoadCommandTimeout))) return false;
         return Ready(player, target, deadline, requireVideoProgress && IsVideoMedia(media));
     }
 
@@ -1350,7 +1354,7 @@ std::string MpvProcessController::PlaybackDiagnostics(std::uint64_t id) {
     // A missing optional property must not overwrite the actionable failure
     // that the session may currently be reporting.
     const auto savedError = impl_->error;
-    const auto deadline = GetTickCount64() + kCommandTimeout;
+    const auto deadline = GetTickCount64() + kExitTimeout;
     std::ostringstream line;
     line << "pid=" << player.processId << " cpu=" << std::fixed << std::setprecision(1)
          << player.cpuPercent << "%";

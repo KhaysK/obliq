@@ -107,13 +107,14 @@ if (step === 'steam') {
     await run(`window.__seen.length=0;const {createBridge}=await import('./bridge.js');return createBridge().wallpaper('applyAll',{id:'${id}'})`);
     const from = Date.now();
     let now = '';
-    while (Date.now() - from < 15000 && !now.includes('playing ' + id) && !/error=\w/.test(now)) {
+    while (Date.now() - from < 30000 && !now.includes('playing ' + id) && !/error=\w/.test(now)) {
       await pause(250);
       now = await run(`return window.__seen.map(x=>x.line).join(' | ')`);
     }
     changes.push(now.includes('playing ' + id) ? ((Date.now() - from) / 1000).toFixed(1) : `FAILED ${id}: ${now}`);
   }
   console.log('Changes:', changes.join(', '));
+  if (changes.some(change => change.startsWith('FAILED'))) throw new Error('The wallpaper does not always change');
   if (found.length !== 2) throw new Error('Steam wallpapers are not listed');
   if (found.some(card => card.endsWith('/ 0'))) throw new Error('No pictures on the Steam cards');
   if (film.startsWith('0x')) throw new Error('The preview does not play');
