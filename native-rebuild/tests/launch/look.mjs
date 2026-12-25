@@ -68,6 +68,10 @@ if (step === 'play') {
   console.log('Playback:', state);
 }
 if (step === 'steam-empty') {
+  // The step before may have left a settings page open: go back to the tabs.
+  for (let i = 0; i < 8 && !await run(`return !!document.querySelector('[data-view="wallpaperSteam"]')`); ++i) {
+    await run(`document.querySelector('.settings-side-nav__back,[data-action="back"],[data-back]')?.click()`); await pause(700);
+  }
   await run(`document.querySelector('[data-view="wallpaperSteam"]').click()`);
   await pause(1500); await picture('steam-pusto.png');
   if (!/Подпишитесь/.test(await text())) throw new Error('No hint on the empty Steam page');
