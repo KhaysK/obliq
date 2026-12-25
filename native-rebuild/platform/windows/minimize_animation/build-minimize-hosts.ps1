@@ -4,6 +4,8 @@ param(
     [switch]$IncludeVerification
 )
 $ErrorActionPreference = 'Stop'
+# PowerShell 7.3+ re-quotes native arguments, which breaks the cmd line below.
+$PSNativeCommandArgumentPassing = 'Legacy'
 $output = [IO.Path]::GetFullPath($OutputDirectory)
 $source = $PSScriptRoot
 if ($output.Contains('"') -or $source.Contains('"')) { throw 'Build paths cannot contain double quotes.' }
