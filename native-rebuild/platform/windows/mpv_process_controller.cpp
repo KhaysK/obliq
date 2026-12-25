@@ -33,7 +33,7 @@ constexpr DWORD kCommandTimeout = 3000;
 // While a slow computer opens a film the player does not answer for seconds.
 // Giving up early used to bring the old wallpaper back.
 constexpr DWORD kLoadCommandTimeout = 7000;
-constexpr DWORD kExitTimeout = 1200;
+constexpr DWORD kDescriptionTimeout = 1200;
 constexpr DWORD kVideoPresentationTimeout = 4000;
 constexpr DWORD kVideoProgressRequestTimeout = 100;
 constexpr double kVideoPresentationProgress = 0.12;
@@ -1354,7 +1354,7 @@ std::string MpvProcessController::PlaybackDiagnostics(std::uint64_t id) {
     // A missing optional property must not overwrite the actionable failure
     // that the session may currently be reporting.
     const auto savedError = impl_->error;
-    const auto deadline = GetTickCount64() + kExitTimeout;
+    const auto deadline = GetTickCount64() + kDescriptionTimeout;
     std::ostringstream line;
     line << "pid=" << player.processId << " cpu=" << std::fixed << std::setprecision(1)
          << player.cpuPercent << "%";
