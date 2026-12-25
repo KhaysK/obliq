@@ -7,7 +7,7 @@ concurrency:
   group: build-${{ github.ref_name }}
   cancel-in-progress: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   windows:
     runs-on: windows-2022
@@ -24,7 +24,7 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cmake --preset windows-release || exit /b 1
           cmake --build --preset windows-release --target lume-minimize-animation-payload || exit /b 1
-          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-desktop-icons-policy-test lume-desktop-icons-store-test -- -k 0 || exit /b 1
+          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-desktop-icons-policy-test lume-desktop-icons-store-test lume-desktop-icons-session-test -- -k 0 || exit /b 1
       - name: Проверка скрытия значков
         working-directory: native-rebuild
         run: ctest --preset windows-release -R "desktop-icons-(policy|store)-test"
@@ -41,8 +41,37 @@ jobs:
           Copy-Item "$r/lume-mpv-stream.dll" "$o/wallpaper-runtime"
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
           Copy-Item LICENSE, THIRD-PARTY.md, README.md $o
-      - uses: actions/upload-artifact@v4
-        with:
-          name: uyut-desktop
-          path: out
-          retention-days: 30
+      - name: Архив в Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive out/uyut-desktop uyut-desktop.zip
+          # Один черновой выпуск на ветку, каждая сборка заменяет архив в нём.
+          $tag = "sborka-$env:GITHUB_REF_NAME"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --prerelease --target $env:GITHUB_SHA --title "Последняя сборка ($env:GITHUB_REF_NAME)" --notes "Архив заменяется при каждой сборке." }
+          gh release upload $tag uyut-desktop.zip --clobber
+          exit $LASTEXITCODE
+      - name: Значки на настоящем окне Windows
+        continue-on-error: true
+        working-directory: native-rebuild
+        run: ctest --preset windows-release -R "desktop-icons-(session|persistence)-test"
+      - name: Пробный запуск
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $p = Start-Process out/uyut-desktop/LumeShell.exe -PassThru -WorkingDirectory out/uyut-desktop
+          Start-Sleep 45
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.SystemInformation]::VirtualScreen
+          $i = [Drawing.Bitmap]::new($b.Width, $b.Height)
+          [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $i.Save("$pwd/zapusk.png")
+          gh release upload "sborka-$env:GITHUB_REF_NAME" zapusk.png --clobber
+          $p.Refresh()
+          if ($p.HasExited) { throw "Программа закрылась, код $($p.ExitCode)" }
+          "Работает, окно: $($p.MainWindowTitle)"
+          Stop-Process -Id $p.Id
