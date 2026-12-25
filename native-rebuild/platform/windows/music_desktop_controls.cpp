@@ -455,7 +455,7 @@ struct MusicDesktopControls::Impl {
         WidgetWindowPorts ports;
         ports.glassScope = lume::platform::windows::glass_scope::Music;
         ports.supportsNoMaterial = false;
-        ports.createLabel = L"新建音乐";  // Sends WidgetAction::Create.
+        ports.createLabel = L"Новая музыка";  // Sends WidgetAction::Create.
         ports.draw = [this](WidgetCanvas& canvas, float w, float h) { Draw(canvas, w, h); };
         ports.interactiveAt = [this](float x, float y) { return Hit(x, y) >= 0; };
         ports.event = [this](HWND hwnd, UINT msg, WPARAM w, LPARAM l) { return Input(hwnd, msg, w, l); };

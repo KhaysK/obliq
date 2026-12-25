@@ -313,7 +313,7 @@ struct DesktopApplication::State {
     DynamicIslandSessionOptions IslandOptions() {
         DynamicIslandSessionOptions value;
         value.preferencesPath=options.dynamicIslandPreferencesPath;
-        value.remoteMessagesEnabled=true;
+        value.remoteMessagesEnabled=false;
         value.notify=[this](const std::wstring& message){if(!exiting){Post(message);Wake();}};
         value.control=[this](dynamic_island::Action action,const dynamic_island::Media& media){
             if(!BuiltInMusicEnabled())return;
@@ -1124,8 +1124,8 @@ struct DesktopApplication::State {
         {std::ofstream out(file,std::ios::binary|std::ios::trunc);out<<signature;}
         if(signature.empty()||!diagnosticTray||options.verification||exiting)return;
         std::string titles;
-        for(const auto& check:checks)if(check.status==CheckStatus::Problem)titles+=(titles.empty()?"":"、")+check.title;
-        diagnosticTray->ShowNotice(L"Lume 自检发现问题",Wide("“"+titles+"”可能无法正常工作。点击查看原因和解决办法。"));
+        for(const auto& check:checks)if(check.status==CheckStatus::Problem)titles+=(titles.empty()?"":", ")+check.title;
+        diagnosticTray->ShowNotice(L"Проверка нашла проблему",Wide("«"+titles+"» может работать неправильно. Нажмите, чтобы узнать причину и что делать."));
     }
     void DrainReport() {
         const auto result=diagnosticJobs.Drain();

@@ -5,11 +5,11 @@ import {escapeHTML as h} from './dom.js';
 import {t} from './localization.js';
 import {COLORS,COLOR_RGB,dateRe,timeRe,fromKey,addDays,dayLabel,icon} from './todo-common.js';
 
-const reminderOptions=()=>[[-1,t('不提醒','None')],[0,t('开始时','At start')],[5,t('提前 5 分钟','5 minutes before')],
-  [10,t('提前 10 分钟','10 minutes before')],[15,t('提前 15 分钟','15 minutes before')],[30,t('提前 30 分钟','30 minutes before')],
-  [60,t('提前 1 小时','1 hour before')],[1440,t('提前 1 天','1 day before')]];
-const repeatOptions=()=>[['none',t('不重复','Never')],['daily',t('每天','Every day')],['weekdays',t('工作日','Weekdays')],['weekly',t('每周','Every week')],['monthly',t('每月','Every month')]];
-export const colorNames=()=>({none:t('无','None'),red:t('红','Red'),orange:t('橙','Orange'),yellow:t('黄','Yellow'),green:t('绿','Green'),blue:t('蓝','Blue')});
+const reminderOptions=()=>[[-1,t('不提醒','Нет')],[0,t('开始时','В момент начала')],[5,t('提前 5 分钟','За 5 минут')],
+  [10,t('提前 10 分钟','За 10 минут')],[15,t('提前 15 分钟','За 15 минут')],[30,t('提前 30 分钟','За 30 минут')],
+  [60,t('提前 1 小时','За 1 час')],[1440,t('提前 1 天','За 1 день')]];
+const repeatOptions=()=>[['none',t('不重复','Никогда')],['daily',t('每天','Каждый день')],['weekdays',t('工作日','По будням')],['weekly',t('每周','Каждую неделю')],['monthly',t('每月','Каждый месяц')]];
+export const colorNames=()=>({none:t('无','Нет'),red:t('红','Красный'),orange:t('橙','Оранжевый'),yellow:t('黄','Жёлтый'),green:t('绿','Зелёный'),blue:t('蓝','Синий')});
 const stepId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const option=(value,label,current)=>`<option value="${h(String(value))}" ${String(value)===String(current)?'selected':''}>${h(label)}</option>`;
 
@@ -23,60 +23,60 @@ export function draftOf(task,date){
 }
 
 function markup(e,{standalone}){
-  const reminders=[...(e.reminder===-2?[[-2,t('保留原提醒','Keep the existing reminder')]]:[]),...reminderOptions()];
-  const heading=e.id?t('编辑任务','Edit task'):t('添加任务','Add task');
+  const reminders=[...(e.reminder===-2?[[-2,t('保留原提醒','Оставить прежнее напоминание')]]:[]),...reminderOptions()];
+  const heading=e.id?t('编辑任务','Изменить задачу'):t('添加任务','Добавить задачу');
   const names=colorNames();
   return `${standalone?'':'<div class="tb-sheet__scrim" data-tb-close></div>'}
     <form class="tb-sheet__panel" data-tb-form role="dialog" aria-modal="true" aria-label="${heading}" novalidate>
-      <header class="tb-sheet__head" ${standalone?'data-tb-drag':''}><div><h3>${heading}</h3><p>${e.id?t('保存后，日历、桌面清单和灵动岛会一起更新。','Changes appear in the calendar, desktop list and island together.'):t('把想做的事，安排进每一天。','Give the things you want to do a place in your days.')}</p></div>
-        <button type="button" class="tb-icon" data-tb-close aria-label="${t('关闭','Close')}"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
+      <header class="tb-sheet__head" ${standalone?'data-tb-drag':''}><div><h3>${heading}</h3><p>${e.id?t('保存后，日历、桌面清单和灵动岛会一起更新。','Изменения сразу видны в календаре, списке и на острове.'):t('把想做的事，安排进每一天。','Запланируйте то, что хотите сделать.')}</p></div>
+        <button type="button" class="tb-icon" data-tb-close aria-label="${t('关闭','Закрыть')}"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></header>
       <div class="tb-sheet__body">
-        <input class="tb-sheet__title" data-tb-field="title" maxlength="500" placeholder="${t('输入任务名称','Task name')}" value="${h(e.title)}" autocomplete="off">
+        <input class="tb-sheet__title" data-tb-field="title" maxlength="500" placeholder="${t('输入任务名称','Название задачи')}" value="${h(e.title)}" autocomplete="off">
         <div class="tb-sheet__grid">
-          ${e.id?`<div class="tb-field"><span class="tb-label">${t('状态','Status')}</span><div class="tb-seg" role="radiogroup" aria-label="${t('状态','Status')}">
-            <button type="button" role="radio" data-tb-status="false" aria-checked="${!e.completed}">${t('待办','To do')}</button>
-            <button type="button" role="radio" data-tb-status="true" aria-checked="${e.completed}">${t('已完成','Done')}</button></div></div>`:''}
-          <div class="tb-field${e.id?'':' tb-field--span'}"><span class="tb-label">${t('颜色标签','Colour')}<em data-tb-color-name>${h(names[e.color])}</em></span>
-            <div class="tb-sheet__colors" role="radiogroup" aria-label="${t('颜色','Colour')}">${COLORS.map(color=>
+          ${e.id?`<div class="tb-field"><span class="tb-label">${t('状态','Состояние')}</span><div class="tb-seg" role="radiogroup" aria-label="${t('状态','Состояние')}">
+            <button type="button" role="radio" data-tb-status="false" aria-checked="${!e.completed}">${t('待办','В работе')}</button>
+            <button type="button" role="radio" data-tb-status="true" aria-checked="${e.completed}">${t('已完成','Готово')}</button></div></div>`:''}
+          <div class="tb-field${e.id?'':' tb-field--span'}"><span class="tb-label">${t('颜色标签','Цвет')}<em data-tb-color-name>${h(names[e.color])}</em></span>
+            <div class="tb-sheet__colors" role="radiogroup" aria-label="${t('颜色','Цвет')}">${COLORS.map(color=>
               `<button type="button" role="radio" data-tb-color="${color}" aria-checked="${e.color===color}" style="--c:${COLOR_RGB[color]||'transparent'}" aria-label="${h(names[color])}"></button>`).join('')}</div></div>
         </div>
-        <div class="tb-field"><span class="tb-label">${t('排期','Schedule')}</span>
-          <div class="tb-seg tb-seg--wide" role="radiogroup" aria-label="${t('排期','Schedule')}">
+        <div class="tb-field"><span class="tb-label">${t('排期','Когда')}</span>
+          <div class="tb-seg tb-seg--wide" role="radiogroup" aria-label="${t('排期','Когда')}">
             <i class="tb-seg__thumb" aria-hidden="true"></i>
-            <button type="button" role="radio" data-tb-allday="true" aria-checked="${e.allDay}">${icon.sun}${t('全天','All day')}</button>
-            <button type="button" role="radio" data-tb-allday="false" aria-checked="${!e.allDay}">${icon.clock}${t('指定时间','At a time')}</button></div></div>
+            <button type="button" role="radio" data-tb-allday="true" aria-checked="${e.allDay}">${icon.sun}${t('全天','Весь день')}</button>
+            <button type="button" role="radio" data-tb-allday="false" aria-checked="${!e.allDay}">${icon.clock}${t('指定时间','В определённое время')}</button></div></div>
         <div class="tb-sheet__grid tb-sheet__grid--date">
-          <label class="tb-field"><span class="tb-label">${t('日期','Date')}</span><input type="date" data-tb-field="date" value="${h(e.date)}"></label>
-          <div class="tb-field"><span class="tb-label">${t('持续天数','Duration')}</span>
-            <div class="tb-stepper"><button type="button" data-tb-days="-1" aria-label="${t('减少一天','One day less')}">−</button>
-              <output data-tb-days-value>${e.days}</output><span>${t('天','days')}</span>
-              <button type="button" data-tb-days="1" aria-label="${t('增加一天','One day more')}">+</button></div></div>
+          <label class="tb-field"><span class="tb-label">${t('日期','Дата')}</span><input type="date" data-tb-field="date" value="${h(e.date)}"></label>
+          <div class="tb-field"><span class="tb-label">${t('持续天数','Длительность')}</span>
+            <div class="tb-stepper"><button type="button" data-tb-days="-1" aria-label="${t('减少一天','На день меньше')}">−</button>
+              <output data-tb-days-value>${e.days}</output><span>${t('天','дн.')}</span>
+              <button type="button" data-tb-days="1" aria-label="${t('增加一天','На день больше')}">+</button></div></div>
         </div>
-        <div class="tb-quick-dates">${[['0',t('今天','Today')],['1',t('明天','Tomorrow')],['weekend',t('本周末','This weekend')],['monday',t('下周一','Next Monday')]].map(([value,label])=>
+        <div class="tb-quick-dates">${[['0',t('今天','Сегодня')],['1',t('明天','Завтра')],['weekend',t('本周末','В эти выходные')],['monday',t('下周一','В следующий понедельник')]].map(([value,label])=>
           `<button type="button" class="tb-pill" data-tb-quick-date="${value}">${label}</button>`).join('')}</div>
         <div class="tb-collapse${e.allDay?'':' is-open'}" data-tb-times><div class="tb-collapse__inner"><div class="tb-sheet__grid">
-          <label class="tb-field"><span class="tb-label">${t('开始','Starts')}</span><input type="time" data-tb-field="time" value="${h(e.time)}"></label>
-          <label class="tb-field"><span class="tb-label">${t('结束','Ends')}</span><input type="time" data-tb-field="end" value="${h(e.end)}"></label>
+          <label class="tb-field"><span class="tb-label">${t('开始','Начало')}</span><input type="time" data-tb-field="time" value="${h(e.time)}"></label>
+          <label class="tb-field"><span class="tb-label">${t('结束','Конец')}</span><input type="time" data-tb-field="end" value="${h(e.end)}"></label>
         </div></div></div>
         <p class="tb-hint" data-tb-span>${icon.clock}<span></span></p>
         <div class="tb-sheet__grid">
-          <label class="tb-field"><span class="tb-label">${t('提醒','Reminder')}</span><span class="tb-select">${icon.bell}<select data-tb-field="reminder">${reminders.map(([value,label])=>option(value,label,e.reminder)).join('')}</select>${icon.chevron}</span></label>
-          <label class="tb-field"><span class="tb-label">${t('重复','Repeat')}</span><span class="tb-select">${icon.repeat}<select data-tb-field="frequency">${repeatOptions().map(([value,label])=>option(value,label,e.frequency)).join('')}</select>${icon.chevron}</span></label>
+          <label class="tb-field"><span class="tb-label">${t('提醒','Напоминание')}</span><span class="tb-select">${icon.bell}<select data-tb-field="reminder">${reminders.map(([value,label])=>option(value,label,e.reminder)).join('')}</select>${icon.chevron}</span></label>
+          <label class="tb-field"><span class="tb-label">${t('重复','Повтор')}</span><span class="tb-select">${icon.repeat}<select data-tb-field="frequency">${repeatOptions().map(([value,label])=>option(value,label,e.frequency)).join('')}</select>${icon.chevron}</span></label>
         </div>
         <section class="tb-more">
-          <button type="button" class="tb-more__toggle" data-tb-more aria-expanded="${e.more}">${icon.gear}<span>${t('更多选项','More options')}</span><em data-tb-more-summary></em>${icon.chevron}</button>
+          <button type="button" class="tb-more__toggle" data-tb-more aria-expanded="${e.more}">${icon.gear}<span>${t('更多选项','Ещё настройки')}</span><em data-tb-more-summary></em>${icon.chevron}</button>
           <div class="tb-collapse${e.more?' is-open':''}" data-tb-more-body><div class="tb-collapse__inner"><div class="tb-more__content">
-            <span class="tb-label">${t('子任务','Sub-steps')}</span>
+            <span class="tb-label">${t('子任务','Подзадачи')}</span>
             <ul class="tb-steps" data-tb-steps></ul>
-            <div class="tb-step-add">${icon.plus}<input data-tb-step-input maxlength="500" placeholder="${t('拆成一个小步骤，回车添加','Break it into a small step, then press Enter')}" autocomplete="off"><kbd>↵</kbd></div>
-            <label class="tb-field"><span class="tb-label">${t('备注','Notes')}</span><textarea data-tb-field="notes" maxlength="10000" rows="4" placeholder="${t('补充一些细节…','Add some detail…')}">${h(e.notes)}</textarea></label>
+            <div class="tb-step-add">${icon.plus}<input data-tb-step-input maxlength="500" placeholder="${t('拆成一个小步骤，回车添加','Напишите маленький шаг и нажмите Enter')}" autocomplete="off"><kbd>↵</kbd></div>
+            <label class="tb-field"><span class="tb-label">${t('备注','Заметки')}</span><textarea data-tb-field="notes" maxlength="10000" rows="4" placeholder="${t('补充一些细节…','Добавьте подробности…')}">${h(e.notes)}</textarea></label>
           </div></div></div>
         </section>
         <p class="tb-banner" data-tb-sheet-error role="alert" hidden></p>
       </div>
-      <footer class="tb-sheet__foot">${e.id?`<button type="button" class="tb-link is-danger" data-tb-sheet-delete>${icon.trash}${t('删除','Delete')}</button>`:''}
-        <span></span><button type="button" class="tb-soft" data-tb-close>${t('取消','Cancel')}</button>
-        <button type="submit" class="tb-primary" data-tb-save>${e.id?t('保存','Save'):t('添加任务','Add task')}<kbd>Ctrl ↵</kbd></button></footer>
+      <footer class="tb-sheet__foot">${e.id?`<button type="button" class="tb-link is-danger" data-tb-sheet-delete>${icon.trash}${t('删除','Удалить')}</button>`:''}
+        <span></span><button type="button" class="tb-soft" data-tb-close>${t('取消','Отмена')}</button>
+        <button type="submit" class="tb-primary" data-tb-save>${e.id?t('保存','Сохранить'):t('添加任务','Добавить задачу')}<kbd>Ctrl ↵</kbd></button></footer>
     </form>`;
 }
 
@@ -93,8 +93,8 @@ export function openTodoSheet(container,{draft,today,original=null,standalone=fa
   function renderSteps(){
     form.querySelector('[data-tb-steps]').innerHTML=e.subtasks.map(step=>`<li class="${step.completed?'is-done':''}">
       <button type="button" class="tb-step-check" data-tb-step-edit-check="${h(step.id)}" role="checkbox" aria-checked="${step.completed}" aria-label="${h(step.title)}">${icon.check}</button>
-      <input data-tb-step-title="${h(step.id)}" value="${h(step.title)}" maxlength="500" aria-label="${t('子任务','Sub-step')}">
-      <button type="button" class="tb-icon" data-tb-step-remove="${h(step.id)}" aria-label="${t('删除子任务','Remove sub-step')}"><svg viewBox="0 0 16 16"><path d="m5 5 6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li>`).join('');
+      <input data-tb-step-title="${h(step.id)}" value="${h(step.title)}" maxlength="500" aria-label="${t('子任务','Подзадача')}">
+      <button type="button" class="tb-icon" data-tb-step-remove="${h(step.id)}" aria-label="${t('删除子任务','Удалить подзадачу')}"><svg viewBox="0 0 16 16"><path d="m5 5 6 6M11 5l-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></li>`).join('');
     sync();
   }
   function sync(){
@@ -106,12 +106,12 @@ export function openTodoSheet(container,{draft,today,original=null,standalone=fa
     form.querySelector('[data-tb-days="-1"]').disabled=e.days<=1;
     form.querySelector('[data-tb-days="1"]').disabled=e.days>=366;
     let hint;
-    if(!dateRe.test(date))hint=t('请选择日期','Choose a date');
+    if(!dateRe.test(date))hint=t('请选择日期','Выберите дату');
     else{
       const label=key=>dayLabel(key,today),last=addDays(date,e.days-1);
-      if(e.allDay)hint=e.days>1?t(`全天 · ${label(date)} 至 ${label(last)}，共 ${e.days} 天`,`All day · ${label(date)} to ${label(last)}, ${e.days} days`):
-        t(`全天 · 结束于 ${label(date)}`,`All day · ends ${label(date)}`);
-      else if(!timeRe.test(start))hint=t('请选择开始时间','Choose a start time');
+      if(e.allDay)hint=e.days>1?t(`全天 · ${label(date)} 至 ${label(last)}，共 ${e.days} 天`,`Весь день · с ${label(date)} по ${label(last)}, дней: ${e.days}`):
+        t(`全天 · 结束于 ${label(date)}`,`Весь день · до ${label(date)}`);
+      else if(!timeRe.test(start))hint=t('请选择开始时间','Выберите время начала');
       else{
         const finish=timeRe.test(end)?end:'',overnight=e.days===1&&finish&&finish<=start;
         const endDay=overnight?addDays(date,1):last;
@@ -120,8 +120,8 @@ export function openTodoSheet(container,{draft,today,original=null,standalone=fa
     }
     form.querySelector('[data-tb-span] span').textContent=hint;
     const notes=field('notes').value.trim();
-    const parts=[e.subtasks.length?t(`${e.subtasks.length} 个子任务`,`${e.subtasks.length} sub-steps`):'',notes?t('有备注','notes'):''].filter(Boolean);
-    form.querySelector('[data-tb-more-summary]').textContent=parts.length?parts.join(' · '):t('子任务与备注','Sub-steps and notes');
+    const parts=[e.subtasks.length?t(`${e.subtasks.length} 个子任务`,`подзадач: ${e.subtasks.length}`):'',notes?t('有备注','описание'):''].filter(Boolean);
+    form.querySelector('[data-tb-more-summary]').textContent=parts.length?parts.join(' · '):t('子任务与备注','Подзадачи и описание');
     form.querySelector('[data-tb-save]').disabled=busy||!field('title').value.trim();
     if(!standalone)form.querySelectorAll('button[data-tb-close],button[data-tb-sheet-delete]').forEach(node=>{node.disabled=busy;});
   }

@@ -85,23 +85,23 @@ export function validIslandPreview(m) {
     (m.error==='render'?m.image===''&&m.width===0&&m.height===0:
       m.width===960&&m.height===300&&m.image.length<1500000&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(m.image));
 }
-const materialOptions=()=>[['none',t('纯黑','Black')],['liquid-glass',t('液态玻璃','Liquid glass')],['frosted-glass',t('磨砂玻璃','Frosted glass')],['acrylic',t('亚克力材质','Acrylic')]];
-const sizeOptions=()=>[['small',t('小','Small')],['standard',t('标准','Standard')],['large',t('大','Large')]];
+const materialOptions=()=>[['none',t('纯黑','Чёрный')],['liquid-glass',t('液态玻璃','Жидкое стекло')],['frosted-glass',t('磨砂玻璃','Матовое стекло')],['acrylic',t('亚克力材质','Акрил')]];
+const sizeOptions=()=>[['small',t('小','Маленький')],['standard',t('标准','Обычный')],['large',t('大','Большой')]];
 const behaviorToggles=()=>[
-  ['autoHide',t('空闲时隐藏','Hide when idle')],
-  ['autoPopupEnabled',t('播放弹出','Pop up on playback'),
-    t('开始播放或切换歌曲、视频，以及复制内容时显示胶囊。','Show the island when a song or video starts or changes, or when you copy something.')],
+  ['autoHide',t('空闲时隐藏','Прятать без дела')],
+  ['autoPopupEnabled',t('播放弹出','Показывать при воспроизведении'),
+    t('开始播放或切换歌曲、视频，以及复制内容时显示胶囊。','Показывать остров, когда начинается песня или видео либо когда вы что-то копируете.')],
 ];
 export function islandStatus(state) {
   const status=state.dynamicIslandStatus;
-  if(status==='loading')return t('正在读取设置…','Loading settings…');
+  if(status==='loading')return t('正在读取设置…','Загружаем настройки…');
   if(status==='saving')return '';
-  if(status==='unavailable')return t('桌面宿主未连接，设置未保存','Desktop host disconnected. Settings were not saved.');
-  if(status==='error'&&state.dynamicIslandError==='screen')return t('所选屏幕已断开，请选择其他屏幕','The selected screen was disconnected. Choose another screen.');
+  if(status==='unavailable')return t('桌面宿主未连接，设置未保存','Нет связи с программой. Настройки не сохранены.');
+  if(status==='error'&&state.dynamicIslandError==='screen')return t('所选屏幕已断开，请选择其他屏幕','Выбранный экран отключился. Выберите другой.');
   if(status==='error')return state.dynamicIslandError==='runtime'
-    ? t('灵动岛启动失败，请重试','Could not start the island. Please try again.')
-    : t('设置读取或保存失败，原有配置已保留','Could not load or save settings. Your previous settings were preserved.');
-  if(status==='recovered')return t('已从备份读取配置，下一次修改后保存','Settings restored from backup; changes will save them.');
+    ? t('灵动岛启动失败，请重试','Не удалось запустить остров. Попробуйте ещё раз.')
+    : t('设置读取或保存失败，原有配置已保留','Не удалось загрузить или сохранить настройки. Прежние не тронуты.');
+  if(status==='recovered')return t('已从备份读取配置，下一次修改后保存','Настройки восстановлены из копии и сохранятся при первом изменении.');
   return '';
 }
 const busy=state=>['loading','saving','unavailable'].includes(state.dynamicIslandStatus);
@@ -112,68 +112,68 @@ function screenButtons(p,disabled) {
 function islandHome(state) {
   const p=state.dynamicIsland;
   return `<div class="island-home" data-island-home>
-    <div class="island-home__main" role="region" aria-label="${t('展开态组件与样式','Expanded widgets and styles')}">
+    <div class="island-home__main" role="region" aria-label="${t('展开态组件与样式','Большие виджеты и стили')}">
     <div class="island-home__components-scroll">
     <section class="island-component-workspace is-expanded" data-island-component-workspace>
     <div class="island-component-workspace__head">
-      <div class="island-component-workspace__title"><h2 data-island-component-title>${t('展开态组件','Expanded widgets')}</h2><span class="island-component-summary" data-island-component-summary aria-label="${t('已启用组件','Enabled widgets')}">${expandedSelectionSummary(p.expandedLayout??1)}</span></div>
+      <div class="island-component-workspace__title"><h2 data-island-component-title>${t('展开态组件','Большие виджеты')}</h2><span class="island-component-summary" data-island-component-summary aria-label="${t('已启用组件','Включённые виджеты')}">${expandedSelectionSummary(p.expandedLayout??1)}</span></div>
     </div>
     <div data-island-expanded-panel>${expandedWidgetPicker(state,availableExpandedWidgets)}</div>
     ${islandStyles(state)}
     </section>
     </div>
     </div>
-    <aside class="island-appearance" aria-label="${t('灵动岛设置','Island settings')}">
-      <h2 class="island-inspector-title">${t('设置','Settings')}</h2>
+    <aside class="island-appearance" aria-label="${t('灵动岛设置','Настройки острова')}">
+      <h2 class="island-inspector-title">${t('设置','Настройки')}</h2>
       <div class="island-appearance__scroll">
-      <div class="island-appearance__head"><h2>${t('外观','Appearance')}</h2>${settingsResetButton('dynamicIsland-resetAppearance',busy(state),{title:t('恢复当前样式的默认外观','Restore default appearance for the current style'),className:'island-appearance__reset'})}</div>
+      <div class="island-appearance__head"><h2>${t('外观','Внешний вид')}</h2>${settingsResetButton('dynamicIsland-resetAppearance',busy(state),{title:t('恢复当前样式的默认外观','Вернуть вид этого стиля по умолчанию'),className:'island-appearance__reset'})}</div>
       <div class="island-appearance__body">
         <div class="island-appearance__row island-appearance__row--inline">
-          <div class="island-appearance__label" id="island-shape-label">${t('灵动岛形态','Island shape')}</div>
+          <div class="island-appearance__label" id="island-shape-label">${t('灵动岛形态','Форма острова')}</div>
           <div class="island-appearance__segments" role="group" aria-labelledby="island-shape-label">
-            ${[['standard',t('标准形态','Standard')],['capsule',t('胶囊形态','Capsule')]].map(([shape,label])=>`<button type="button" data-island-shape="${shape}" aria-pressed="${(p.shape||'capsule')===shape}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
+            ${[['standard',t('标准形态','Обычный')],['capsule',t('胶囊形态','Капсула')]].map(([shape,label])=>`<button type="button" data-island-shape="${shape}" aria-pressed="${(p.shape||'capsule')===shape}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
           </div>
         </div>
         <div class="island-appearance__row">
-          <div class="island-appearance__label" id="island-material-label">${t('材质','Material')}</div>
+          <div class="island-appearance__label" id="island-material-label">${t('材质','Эффект фона')}</div>
           <div class="island-appearance__segments" role="group" aria-labelledby="island-material-label">
             ${materialOptions().map(([value,label])=>`<button type="button" data-island-preference="material" data-value="${value}" aria-pressed="${p.material===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
           </div>
         </div>
         <div class="island-appearance__row">
-          <div class="island-appearance__label" id="island-size-label">${t('大小','Size')}</div>
+          <div class="island-appearance__label" id="island-size-label">${t('大小','Размер')}</div>
           <div class="island-appearance__segments" role="group" aria-labelledby="island-size-label">
             ${sizeOptions().map(([value,label])=>`<button type="button" data-island-preference="size" data-value="${value}" aria-pressed="${p.size===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
           </div>
         </div>
       </div>
-      <section class="island-display" aria-label="${t('显示','Display')}">
-        <div class="island-appearance__head"><h2>${t('显示','Display')}</h2></div>
+      <section class="island-display" aria-label="${t('显示','Экран')}">
+        <div class="island-appearance__head"><h2>${t('显示','Экран')}</h2></div>
         <div class="island-appearance__body">
           <div class="island-appearance__row">
-            <div class="island-appearance__label" id="island-screen-label">${t('显示策略','Display policy')}</div>
+            <div class="island-appearance__label" id="island-screen-label">${t('显示策略','Когда показывать')}</div>
             <div class="island-appearance__segments island-display__screens" role="group" aria-labelledby="island-screen-label" data-island-screen-options="${screenIds(p).join(',')}">${screenButtons(p,busy(state))}</div>
             ${settingsScreenName(p)}
-            <p class="island-display__hint" data-island-screen-unavailable ${p.screen>0&&!screenIds(p).includes(p.screen)?'':'hidden'}>${t('所选屏幕未连接，暂在主屏显示','The selected screen is disconnected. Showing on the primary screen for now.')}</p>
+            <p class="island-display__hint" data-island-screen-unavailable ${p.screen>0&&!screenIds(p).includes(p.screen)?'':'hidden'}>${t('所选屏幕未连接，暂在主屏显示','Выбранный экран отключён. Пока показываем на основном.')}</p>
           </div>
         </div>
       </section>
       <section class="island-expansion" aria-labelledby="island-expansion-label">
-        <div class="island-appearance__head"><h2 id="island-expansion-label">${t('展开模式','Expansion mode')}</h2></div>
+        <div class="island-appearance__head"><h2 id="island-expansion-label">${t('展开模式','Как раскрывать')}</h2></div>
         <div class="island-appearance__body">
           <div class="island-appearance__row">
             <div class="island-appearance__segments" role="group" aria-labelledby="island-expansion-label">
-              ${[['click',t('点击展开','Click to expand')],['hover',t('悬停展开','Hover to expand')]].map(([mode,label])=>`<button type="button" data-island-expansion="${mode}" aria-pressed="${p.hover===(mode==='hover')}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
+              ${[['click',t('点击展开','По нажатию')],['hover',t('悬停展开','При наведении')]].map(([mode,label])=>`<button type="button" data-island-expansion="${mode}" aria-pressed="${p.hover===(mode==='hover')}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
             </div>
           </div>
         </div>
       </section>
       <section class="island-animation" aria-labelledby="island-animation-label">
-        <div class="island-appearance__head"><h2 id="island-animation-label">${t('动画设置','Animation settings')}</h2></div>
+        <div class="island-appearance__head"><h2 id="island-animation-label">${t('动画设置','Настройки анимации')}</h2></div>
         <div class="island-appearance__body">
           <div class="island-appearance__row">
             <div class="setting-range" data-island-delay-range>
-              <label class="island-appearance__label" for="island-hover-delay">${t('悬停延迟','Hover delay')}</label>
+              <label class="island-appearance__label" for="island-hover-delay">${t('悬停延迟','Задержка при наведении')}</label>
               <div class="island-animation__delay">
                 <input id="island-hover-delay" data-island-hover-delay type="range" min="100" max="1000" step="50" value="${p.hoverDelayMs??300}" aria-valuetext="${delayLabel(p.hoverDelayMs??300)}" style="--range-progress:${(((p.hoverDelayMs??300)-100)/900)*100}%" ${busy(state)?'disabled':''}>
                 <output for="island-hover-delay">${delayLabel(p.hoverDelayMs??300)}</output>
@@ -181,15 +181,15 @@ function islandHome(state) {
             </div>
           </div>
           <div class="island-appearance__row">
-            <div class="island-appearance__label" id="island-speed-label">${t('展开 / 收缩速度','Expand / collapse speed')}</div>
+            <div class="island-appearance__label" id="island-speed-label">${t('展开 / 收缩速度','Скорость раскрытия')}</div>
             <div class="island-appearance__segments" role="group" aria-labelledby="island-speed-label">
-              ${[['slow',t('非常慢','Very slow')],['normal',t('适中','Moderate')],['fast',t('非常快','Very fast')]].map(([value,label])=>`<button type="button" data-island-preference="animationSpeed" data-value="${value}" aria-pressed="${(p.animationSpeed??'normal')===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
+              ${[['slow',t('非常慢','Очень медленно')],['normal',t('适中','Средне')],['fast',t('非常快','Очень быстро')]].map(([value,label])=>`<button type="button" data-island-preference="animationSpeed" data-value="${value}" aria-pressed="${(p.animationSpeed??'normal')===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
             </div>
           </div>
           <div class="island-appearance__row">
-            <div class="island-appearance__label" id="island-bounce-label">${t('弹动幅度','Bounce amount')}</div>
+            <div class="island-appearance__label" id="island-bounce-label">${t('弹动幅度','Упругость')}</div>
             <div class="island-appearance__segments" role="group" aria-labelledby="island-bounce-label">
-              ${[['subtle',t('轻微','Subtle')],['normal',t('常规','Normal')],['bouncy',t('弹动','Bouncy')]].map(([value,label])=>`<button type="button" data-island-preference="bounce" data-value="${value}" aria-pressed="${(p.bounce??'normal')===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
+              ${[['subtle',t('轻微','Слабая')],['normal',t('常规','Обычная')],['bouncy',t('弹动','Сильная')]].map(([value,label])=>`<button type="button" data-island-preference="bounce" data-value="${value}" aria-pressed="${(p.bounce??'normal')===value}" ${busy(state)?'disabled':''}>${label}</button>`).join('')}
             </div>
           </div>
         </div>
@@ -204,14 +204,14 @@ export function islandPage(state,tab='settings') {
   const preferences=
     `<div class="island-settings" data-island-settings>
       <section class="island-settings__section" aria-labelledby="island-settings-display">
-        <h2 id="island-settings-display">${t('显示','Display')}</h2>
+        <h2 id="island-settings-display">${t('显示','Экран')}</h2>
         <div class="setting-row island-option island-settings__card island-settings__card--select">
-          <label for="dynamicIsland-layer">${t('显示层级','Display layer')}</label>${settingsSelect('dynamicIsland-layer',t('显示层级','Display layer'),p.topmost?'above':'desktop',[
-            ['desktop',t('桌面层','Desktop layer')],['above',t('应用上方','Above applications')]],disabled)}
+          <label for="dynamicIsland-layer">${t('显示层级','Поверх чего показывать')}</label>${settingsSelect('dynamicIsland-layer',t('显示层级','Поверх чего показывать'),p.topmost?'above':'desktop',[
+            ['desktop',t('桌面层','На рабочем столе')],['above',t('应用上方','Поверх программ')]],disabled)}
         </div>
       </section>
       <section class="island-settings__section" aria-labelledby="island-settings-behavior">
-        <h2 id="island-settings-behavior">${t('行为','Behavior')}</h2>
+        <h2 id="island-settings-behavior">${t('行为','Поведение')}</h2>
         ${behaviorToggles().map(([key,label,description])=>{
           const descriptionId=description ? `dynamicIsland-${key}-description` : '';
           return `<div class="setting-row island-option island-settings__card island-settings__card--toggle">
@@ -224,12 +224,12 @@ export function islandPage(state,tab='settings') {
       ${settingsReset('dynamicIsland-reset',disabled,{currentStyle:true})}
     </div>`;
   const details=
-    `<div class="settings-details"><h3>${t('功能说明','About the island')}</h3><p>${t('胶囊固定在顶部中央，点击展开或收起；展开后鼠标离开几秒会自动收起。','The capsule stays centered at the top and expands or collapses when clicked; it collapses a few seconds after the pointer leaves.')}</p><p>${t('展开后点击其他任意位置即收起；右键胶囊可切换材质。','When expanded, clicking anywhere else collapses it; right-click the capsule to change the material.')}</p><p>${t('播放音乐时显示封面、歌曲、歌手、进度和节奏频谱，并提供切歌与播放控制。','When music is playing, it shows the cover, track, artist, progress and beat spectrum with playback controls.')}</p></div>`;
-  const labels={home:t('首页','Home'),music:t('音乐','Music'),todo:t('待办','To-do'),'quick-launch':t('快捷启动','Quick launch'),clock:t('时钟','Clock'),notifications:t('通知','Notifications'),settings:t('设置','Settings'),details:t('详情','Details')};
+    `<div class="settings-details"><h3>${t('功能说明','Об острове')}</h3><p>${t('胶囊固定在顶部中央，点击展开或收起；展开后鼠标离开几秒会自动收起。','Капсула стоит сверху по центру. Нажмите, чтобы раскрыть или свернуть. Она свернётся сама через несколько секунд после ухода мыши.')}</p><p>${t('展开后点击其他任意位置即收起；右键胶囊可切换材质。','Нажатие в любом другом месте свернёт остров. Эффект фона меняется правой кнопкой.')}</p><p>${t('播放音乐时显示封面、歌曲、歌手、进度和节奏频谱，并提供切歌与播放控制。','Когда играет музыка, видны обложка, песня, исполнитель, ход песни и кнопки управления.')}</p></div>`;
+  const labels={home:t('首页','Главная'),music:t('音乐','Музыка'),todo:t('待办','Задачи'),'quick-launch':t('快捷启动','Быстрый запуск'),clock:t('时钟','Часы'),notifications:t('通知','Уведомления'),settings:t('设置','Настройки'),details:t('详情','Подробнее')};
   const body=tab==='home'?islandHome(state):tab==='settings'?preferences:tab==='details'?details:tab==='todo'?todoBoardMarkup('island'):tab==='notifications'?islandNotificationsPage(state):tab==='tools'?islandToolsPage(state):
-    `<div class="island-editor"><h2>${labels[tab]||labels.home}</h2><p class="island-editor__empty">${t('此模块的灵动岛参数将在后续接入。','Island options for this module will be added later.')}</p></div>`;
-  return settingsFrame({title:t('灵动岛','Dynamic Island'),description:t('音乐播放信息与控制','Music playback information and controls'),
-    tab,body,status:islandStatus(state),error:state.dynamicIslandStatus==='error',scope:'dynamicIsland',backLabel:t('返回桌面美化','Back to desktop styles'),variant:'island',pageTitle:tab==='settings'?t('设置','Settings'):undefined});
+    `<div class="island-editor"><h2>${labels[tab]||labels.home}</h2><p class="island-editor__empty">${t('此模块的灵动岛参数将在后续接入。','Настройки этого раздела появятся позже.')}</p></div>`;
+  return settingsFrame({title:t('灵动岛','Динамический остров'),description:t('音乐播放信息与控制','Музыка: что играет и управление'),
+    tab,body,status:islandStatus(state),error:state.dynamicIslandStatus==='error',scope:'dynamicIsland',backLabel:t('返回桌面美化','Назад к оформлению'),variant:'island',pageTitle:tab==='settings'?t('设置','Настройки'):undefined});
 }
 export function syncIslandControls(root,state) {
   syncIslandNotifications(root,state);
@@ -303,7 +303,7 @@ export function syncIslandControls(root,state) {
     syncBusy(button,disabled||(!['reset','resetAppearance'].includes(action)&&!p.enabled));
     if(['expand','collapse'].includes(action)) {
       button.dataset.action=`dynamicIsland-${p.expanded?'collapse':'expand'}`;
-      button.textContent=p.expanded?t('收起','Collapse'):t('展开','Expand');
+      button.textContent=p.expanded?t('收起','Свернуть'):t('展开','Развернуть');
     }
   });
   const status=root.querySelector('[data-settings-scope="dynamicIsland"] .status');

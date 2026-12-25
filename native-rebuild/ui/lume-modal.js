@@ -24,25 +24,25 @@ const copy = {
     close: "关闭",
   },
   en: {
-    quotaTitle: "Today's download quota is used up",
-    quotaGuestTitle: "Your free downloads are used up",
-    quotaGuest: "Guests get 10 free downloads in total. Sign up or sign in for 10 downloads every day.",
-    login: "Sign in",
-    confirm: "OK",
-    updateTitle: "Update available",
-    updateVersion: version => `LumeDesktop ${version}`,
-    updateBody: "A new version is ready to download.",
-    updateReady: "The update is downloaded and ready to install.",
-    updateDownloading: "Downloading update",
-    updateInstalling: "Starting the installer.",
-    updateBlocked: "Direct installation is not supported in this version.",
-    updateCurrent: "You are up to date",
-    updateFailed: "Update failed",
-    updateRetry: "Please try again later.",
-    later: "Later",
-    download: "Download and install",
-    install: "Install now",
-    close: "Close",
+    quotaTitle: 'Скачивания на сегодня закончились',
+    quotaGuestTitle: 'Бесплатные скачивания закончились',
+    quotaGuest: 'Без входа доступно всего 10 скачиваний. После входа — 10 в день.',
+    login: 'Войти',
+    confirm: 'В порядке',
+    updateTitle: 'Есть обновление',
+    updateVersion: version => `Версия ${version}`,
+    updateBody: 'Новую версию можно скачать.',
+    updateReady: 'Обновление скачано, можно устанавливать.',
+    updateDownloading: 'Скачиваем обновление',
+    updateInstalling: 'Запускаем установку.',
+    updateBlocked: 'В этой версии установка обновлений не поддерживается.',
+    updateCurrent: 'Установлена последняя версия',
+    updateFailed: 'Не удалось обновить',
+    updateRetry: 'Попробуйте позже.',
+    later: 'Позже',
+    download: 'Скачать и установить',
+    install: 'Установить',
+    close: 'Закрыть',
   },
 };
 copy['zh-TW']=Object.fromEntries(Object.entries(copy['zh-CN']).map(([key,value])=>[
@@ -61,7 +61,7 @@ export function createLumeModalController(document, {
   onLogin = () => {},
   onUpdateDownload = () => {},
   onUpdateInstall = () => {},
-  language = "zh-CN",
+  language = "en",
 } = {}) {
   if (!document?.body) throw new TypeError("A document with a body is required");
   const t = () => copy[language] || copy["zh-CN"];
@@ -154,7 +154,7 @@ export function createLumeModalController(document, {
     primary.disabled = !quota && !!current.busy;
     close.setAttribute("aria-label", labels.close);
     close.title = labels.close;
-    dialog.lang = copy[language] ? language : "zh-CN";
+    dialog.lang = copy[language] ? language : "en";
     dialog.dataset.kind = current.kind;
     if (bodyText) dialog.setAttribute("aria-describedby", body.id);
     else dialog.removeAttribute("aria-describedby");

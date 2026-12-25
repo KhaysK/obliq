@@ -1,0 +1,51 @@
+name: Сборка программы
+on:
+  push:
+    branches: [russkaya-versiya]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    # Ветка собирается при отправке; второй запуск для PR из неё не нужен.
+    if: github.event_name != 'pull_request' || github.head_ref != 'russkaya-versiya'
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка
+        working-directory: native-rebuild
+        run: |
+          chcp 65001
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cmake --preset windows-release || exit /b 1
+          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-desktop-icons-policy-test lume-desktop-icons-store-test -- -k 0 || exit /b 1
+      - name: Проверка скрытия значков
+        working-directory: native-rebuild
+        run: ctest --preset windows-release -R "desktop-icons-(policy|store)-test"
+      - name: Папка с программой
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $r = 'build-artifacts/native-rebuild/release'; $o = 'out/uyut-desktop'
+          New-Item -ItemType Directory -Force $o, "$o/wallpaper-runtime" | Out-Null
+          'LumeLauncher.exe','LumeShell.exe','LumeIconHost.exe','LumeGlass.dll','LumeGlass.NOTICE','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt','LumeMinimizeHost32.exe','LumeMinimizeHost64.exe','LumeMinimizeHook32.dll','LumeMinimizeHook64.dll','LumeMinimize.NOTICE.md','LumeMinimize.SOURCES.md' |
+            ForEach-Object { Copy-Item "$r/$_" $o }
+          foreach ($d in 'ui','taskbar-runtime','Assets') { Copy-Item "$r/$d" "$o/$d" -Recurse }
+          Copy-Item "$r/ui" "$o/ui-recovery" -Recurse
+          Copy-Item "$r/lume-mpv-stream.dll" "$o/wallpaper-runtime"
+          Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
+          Copy-Item LICENSE, THIRD-PARTY.md, README.md $o
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uyut-desktop
+          path: out
+          retention-days: 30

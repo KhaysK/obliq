@@ -27,11 +27,11 @@ const text={
     expires:'有效期至',remaining:'剩余',expired:'VIP 已过期',saving:'正在处理...',saved:'资料已保存',fallbackName:'Lume 用户',
   },
   en:{
-    login:'Sign in to Lume',cancelLogin:'Cancel sign-in',logout:'Sign out',refresh:'Refresh profile',updateName:'Save changes',chooseAvatar:'Change avatar',snapshot:'Retry',retryRestore:'Retry now',
-    signedOut:'Sign in to manage your Lume profile.',restoring:'Restoring your session...',reconnecting:'Your session was kept. Waiting to reconnect.',authorizing:'Complete sign-in in your browser...',
-    signedIn:'Signed in',profileTitle:'Profile',name:'Nickname',avatar:'User avatar',sessionTitle:'Account session',
-    sessionDescription:'Signing out removes the saved session on this device.',vip:'VIP member',unknownExpiry:'VIP expiry is unknown',
-    expires:'Valid until',remaining:'Remaining',expired:'VIP expired',saving:'Working...',saved:'Profile saved',fallbackName:'Lume user',
+    login:'Вход в аккаунт',cancelLogin:'Отменить вход',logout:'Выйти',refresh:'Обновить профиль',updateName:'Сохранить',chooseAvatar:'Сменить аватар',snapshot:'Повторить',retryRestore:'Повторить сейчас',
+    signedOut:'Войдите, чтобы управлять профилем.',restoring:'Восстанавливаем вход...',reconnecting:'Вход сохранён. Ждём соединения.',authorizing:'Завершите вход в браузере...',
+    signedIn:'Вход выполнен',profileTitle:'Профиль',name:'Имя',avatar:'Аватар',sessionTitle:'Сеанс',
+    sessionDescription:'При выходе сохранённый вход на этом устройстве удалится.',vip:'VIP',unknownExpiry:'Срок VIP неизвестен',
+    expires:'Действует до',remaining:'Осталось',expired:'VIP закончился',saving:'Выполняем...',saved:'Профиль сохранён',fallbackName:'Пользователь',
   },
 };
 text['zh-TW']=Object.fromEntries(Object.entries(text['zh-CN']).map(([key,value])=>[
@@ -73,7 +73,7 @@ const aliases={
   'callback-expired':'timeout','callback-invalid':'verification','callback-inactive':'verification',
   'callback-state':'verification','invalid-token':'verification','authorization-denied':'denied',
 };
-export function accountErrorMessage(code,language='zh-CN') {
+export function accountErrorMessage(code,language='en') {
   if(!code) return '';
   const key=String(code).toLowerCase().replaceAll('_','-');
   const message=(statusMessages[key] || errors[aliases[key] || key] || errors.unknown)[language==='en'?1:0];
@@ -99,7 +99,7 @@ export function safeAvatarUrl(value) {
  * 返回是否发送；dispose() 幂等、清除资料与事件。昵称草稿仅归当前 controller/账号所有。
  * onBusyChange(boolean) 仅在忙碌状态变化时通知组合层，不暴露资料、DOM 或 bridge。
  */
-export function mountAccount(host,{bridge,language='zh-CN',onBusyChange=()=>{}}={}) {
+export function mountAccount(host,{bridge,language='en',onBusyChange=()=>{}}={}) {
   const doc=host.ownerDocument,root=doc.createElement('div');
   root.className='application-account';
   root.innerHTML=`<div class="application-account__empty" data-account-empty>
@@ -132,7 +132,7 @@ export function mountAccount(host,{bridge,language='zh-CN',onBusyChange=()=>{}}=
   let state={revision:-1,status:'restoring',busy:false,error:'',profile:null};
   let pending=null,draft='',dirty=false,localError='',saved=false,disposed=false,failedAvatar='';
   let lastBusy=null;
-  language=['en','zh-TW'].includes(language)?language:'zh-CN';
+  language=['en','zh-TW'].includes(language)?language:'en';
   const busy=()=>state.busy || !!pending || state.status==='restoring';
   function render() {
     if(disposed) return null;
@@ -175,7 +175,7 @@ export function mountAccount(host,{bridge,language='zh-CN',onBusyChange=()=>{}}=
       `${t.expires}: ${expiry.toLocaleString(language,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})}`:t.unknownExpiry):'';
     const minutes=validExpiry?Math.floor((expiry.getTime()-Date.now())/60000):0;
     $('[data-account-remaining]').textContent=p?.vip && validExpiry?(minutes<=0?t.expired:
-      `${t.remaining}: ${language==='en'?`${Math.floor(minutes/1440)}d ${Math.floor(minutes%1440/60)}h`:localizeChinese(`${Math.floor(minutes/1440)} 天 ${Math.floor(minutes%1440/60)} 小时`,language)}`):'';
+      `${t.remaining}: ${language==='en'?`${Math.floor(minutes/1440)} дн. ${Math.floor(minutes%1440/60)} ч`:localizeChinese(`${Math.floor(minutes/1440)} 天 ${Math.floor(minutes%1440/60)} 小时`,language)}`):'';
     if(field.value!==draft) field.value=draft;
     field.setAttribute('aria-label',t.name);
     syncSettingsControlBusy(field,busy() || !p);

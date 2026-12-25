@@ -32,16 +32,16 @@ constexpr std::optional<Preset> ParsePreset(std::string_view name) {
 }
 constexpr const char* PresetTitle(Preset preset) {
     switch (preset) {
-        case Preset::NewYear: return u8"元旦";
-        case Preset::SpringFestival: return u8"春节";
-        case Preset::LabourDay: return u8"劳动节";
-        case Preset::DragonBoat: return u8"端午节";
-        case Preset::MidAutumn: return u8"中秋节";
-        case Preset::NationalDay: return u8"国庆节";
-        case Preset::Christmas: return u8"圣诞节";
+        case Preset::NewYear: return u8"Новый год";
+        case Preset::SpringFestival: return u8"Китайский Новый год";
+        case Preset::LabourDay: return u8"Праздник труда";
+        case Preset::DragonBoat: return u8"Праздник драконьих лодок";
+        case Preset::MidAutumn: return u8"Праздник середины осени";
+        case Preset::NationalDay: return u8"День КНР";
+        case Preset::Christmas: return u8"Рождество";
         case Preset::Custom: break;
     }
-    return u8"倒数日";
+    return u8"Отсчёт дней";
 }
 struct Event {
     // Spring Festival by default: the next one, found again every year.
@@ -107,7 +107,7 @@ inline std::optional<calendar::Date> Target(const Event& event, calendar::Date t
 }
 inline Reading Read(const Event& event, calendar::Date today) {
     Reading reading;
-    reading.title = event.preset == Preset::Custom ? (event.title.empty() ? std::string(u8"倒数日") : event.title) : PresetTitle(event.preset);
+    reading.title = event.preset == Preset::Custom ? (event.title.empty() ? std::string(u8"Отсчёт дней") : event.title) : PresetTitle(event.preset);
     const auto target = Target(event, today);
     if (!target || !calendar::IsValidDate(today)) return reading;
     reading.set = true;

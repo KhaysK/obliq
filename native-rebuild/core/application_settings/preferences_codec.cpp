@@ -80,6 +80,8 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         }
         if (preferences.language != "zh-CN" && preferences.language != "zh-TW" && preferences.language != "en")
             return {{}, "preferences-invalid"};
+        preferences.language = "en"; // Only the Russian texts are maintained here.
+        preferences.updateReminders = false; // The upstream feed offers the original app.
         if (hasTheme) {
             if (!json.at("uiTheme").is_string()) return {{}, "preferences-invalid"};
             preferences.uiTheme = json.at("uiTheme").get<std::string>();

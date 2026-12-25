@@ -17,7 +17,8 @@ inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr char ManifestUrl[] = "https://lumedesktop.com/updates.json";
 
 struct Preferences {
-    std::string language = "zh-CN";
+    // The "en" slot holds the Russian texts in this edition.
+    std::string language = "en";
     struct PerformanceSettings {
         std::string fullscreenBehavior = "pause";
         std::string focusBehavior = "ignore";
@@ -49,7 +50,7 @@ struct Preferences {
     int interfaceScale = 75;
     std::vector<std::string> gamePrograms;
     std::string uiTheme = "dark-violet";
-    bool updateReminders = true;
+    bool updateReminders = false;
     PerformanceSettings performanceSettings;
 };
 inline bool IsValidPerformanceSettings(const Preferences::PerformanceSettings& settings) noexcept {

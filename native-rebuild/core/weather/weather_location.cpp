@@ -217,7 +217,7 @@ LocationResult WeatherLocation::Resolve(std::string_view city, const Cancellatio
             auto result = normalize_ ? normalize_(text) : text;
             // The port must not produce an unbounded or invalid display name.
             const Location probe{0, 0, result, "UTC"};
-            return result.empty() || !ValidLocation(probe) ? std::string(u8"当前位置") : result;
+            return result.empty() || !ValidLocation(probe) ? std::string(u8"Текущее место") : result;
         };
         const auto finish = [&](Location location, bool device = false) -> std::optional<Location> {
             if (!ValidLocation(location)) return {};
@@ -253,7 +253,7 @@ LocationResult WeatherLocation::Resolve(std::string_view city, const Cancellatio
                     } catch (const Cancelled&) { throw; } catch (const std::exception&) {}
                 }
             }
-            location.name = normalize(chinese.empty() ? std::string(u8"当前位置") : chinese);
+            location.name = normalize(chinese.empty() ? std::string(u8"Текущее место") : chinese);
             return location;
         };
         // Windows can also return IP/default locations. Only precise fresh fixes

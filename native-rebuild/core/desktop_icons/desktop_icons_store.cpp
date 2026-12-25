@@ -5,7 +5,7 @@ namespace lume::desktop_icons {
 bool Encode(const Preferences& p, std::string& output) {
     if (!Valid(p)) return false;
     const auto boolean = [](bool value) { return value ? "true" : "false"; };
-    output = std::string("{\"version\":1,\"enabled\":") + boolean(p.enabled) +
+    output = std::string("{\"version\":2,\"enabled\":") + boolean(p.enabled) +
         ",\"enableAutoHide\":" + boolean(p.enableAutoHide) +
         ",\"autoHideDelay\":" + std::to_string(p.autoHideDelay) +
         ",\"showIconsOnAnyInput\":" + boolean(p.showIconsOnAnyInput) +
@@ -17,15 +17,15 @@ bool Decode(std::string_view text, Preferences& output) {
     settings::Reader reader(text);
     if (!reader.Take('{')) return false;
     unsigned seen = 0;
+    int version = 0;
     Preferences p;
     do {
         std::string key;
         if (!reader.String(key) || !reader.Take(':')) return false;
         unsigned flag = 0;
         if (key == "version") {
-            int version = 0;
             flag = 1;
-            if (!reader.Integer(version) || version != 1) return false;
+            if (!reader.Integer(version) || (version != 1 && version != 2)) return false;
         } else if (key == "enabled") {
             flag = 2; if (!reader.Boolean(p.enabled)) return false;
         } else if (key == "enableAutoHide") {
@@ -41,6 +41,9 @@ bool Decode(std::string_view text, Preferences& output) {
         seen |= flag;
     } while (reader.Take(','));
     if (!reader.Take('}') || !reader.End() || seen != 63 || !Valid(p)) return false;
+    // Version 1 always stored the old "restore on any input" default. Reset it
+    // once; a choice made in this version is saved as version 2 and kept.
+    if (version == 1) p.showIconsOnAnyInput = false;
     output = p;
     return true;
 }

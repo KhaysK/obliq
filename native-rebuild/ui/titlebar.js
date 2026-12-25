@@ -8,9 +8,9 @@ const labels={
   'zh-CN':{login:'登录',loginTitle:'登录 Lume',menu:'打开账户菜单',account:'Lume 账户菜单',user:'用户设置',logout:'退出登录',
     restoring:'正在恢复...',reconnecting:'等待重新连接',authorizing:'登录中...',cancel:'取消登录',working:'正在处理...',fallback:'Lume 用户',
     settings:'设置',music:'音乐',wallpaper:'壁纸',minimize:'最小化',maximize:'全屏',restore:'还原',close:'关闭',vip:'VIP 会员'},
-  en:{login:'Sign in',loginTitle:'Sign in to Lume',menu:'Open account menu',account:'Lume account menu',user:'User settings',logout:'Sign out',
-    restoring:'Restoring...',reconnecting:'Waiting to reconnect',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'Lume user',
-    settings:'Settings',music:'Music',wallpaper:'Wallpaper',minimize:'Minimize',maximize:'Fullscreen',restore:'Restore',close:'Close',vip:'VIP member'},
+  en:{login:'Войти',loginTitle:'Вход в аккаунт',menu:'Открыть меню аккаунта',account:'Меню аккаунта',user:'Аккаунт',logout:'Выйти',
+    restoring:'Восстанавливаем...',reconnecting:'Ждём соединения',authorizing:'Входим...',cancel:'Отменить вход',working:'Выполняем...',fallback:'Пользователь',
+    settings:'Настройки',music:'Музыка',wallpaper:'Обои',minimize:'Свернуть',maximize:'На весь экран',restore:'Восстановить',close:'Закрыть',vip:'VIP'},
 };
 labels['zh-TW']=Object.fromEntries(Object.entries(labels['zh-CN']).map(([key,value])=>[
   key,localizeChinese(value,'zh-TW'),
@@ -47,7 +47,7 @@ export function mountTitlebar(host, bridge, unavailable=()=>{}, callbacks={}) {
   const root=host.firstElementChild,$=selector=>root.querySelector(selector);
   const login=$('.lume-titlebar__login'),menu=$('[data-lume-account-menu]'),account=$('.lume-titlebar__account');
   const menuItems=[...menu.querySelectorAll('[role="menuitem"]')],avatar=$('.lume-titlebar__avatar');
-  let fullscreen=false,immersive=false,hovered=false,menuOpen=false,disposed=false,language='zh-CN',surface='panel',pending=null,localError='',failedAvatar='';
+  let fullscreen=false,immersive=false,hovered=false,menuOpen=false,disposed=false,language='en',surface='panel',pending=null,localError='',failedAvatar='';
   let accountBusy=false;
   let state={revision:-1,status:'signed-out',busy:false,error:'',profile:null};
   const listeners=[];

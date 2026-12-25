@@ -18,14 +18,14 @@ inline constexpr std::array<OffWorkVoiceCue, 13> OffWorkVoiceCues{{
     {1367, L"3", L"3"},
     {2220, L"2", L"2"},
     {2824, L"1", L"1"},
-    {3720, L"我下班了，蟹老板", L"I'm off work, Mr. Krabs."},
-    {5966, L"我要说的是", L"What I mean is,"},
-    {7010, L"如果有一天", L"if one day"},
-    {7880, L"我真的实现了", L"I really achieve"},
-    {9250, L"我生命中的梦想", L"the dream of my life,"},
-    {11000, L"我永远也不会让", L"I will never let"},
-    {12530, L"我的双脚", L"my own two feet"},
-    {13440, L"站在这油污的地板上", L"stand on this greasy floor."}
+    {3720, L"Я закончил, мистер Крабс", L"Я закончил, мистер Крабс."},
+    {5966, L"Я хочу сказать:", L"Я хочу сказать:"},
+    {7010, L"если однажды", L"если однажды"},
+    {7880, L"я и правда исполню", L"я и правда исполню"},
+    {9250, L"мечту всей своей жизни,", L"мечту всей своей жизни,"},
+    {11000, L"я никогда не позволю", L"я никогда не позволю"},
+    {12530, L"своим ногам", L"своим ногам"},
+    {13440, L"стоять на этом жирном полу", L"стоять на этом жирном полу."}
 }};
 
 inline std::wstring_view OffWorkVoiceCaption(unsigned positionMs, bool english = false) noexcept {

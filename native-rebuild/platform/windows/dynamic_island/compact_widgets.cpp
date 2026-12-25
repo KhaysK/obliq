@@ -77,8 +77,8 @@ void CompactData::Refresh() {
 CompactValue ReadCompact(W kind,const CompactData& data,const dynamic_island::Weather& weather,
     const std::optional<performance::Snapshot>& metrics,bool english) {
     const auto& t=data.time;const calendar::Date date{t.wYear,t.wMonth,t.wDay};
-    const wchar_t* zh[]={L"周日",L"周一",L"周二",L"周三",L"周四",L"周五",L"周六"};
-    const wchar_t* en[]={L"Sun",L"Mon",L"Tue",L"Wed",L"Thu",L"Fri",L"Sat"};
+    const wchar_t* zh[]={L"Вс",L"Пн",L"Вт",L"Ср",L"Чт",L"Пт",L"Сб"};
+    const wchar_t* en[]={L"Вс",L"Пн",L"Вт",L"Ср",L"Чт",L"Пт",L"Сб"};
     const auto weekday=english?en[t.wDayOfWeek%7]:zh[t.wDayOfWeek%7];
     const double day=(t.wHour*3600.+t.wMinute*60.+t.wSecond)/86400.;
     wchar_t value[48]{};
@@ -87,7 +87,7 @@ CompactValue ReadCompact(W kind,const CompactData& data,const dynamic_island::We
     case W::None:return {};
     case W::Lunar:{const auto lunar=calendar::LookupLunar(date);return lunar.lunarDate.empty()?CompactValue{}:Text(Wide(lunar.lunarDate),0xffb875);}
     case W::Calendar:swprintf_s(value,L"%s %02u",weekday,t.wDay);return Text(value);
-    case W::Date:swprintf_s(value,L"%u/%u",t.wMonth,t.wDay);return Text(value,0xff8f9c);
+    case W::Date:swprintf_s(value,L"%u.%02u",t.wDay,t.wMonth);return Text(value,0xff8f9c);
     case W::Weekday:return Text(weekday);
     case W::Clock:swprintf_s(value,L"%02u:%02u",t.wHour,t.wMinute);return Text(value);
     case W::DayProgress:return Percent(day*100,0xffaf61);
@@ -98,14 +98,14 @@ CompactValue ReadCompact(W kind,const CompactData& data,const dynamic_island::We
         return Percent((passed+t.wDay-1+day)*100/(std::max)(1,days),0xffd36e);}
     case W::YearProgress:return Percent((calendar::DayOfYear(date)-1+day)*100/(calendar::DaysInMonth(t.wYear,2)==29?366.:365.),0xd393ff);
     case W::Network:if(fresh&&metrics->upload&&metrics->download){auto out=Text(L"↑ "+Rate(*metrics->upload),0x73e4b2);out.secondary=L"↓ "+Rate(*metrics->download);return out;}return {};
-    case W::Power:return Text(data.plugged?(english?L"AC power":L"接通电源"):data.hasBattery?(english?L"On battery":L"电池供电"):(english?L"No battery":L"无电池"));
+    case W::Power:return Text(data.plugged?(english?L"От сети":L"接通电源"):data.hasBattery?(english?L"От батареи":L"电池供电"):(english?L"Нет батареи":L"无电池"));
     case W::Battery:return Percent(data.battery,0x75e5a5);
     case W::Cpu:return Percent(fresh?metrics->cpu:std::optional<double>{},0x7be0a2);
     case W::Memory:return Percent(fresh?metrics->memory:std::optional<double>{},0x91b8ff);
     case W::Disk:return Percent(data.disk,0xffce6b);
     case W::CpuMemory:{auto out=Percent(fresh?metrics->cpu:std::optional<double>{},0x7be0a2);
         if(fresh&&metrics->memory){out.secondProgress=*metrics->memory/100;out.secondary=std::to_wstring(static_cast<int>(std::lround(*metrics->memory)))+L"%";}return out;}
-    case W::Files:return Text(std::to_wstring(data.files)+(english?L" files":L" 个文件"));
+    case W::Files:return Text(std::to_wstring(data.files)+(english?L" файлов":L" 个文件"));
     default:break;
     }
     if(!weather.available)return {};
@@ -113,15 +113,15 @@ CompactValue ReadCompact(W kind,const CompactData& data,const dynamic_island::We
     case W::Weather:return weather.condition.empty()?CompactValue{}:Text(weather.condition,0xa9dfff);
     case W::TemperatureRange:if(weather.hasRange)return Text(std::to_wstring(weather.low)+L"°–"+std::to_wstring(weather.high)+L"°",0xffb562);return {};
     case W::Humidity:return Number(weather.humidity,L"%");
-    case W::WindSpeed:if(weather.windSpeed){swprintf_s(value,L"%.1f m/s",*weather.windSpeed/3.6);return Text(value,0x7cdbd1);}return {};
-    case W::WindDirection:if(weather.windDirection){const wchar_t* directions[]={L"北",L"东北",L"东",L"东南",L"南",L"西南",L"西",L"西北"};
-        const wchar_t* directionsEn[]={L"N",L"NE",L"E",L"SE",L"S",L"SW",L"W",L"NW"};const int at=static_cast<int>(std::floor((*weather.windDirection+22.5)/45))%8;
+    case W::WindSpeed:if(weather.windSpeed){swprintf_s(value,L"%.1f м/с",*weather.windSpeed/3.6);return Text(value,0x7cdbd1);}return {};
+    case W::WindDirection:if(weather.windDirection){const wchar_t* directions[]={L"С",L"СВ",L"В",L"ЮВ",L"Ю",L"ЮЗ",L"З",L"СЗ"};
+        const wchar_t* directionsEn[]={L"С",L"СВ",L"В",L"ЮВ",L"Ю",L"ЮЗ",L"З",L"СЗ"};const int at=static_cast<int>(std::floor((*weather.windDirection+22.5)/45))%8;
         return Text(english?directionsEn[at]:std::wstring(directions[at])+L"风",0x7cdbd1);}return {};
     case W::Uv:return Number(weather.uv,L"",0xffcf66);
     case W::SunriseSunset:if(!weather.sunrise.empty()&&!weather.sunset.empty()){auto out=Text(L"↑ "+weather.sunrise,0xffcf66);out.secondary=L"↓ "+weather.sunset;return out;}return {};
-    case W::Pressure:return Number(weather.pressure,L" hPa",0xffcf66);
+    case W::Pressure:return Number(weather.pressure,L" гПа",0xffcf66);
     case W::Temperature:return Number(weather.temperature,L"°",0xffb562);
-    case W::Visibility:return Number(weather.visibility,L" km");
+    case W::Visibility:return Number(weather.visibility,L" км");
     case W::FeelsLike:return Number(weather.apparentTemperature,L"°",0xffb562);
     case W::Precipitation:return Number(weather.precipitation,L"%",0x75b9ff);
     default:return {};
@@ -171,7 +171,7 @@ void DrawCompact(WidgetCanvas& c,W kind,WidgetRect r,const CompactData& data,con
     }
     if(kind==W::Lunar||kind==W::Date){
         std::wstring first,last;
-        if(kind==W::Date){first=std::to_wstring(data.time.wMonth)+L"/";last=std::to_wstring(data.time.wDay);}
+        if(kind==W::Date){first=std::to_wstring(data.time.wDay);last=(data.time.wMonth<10?L".0":L".")+std::to_wstring(data.time.wMonth);}
         else{
             const auto split=value.text.find(L'月');
             if(split!=std::wstring::npos){first=value.text.substr(0,split)+L"/";last=value.text.substr(split+1);}

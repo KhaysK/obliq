@@ -95,7 +95,7 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lPa
 		const auto dip = [state](int value) { return static_cast<int>(std::lround(value * state->scale)); };
 		state->font = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family(L"位置"));
+			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family(L"Место"));
 		state->numericFont = CreateFont(-dip(16), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 			DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
 			ANTIALIASED_QUALITY, DEFAULT_PITCH, lume::platform::windows::ui_font::Family());

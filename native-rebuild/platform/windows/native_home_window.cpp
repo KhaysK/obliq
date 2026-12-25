@@ -160,7 +160,7 @@ void NativeHomeWindow::CreateControls() {
     static constexpr std::array<int, 8> ids = {HomeButton, BeautyButton, WallpaperButton, ClockCardButton,
                                                 ClockEnabledButton, WelfareButton, MondButton, InsideDreamButton};
     static constexpr std::array<const wchar_t*, 8> labels = {L"首页", L"桌面美化", L"壁纸", L"时钟设置",
-                                                              L"启用时钟", L"样式一", L"样式二", L"样式三"};
+                                                              L"启用时钟", L"Стиль 1", L"Стиль 2", L"Стиль 3"};
     for (std::size_t i = 0; i < ids.size(); ++i) {
         controls_[i] = CreateWindowExW(0, L"BUTTON", labels[i], WS_CHILD | WS_TABSTOP | BS_OWNERDRAW,
                                        0, 0, 0, 0, window_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(ids[i])),
@@ -213,9 +213,9 @@ void NativeHomeWindow::UpdateControls() {
     ShowWindow(controls_[12], beauty ? SW_SHOW : SW_HIDE);
     SetWindowTextW(controls_[4], model_->Snapshot().clockEnabled ? L"预览：已开启" : L"预览：已关闭");
     const auto style = model_->Snapshot().clockStyle;
-    SetWindowTextW(controls_[5], style == ui::ClockStyle::Welfare ? L"样式一  ✓" : L"样式一");
-    SetWindowTextW(controls_[6], style == ui::ClockStyle::Mond ? L"样式二  ✓" : L"样式二");
-    SetWindowTextW(controls_[7], style == ui::ClockStyle::InsideDream ? L"样式三  ✓" : L"样式三");
+    SetWindowTextW(controls_[5], style == ui::ClockStyle::Welfare ? L"样式一  ✓" : L"Стиль 1");
+    SetWindowTextW(controls_[6], style == ui::ClockStyle::Mond ? L"样式二  ✓" : L"Стиль 2");
+    SetWindowTextW(controls_[7], style == ui::ClockStyle::InsideDream ? L"样式三  ✓" : L"Стиль 3");
     KillTimer(window_, kClockTimer);
     if (clock && model_->Snapshot().clockEnabled && IsWindowVisible(window_) && !IsIconic(window_)) {
         SetTimer(window_, kClockTimer, 1000, nullptr);

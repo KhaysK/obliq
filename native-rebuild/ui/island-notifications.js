@@ -31,15 +31,15 @@ function timeField(key,label,p){
   return '<label class="in-field"><span>'+h(label)+'</span><input class="in-time" type="time" value="'+h(p[key])+'" data-island-notification-key="'+key+'" aria-label="'+h(label)+'"></label>';
 }
 function offWorkStyleField(p){
-  const label=t('提醒样式','Reminder style');
+  const label=t('提醒样式','Стиль напоминания');
   return '<label class="in-field"><span>'+label+'</span><select class="in-time" data-island-notification-key="offWorkStyle" aria-label="'+label+'">'+
-    [['default',t('默认样式','Default style')],['squidward',t('章鱼哥','Squidward')]].map(([value,name])=>'<option value="'+value+'"'+(p.offWorkStyle===value?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
+    [['default',t('默认样式','Обычный стиль')],['squidward',t('章鱼哥','Сквидвард')]].map(([value,name])=>'<option value="'+value+'"'+(p.offWorkStyle===value?' selected':'')+'>'+name+'</option>').join('')+'</select></label>';
 }
 const editPanel=(id,body)=>'<div class="in-editor" id="island-notification-editor-'+id+'" data-island-notification-panel="'+id+'" hidden>'+body+'</div>';
 function summary(p,id){
-  if(id==='water')return p.waterIntervalMinutes+' '+t('分钟','min')+' · '+p.waterGoal+' '+t('杯 / 天','cups / day');
-  if(id==='stand')return p.standIntervalMinutes+' '+t('分钟','min');
-  if(id==='sleep')return p.sleepTime+' · '+t('提前 ','')+p.sleepLeadMinutes+' '+t('分钟','min before');
+  if(id==='water')return p.waterIntervalMinutes+' '+t('分钟','мин')+' · '+p.waterGoal+' '+t('杯 / 天','стаканов в день');
+  if(id==='stand')return p.standIntervalMinutes+' '+t('分钟','мин');
+  if(id==='sleep')return p.sleepTime+' · '+t('提前 ','')+p.sleepLeadMinutes+' '+t('分钟','мин до');
   if(id==='off-work')return p.offWorkTime;
   return p.temperatureDropDegrees+'°C';
 }
@@ -53,35 +53,35 @@ function inactiveKey(key,p){
 }
 function row({id,key,label,hint,p,disabled,editor=''}){
   const inactive=disabled;
-  const value=editor?'<button type="button" class="in-value" data-island-notification-editor="'+id+'" aria-label="'+h(t('设置','Configure')+' '+label)+'" aria-expanded="false" aria-controls="island-notification-editor-'+id+'"'+disabledAttr(inactive||!p[key])+'><span data-island-notification-summary="'+id+'">'+h(summary(p,id))+'</span>'+chevron+'</button>':
-    id==='update'?'<span class="in-value">'+t('每 6 小时','Every 6 hours')+'</span>':'';
+  const value=editor?'<button type="button" class="in-value" data-island-notification-editor="'+id+'" aria-label="'+h(t('设置','Настроить')+' '+label)+'" aria-expanded="false" aria-controls="island-notification-editor-'+id+'"'+disabledAttr(inactive||!p[key])+'><span data-island-notification-summary="'+id+'">'+h(summary(p,id))+'</span>'+chevron+'</button>':
+    id==='update'?'<span class="in-value">'+t('每 6 小时','Каждые 6 часов')+'</span>':'';
   return '<div class="in-row-shell" data-island-notification-row="'+key+'"><div class="in-row">'+icon(id)+'<div class="in-row__text"><span class="in-row__label">'+label+'</span></div><div class="in-row__controls">'+value+switchControl(key,label,p,inactive,true)+'</div></div>'+editor+'</div>';
 }
 function noticeStatus(state){
   const status=state.islandNotificationsStatus;
-  if(status==='loading')return t('正在读取通知设置…','Loading notification settings…');
+  if(status==='loading')return t('正在读取通知设置…','Загружаем настройки уведомлений…');
   if(status==='saving')return '';
-  if(status==='unavailable')return t('桌面宿主未连接，设置暂不可保存','Desktop host is disconnected. Settings cannot be saved.');
-  if(state.islandNotifications?.error==='load'||state.islandNotifications?.loaded==='failed')return t('通知设置读取失败，请重试；不会自动开启提醒','Notification settings could not be loaded. Reminders will not be enabled automatically.');
-  if(status==='error'||state.islandNotifications?.error)return t('设置未保存，请重试；原有配置已保留','Settings could not be saved. Your previous preferences were kept.');
+  if(status==='unavailable')return t('桌面宿主未连接，设置暂不可保存','Нет связи с программой. Настройки не сохранить.');
+  if(state.islandNotifications?.error==='load'||state.islandNotifications?.loaded==='failed')return t('通知设置读取失败，请重试；不会自动开启提醒','Не удалось загрузить настройки уведомлений. Напоминания сами не включатся.');
+  if(status==='error'||state.islandNotifications?.error)return t('设置未保存，请重试；原有配置已保留','Не удалось сохранить. Оставили прежние настройки.');
   return '';
 }
 function connection(state){
   const p=preferenceOf(state),r=state.islandNotifications?.runtime;
-  if(!r)return {tag:t('待接入','Not connected'),text:t('等待桌面宿主提供通知状态。','Waiting for notification status from the desktop host.')};
-  if(!r.islandEnabled)return {tag:t('已暂停','Paused'),text:t('开启灵动岛后，再接收已选择的消息提醒。','Turn on the island to receive alerts from the selected apps.')};
-  if(!p.messagesQQ&&!p.messagesWeChat)return {tag:t('选择应用','Choose an app'),text:t('选择 QQ 或微信后开始接入。','Select QQ or WeChat to connect alerts.')};
-  if(p.messagesQQ&&r.qq==='attention'&&p.messagesWeChat&&r.wechat==='error')return {tag:t('部分已开启','Partly connected'),text:t('QQ 注意提醒已开启；微信暂时连接失败，稍后会自动重试。','QQ attention alerts are on. WeChat could not connect and will retry automatically.')};
-  if(!p.messagesQQ&&r.wechat==='starting')return {tag:t('正在连接','Connecting'),text:t('正在连接微信任务栏注意提示。','Connecting to WeChat taskbar attention alerts.')};
+  if(!r)return {tag:t('待接入','Не подключено'),text:t('等待桌面宿主提供通知状态。','Ждём состояние уведомлений.')};
+  if(!r.islandEnabled)return {tag:t('已暂停','На паузе'),text:t('开启灵动岛后，再接收已选择的消息提醒。','Включите остров, чтобы получать уведомления выбранных программ.')};
+  if(!p.messagesQQ&&!p.messagesWeChat)return {tag:t('选择应用','Выберите программу'),text:t('选择 QQ 或微信后开始接入。','Выберите QQ или WeChat.')};
+  if(p.messagesQQ&&r.qq==='attention'&&p.messagesWeChat&&r.wechat==='error')return {tag:t('部分已开启','Подключено частично'),text:t('QQ 注意提醒已开启；微信暂时连接失败，稍后会自动重试。','Уведомления QQ включены. К WeChat подключиться не удалось, попробуем снова сами.')};
+  if(!p.messagesQQ&&r.wechat==='starting')return {tag:t('正在连接','Подключаемся'),text:t('正在连接微信任务栏注意提示。','Подключаемся к уведомлениям WeChat.')};
   if(p.messagesQQ){
-    if(r.qq==='package-required')return {tag:t('QQ 通知暂不可用','QQ unavailable'),text:t('Windows 通知与应用提醒暂不可用，请稍后重试。','Windows notifications and app attention alerts are unavailable. Please try again later.')};
-    if(r.qq==='access-required'||r.qq==='requesting')return {tag:t('正在连接','Connecting'),text:t('正在连接 QQ 应用提醒。','Connecting to QQ app alerts.')};
-    if(r.qq==='denied')return {tag:t('QQ 暂不可用','QQ unavailable'),text:t('QQ 消息提醒暂不可用。','QQ message alerts are unavailable.')};
-    if(r.qq==='error')return {tag:t('QQ 暂不可用','QQ unavailable'),text:t('Windows 通知连接失败，稍后会自动重试。','Could not connect to Windows notifications. Retrying automatically.')};
-    if(r.qq==='attention')return {tag:t('仅应用提醒','App alerts only'),text:p.messagesWeChat&&r.wechat==='listening'?t('QQ 或微信有新提醒时显示在灵动岛上，不显示消息摘要。','QQ and WeChat alerts appear on the island without message previews.'):t('QQ 有新提醒时显示在灵动岛上，不显示消息摘要。','QQ alerts appear on the island without message previews.')};
+    if(r.qq==='package-required')return {tag:t('QQ 通知暂不可用','QQ недоступен'),text:t('Windows 通知与应用提醒暂不可用，请稍后重试。','Уведомления Windows недоступны. Попробуйте позже.')};
+    if(r.qq==='access-required'||r.qq==='requesting')return {tag:t('正在连接','Подключаемся'),text:t('正在连接 QQ 应用提醒。','Подключаемся к уведомлениям QQ.')};
+    if(r.qq==='denied')return {tag:t('QQ 暂不可用','QQ недоступен'),text:t('QQ 消息提醒暂不可用。','Уведомления QQ недоступны.')};
+    if(r.qq==='error')return {tag:t('QQ 暂不可用','QQ недоступен'),text:t('Windows 通知连接失败，稍后会自动重试。','Не удалось подключиться к уведомлениям Windows. Пробуем снова.')};
+    if(r.qq==='attention')return {tag:t('仅应用提醒','Только сигнал от программы'),text:p.messagesWeChat&&r.wechat==='listening'?t('QQ 或微信有新提醒时显示在灵动岛上，不显示消息摘要。','Уведомления QQ и WeChat видны на острове без текста сообщений.'):t('QQ 有新提醒时显示在灵动岛上，不显示消息摘要。','Уведомления QQ видны на острове без текста сообщений.')};
   }
-  if(p.messagesWeChat&&r.wechat==='error')return {tag:t('微信暂不可用','WeChat unavailable'),text:t('暂时无法订阅微信的任务栏注意提示。','WeChat taskbar attention alerts could not be subscribed to.')};
-  return {tag:t('接收已开启','Listening'),text:p.messagesQQ&&p.messagesWeChat?t('QQ 接收系统通知；微信仅提示应用有新提醒。','QQ uses Windows notifications; WeChat signals that the app needs attention.'):p.messagesQQ?t('接收 QQ 发送到 Windows 的通知。','Receiving notifications that QQ submits to Windows.'):t('接收微信任务栏注意提示，不读取聊天正文。','Listening for WeChat taskbar attention alerts without reading chat content.')};
+  if(p.messagesWeChat&&r.wechat==='error')return {tag:t('微信暂不可用','WeChat недоступен'),text:t('暂时无法订阅微信的任务栏注意提示。','Не удалось подписаться на уведомления WeChat.')};
+  return {tag:t('接收已开启','Слушаем'),text:p.messagesQQ&&p.messagesWeChat?t('QQ 接收系统通知；微信仅提示应用有新提醒。','QQ — через уведомления Windows, WeChat — только сигнал, что есть новое.'):p.messagesQQ?t('接收 QQ 发送到 Windows 的通知。','Получаем уведомления, которые QQ отправляет в Windows.'):t('接收微信任务栏注意提示，不读取聊天正文。','Ловим сигнал WeChat. Переписку программа не читает.')};
 }
 function syncConnection(page,state){
   const info=connection(state),r=state.islandNotifications?.runtime,p=preferenceOf(state);
@@ -89,46 +89,46 @@ function syncConnection(page,state){
   page.querySelector('[data-island-notification-connection-text]').textContent=info.text;
   const subtitles=page.querySelectorAll('.in-module__head p');
   if(r){
-    subtitles[0].textContent=careEnabled(p)&&r.care==='island-off'?t('开启灵动岛后开始提醒','Turn on the island to start reminders'):t('让专注的日常，也有适时的休息','Small pauses for a more comfortable day');
-    subtitles[1].textContent=weatherEnabled(p)?(r.weather==='island-off'?t('开启灵动岛后开始提醒','Turn on the island to start reminders'):r.weather==='waiting'?t('等待所选城市的最新天气','Waiting for fresh weather for your selected city'):t('根据所选城市的天气变化提醒','Alerts for weather changes in your selected city')):t('天气有变化，出门更从容','Stay a step ahead of changing weather');
+    subtitles[0].textContent=careEnabled(p)&&r.care==='island-off'?t('开启灵动岛后开始提醒','Включите остров, чтобы работали напоминания'):t('让专注的日常，也有适时的休息','Небольшие перерывы в течение дня');
+    subtitles[1].textContent=weatherEnabled(p)?(r.weather==='island-off'?t('开启灵动岛后开始提醒','Включите остров, чтобы работали напоминания'):r.weather==='waiting'?t('等待所选城市的最新天气','Ждём свежую погоду для вашего города'):t('根据所选城市的天气变化提醒','Предупреждения о погоде в вашем городе')):t('天气有变化，出门更从容','Узнавайте о смене погоды заранее');
   }
 }
 export function islandNotificationsPage(state){
   const p=preferenceOf(state),disabled=busy(state);
-  const waterEditor=editPanel('water',numberField('waterIntervalMinutes',t('提醒间隔','Reminder interval'),t('分钟','min'),p)+numberField('waterGoal',t('每日目标','Daily goal'),t('杯','cups'),p));
-  const standEditor=editPanel('stand',numberField('standIntervalMinutes',t('提醒间隔','Reminder interval'),t('分钟','min'),p));
-  const sleepEditor=editPanel('sleep',timeField('sleepTime',t('就寝时间','Bedtime'),p)+numberField('sleepLeadMinutes',t('提前提醒','Remind before'),t('分钟','min'),p));
-  const offWorkEditor=editPanel('off-work',timeField('offWorkTime',t('下班时间','End-of-work time'),p)+offWorkStyleField(p));
-  const temperatureEditor=editPanel('temperature',numberField('temperatureDropDegrees',t('降温幅度','Temperature drop'),t('°C','°C'),p));
+  const waterEditor=editPanel('water',numberField('waterIntervalMinutes',t('提醒间隔','Как часто напоминать'),t('分钟','мин'),p)+numberField('waterGoal',t('每日目标','Цель на день'),t('杯','стаканов'),p));
+  const standEditor=editPanel('stand',numberField('standIntervalMinutes',t('提醒间隔','Как часто напоминать'),t('分钟','мин'),p));
+  const sleepEditor=editPanel('sleep',timeField('sleepTime',t('就寝时间','Время сна'),p)+numberField('sleepLeadMinutes',t('提前提醒','Напомнить за'),t('分钟','мин'),p));
+  const offWorkEditor=editPanel('off-work',timeField('offWorkTime',t('下班时间','Конец работы'),p)+offWorkStyleField(p));
+  const temperatureEditor=editPanel('temperature',numberField('temperatureDropDegrees',t('降温幅度','Похолодание'),t('°C','°C'),p));
   const status=noticeStatus(state);
   return [
     '<div class="island-notifications" data-island-notifications>',
-    '<header class="in-page-head"><div><h1 class="settings-component-title">'+t('实时通知','Notifications')+'</h1></div></header>',
+    '<header class="in-page-head"><div><h1 class="settings-component-title">'+t('实时通知','Уведомления')+'</h1></div></header>',
     '<div class="in-layout"><div class="in-column">',
-    '<section class="in-module" data-island-notification-group="care" aria-label="'+t('日常关怀','Daily care')+'">',
-    moduleHead(t('日常关怀','Daily care'),''),
+    '<section class="in-module" data-island-notification-group="care" aria-label="'+t('日常关怀','Забота о себе')+'">',
+    moduleHead(t('日常关怀','Забота о себе'),''),
     '<div class="in-card">',
-    row({id:'water',key:'waterEnabled',label:t('喝水','Drink water'),hint:t('忙碌时，也记得补充水分','Make time to stay hydrated'),group:'care',p,disabled,editor:waterEditor}),
-    row({id:'stand',key:'standEnabled',label:t('久坐','Take a break'),hint:t('起身走走，舒展一下','Stand up and stretch for a moment'),group:'care',p,disabled,editor:standEditor}),
-    row({id:'sleep',key:'sleepEnabled',label:t('睡眠','Bedtime'),hint:t('留一点时间，慢慢结束一天','A gentle reminder to wind down'),group:'care',p,disabled,editor:sleepEditor}),
-    row({id:'off-work',key:'offWorkEnabled',label:t('下班','End of work'),hint:t('到点收尾，安心下班','Wrap up and enjoy your evening'),group:'care',p,disabled,editor:offWorkEditor}),
+    row({id:'water',key:'waterEnabled',label:t('喝水','Попить воды'),hint:t('忙碌时，也记得补充水分','Не забывайте пить воду'),group:'care',p,disabled,editor:waterEditor}),
+    row({id:'stand',key:'standEnabled',label:t('久坐','Сделать перерыв'),hint:t('起身走走，舒展一下','Встаньте и разомнитесь'),group:'care',p,disabled,editor:standEditor}),
+    row({id:'sleep',key:'sleepEnabled',label:t('睡眠','Время сна'),hint:t('留一点时间，慢慢结束一天','Напомнит, что пора готовиться ко сну'),group:'care',p,disabled,editor:sleepEditor}),
+    row({id:'off-work',key:'offWorkEnabled',label:t('下班','Конец рабочего дня'),hint:t('到点收尾，安心下班','Завершайте дела и отдыхайте'),group:'care',p,disabled,editor:offWorkEditor}),
     '</div></section>',
-    '<section class="in-module" data-island-notification-group="weather" aria-label="'+t('天气','Weather')+'">',
-    moduleHead(t('天气','Weather'),''),
+    '<section class="in-module" data-island-notification-group="weather" aria-label="'+t('天气','Погода')+'">',
+    moduleHead(t('天气','Погода'),''),
     '<div class="in-card">',
-    row({id:'severe',key:'weatherSevere',label:t('恶劣天气','Severe weather'),hint:t('留意较强降水、降雪和雷雨','Watch for heavy rain, snow and thunderstorms'),group:'weather',p,disabled}),
-    row({id:'rain',key:'weatherRain',label:t('降雨','Rain'),hint:t('下雨前，提醒带伞','Remember an umbrella before it rains'),group:'weather',p,disabled}),
-    row({id:'temperature',key:'weatherTemperatureDrop',label:t('降温','Temperature drop'),hint:t('气温下降，记得添衣','A little notice when the weather cools'),group:'weather',p,disabled,editor:temperatureEditor}),
+    row({id:'severe',key:'weatherSevere',label:t('恶劣天气','Непогода'),hint:t('留意较强降水、降雪和雷雨','Сильный дождь, снег и гроза'),group:'weather',p,disabled}),
+    row({id:'rain',key:'weatherRain',label:t('降雨','Дождь'),hint:t('下雨前，提醒带伞','Напомнит взять зонт'),group:'weather',p,disabled}),
+    row({id:'temperature',key:'weatherTemperatureDrop',label:t('降温','Похолодание'),hint:t('气温下降，记得添衣','Предупредит о похолодании'),group:'weather',p,disabled,editor:temperatureEditor}),
     '</div></section></div>',
-    '<section class="in-module in-module--messages" data-island-notification-group="messages" aria-label="'+t('消息通知','Messages')+'">',
-    moduleHead(t('消息通知','Messages'),''),
+    '<section class="in-module in-module--messages" data-island-notification-group="messages" aria-label="'+t('消息通知','Сообщения')+'">',
+    moduleHead(t('消息通知','Сообщения'),''),
     '<div class="in-card">',
-    row({id:'update',key:'updateEnabled',label:t('Lume 更新提醒','Lume update reminders'),p,disabled}),
-    row({id:'qq',key:'messagesQQ',label:t('QQ 通知','QQ notifications'),hint:t('接收 QQ 的系统通知或注意提示','QQ system notifications or attention alerts'),group:'messages',p,disabled}),
-    row({id:'wechat',key:'messagesWeChat',label:t('微信提醒','WeChat alerts'),hint:t('仅提示应用有新提醒，不读取聊天正文','App attention alerts without reading chat content'),group:'messages',p,disabled}),
-    row({id:'preview',key:'messagePreview',label:t('显示消息摘要','Show message preview'),hint:t('仅对支持内容预览的通知生效，默认关闭','For notifications that support previews; off by default'),group:'messages',p,disabled}),
-    '<div class="in-connection"><span class="in-connection__symbol">'+icons.bell+'</span><div><div class="in-connection__heading"><span>'+t('消息状态','Message status')+'</span><span class="in-state-tag" data-island-notification-connection-tag>'+h(connection(state).tag)+'</span></div><p data-island-notification-connection-text>'+h(connection(state).text)+'</p></div></div></div>',
-    '<div class="in-preview" aria-label="'+t('通知样式示例','Notification appearance example')+'"><div class="in-preview__label"><span>'+t('在灵动岛上','On your island')+'</span><span>'+t('样式预览','Appearance preview')+'</span></div><div class="in-preview__stage"><div class="in-preview__pill"><span class="in-preview__app">'+icons.bell+'</span><div><strong>'+t('有一条新消息','You have a new message')+'</strong><span>'+t('轻点打开对应应用','Open the app with a click')+'</span></div><span class="in-preview__dot"></span></div></div></div></section>',
+    row({id:'update',key:'updateEnabled',label:t('Lume 更新提醒','Напоминания об обновлениях'),p,disabled}),
+    row({id:'qq',key:'messagesQQ',label:t('QQ 通知','Уведомления QQ'),hint:t('接收 QQ 的系统通知或注意提示','Уведомления QQ из Windows'),group:'messages',p,disabled}),
+    row({id:'wechat',key:'messagesWeChat',label:t('微信提醒','Уведомления WeChat'),hint:t('仅提示应用有新提醒，不读取聊天正文','Только сигнал, без чтения переписки'),group:'messages',p,disabled}),
+    row({id:'preview',key:'messagePreview',label:t('显示消息摘要','Показывать текст сообщения'),hint:t('仅对支持内容预览的通知生效，默认关闭','Если программа это поддерживает. По умолчанию выключено'),group:'messages',p,disabled}),
+    '<div class="in-connection"><span class="in-connection__symbol">'+icons.bell+'</span><div><div class="in-connection__heading"><span>'+t('消息状态','Состояние сообщений')+'</span><span class="in-state-tag" data-island-notification-connection-tag>'+h(connection(state).tag)+'</span></div><p data-island-notification-connection-text>'+h(connection(state).text)+'</p></div></div></div>',
+    '<div class="in-preview" aria-label="'+t('通知样式示例','Пример уведомления')+'"><div class="in-preview__label"><span>'+t('在灵动岛上','На острове')+'</span><span>'+t('样式预览','Как это выглядит')+'</span></div><div class="in-preview__stage"><div class="in-preview__pill"><span class="in-preview__app">'+icons.bell+'</span><div><strong>'+t('有一条新消息','Новое сообщение')+'</strong><span>'+t('轻点打开对应应用','Нажмите, чтобы открыть программу')+'</span></div><span class="in-preview__dot"></span></div></div></div></section>',
     '</div>',
     '<p class="in-status'+(state.islandNotificationsStatus==='error'?' is-error':'')+'" data-island-notification-status role="status" aria-live="polite"'+(status?'':' hidden')+'>'+h(status)+'</p></div>',
   ].join('');

@@ -153,7 +153,7 @@ std::vector<std::wstring> detail::OrganizerIconPathsForViewport(const organizer:
 }
 struct OrganizerSession::Impl {
     struct Entry {
-        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,L"Lume 图标收纳",Limits,Shelf(WidgetWindowPorts{
+        Entry(Impl& owner,std::string id):owner(owner),id(std::move(id)),window(owner.instance,L"Группы значков",Limits,Shelf(WidgetWindowPorts{
             [this](WidgetCanvas& canvas,float w,float h){
                 if(const auto* c=Collection()){
                     const auto now=GetTickCount64();
@@ -611,7 +611,7 @@ struct OrganizerSession::Impl {
                     text.top=rect.top;text.bottom=rect.bottom;
                     const BYTE channel=pass?255:153;
                     direct_write::Style style;style.size=12.f*(editorDpi?editorDpi:96)/96.f;
-                    direct_write::Draw(dib.dc,L"搜索名称或关键词",text,RGB(channel,channel,channel),style);
+                    direct_write::Draw(dib.dc,L"Поиск по названию",text,RGB(channel,channel,channel),style);
                 }
                 GUITHREADINFO caret{};caret.cbSize=sizeof(caret);
                 if(focused&&editorCaretVisible&&GetGUIThreadInfo(GetCurrentThreadId(),&caret)&&caret.hwndCaret==editor)
@@ -660,7 +660,7 @@ struct OrganizerSession::Impl {
                     0,0,0,editorKind==TitleEditor?FW_SEMIBOLD:FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
                     // Subpixel ClearType assumes an opaque known background;
                     // grayscale coverage stays neutral over the live glass.
-                    OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"整理"));
+                    OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,ui_font::Family(L"Упорядочить"));
                 if(replacement){
                     SendMessageW(editor,WM_SETFONT,reinterpret_cast<WPARAM>(replacement),FALSE);
                     if(font)DeleteObject(font);
@@ -807,7 +807,7 @@ struct OrganizerSession::Impl {
             }
             const auto dpi=GetDpiForWindow(hwnd)?GetDpiForWindow(hwnd):96u;
             if(hint!=ghostState){
-                static const wchar_t* hints[]{L"松开以调整顺序",L"拖出窗口以分离",L"松开以分离为新窗口",L"松开以合并到该收纳"};
+                static const wchar_t* hints[]{L"Отпустите, чтобы поменять порядок",L"Вытащите из окна, чтобы отделить",L"Отпустите, чтобы открыть отдельным окном",L"Отпустите, чтобы объединить с этой группой"};
                 WidgetCanvas canvas;WidgetBitmap bitmap;
                 constexpr float w=188,h=48;
                 if(!canvas.Begin(w,h,dpi))return;
@@ -892,7 +892,7 @@ struct OrganizerSession::Impl {
                 const WidgetRect r{(width-size)/2,labelHeight+labelGap,size,size};
                 if(!canvas.ImageBitmap(icons.Find(Wide(found->path)),r,.8f))canvas.Rounded(r,size*.22f,0xffffff,.14f);
                 const auto count=interaction.Dragged().size();
-                const std::wstring label=count>1?L"移除 "+std::to_wstring(count)+L" 项":L"移除";
+                const std::wstring label=count>1?L"Убрать: "+std::to_wstring(count)+L" шт.":L"Убрать";
                 const float labelWidth=canvas.MeasureText(label,12)+22;
                 const WidgetRect pill{(width-labelWidth)/2,0,labelWidth,labelHeight};
                 canvas.Rounded(pill,8,0x1c1c1e,.78f);
@@ -945,8 +945,8 @@ struct OrganizerSession::Impl {
             CloseSearch();
             // The shell host would fail silently; offer to drop the stale entry.
             const auto name=Wide(c->items[index].name);const auto itemId=c->items[index].id;
-            const auto text=L"“"+name+L"”已不存在，可能已被删除或移动。\n是否从收纳中移除？";
-            if(MessageBoxW(window.Handle(),text.c_str(),L"桌面收纳",MB_YESNO|MB_ICONQUESTION)==IDYES){
+            const auto text=L"«"+name+L"» больше нет: файл удалён или перемещён.\nУбрать его из группы?";
+            if(MessageBoxW(window.Handle(),text.c_str(),L"Рабочий стол",MB_YESNO|MB_ICONQUESTION)==IDYES){
                 const auto* current=Collection();
                 for(std::size_t i=0;current&&i<current->items.size();++i)
                     if(current->items[i].id==itemId){Remove(i);break;}
@@ -998,12 +998,12 @@ struct OrganizerSession::Impl {
                 !session.desktopSource.CanRecycle(paths))return;
             const HWND hwnd=window.Handle();
             const auto subject=paths.size()==1
-                ? L"桌面上的“"+std::filesystem::u8path(paths.front()).filename().wstring()+L"”"
-                : L"选中的 "+std::to_wstring(paths.size())+L" 个桌面项目";
-            const auto prompt=L"要将"+subject+L"移入回收站吗？\n\n移入回收站后，可以从回收站恢复。";
+                ? L"с рабочего стола «"+std::filesystem::u8path(paths.front()).filename().wstring()+L"»"
+                : L"выбранные значки ("+std::to_wstring(paths.size())+L" шт.)";
+            const auto prompt=L"Переместить "+subject+L" в корзину?\n\nПотом можно восстановить из корзины.";
             // Both the confirmation and the Shell operation pump window messages.
             session.applying=true;
-            const int choice=MessageBoxW(hwnd,prompt.c_str(),L"移入回收站",MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
+            const int choice=MessageBoxW(hwnd,prompt.c_str(),L"В корзину",MB_OKCANCEL|MB_ICONWARNING|MB_DEFBUTTON2);
             if(choice!=IDOK || !IsWindow(hwnd) || session.stopped){
                 session.applying=false;
                 return;
@@ -1742,7 +1742,7 @@ struct OrganizerSession::Impl {
                 loaded.state==organizer::LoadState::Failed?"failed":"fresh"},{"error",error},{"width",width},
             {"height",height},{"result",applied?"applied":"snapshot"},{"saved",saved},
             {"selectedCollectionId",shownTab?shownTab->id:organizer::DefaultCollectionId},
-            {"title",shownTab?shownTab->title:"桌面收纳"},{"count",shownTab?shownTab->items.size():0},{"mode",collapsed?"collapsed":"expanded"},
+            {"title",shownTab?shownTab->title:"Рабочий стол"},{"count",shownTab?shownTab->items.size():0},{"mode",collapsed?"collapsed":"expanded"},
             {"layout",host&&host->layout==organizer::Layout::List?"list":"icons"},{"collections",std::move(collections)}};
         value["iconScale"]=host?host->iconScale:70;
         value["iconSpacing"]=host?host->iconSpacing:organizer::DefaultIconSpacing;
@@ -1929,7 +1929,7 @@ struct OrganizerSession::Impl {
         const bool transparent=collection&&collection->transparent;
         const bool acrylic=collection&&collection->acrylic;
         const bool ok=Apply([&](auto& value){
-            const auto change=organizer::CreateCollection(value,id,u8"新建收纳",
+            const auto change=organizer::CreateCollection(value,id,u8"Новая группа",
                 organizer::Bounds{bounds.x+32,bounds.y+32,organizer::NewCollectionDefaultWidth,organizer::NewCollectionDefaultHeight});
             if(change==organizer::Change::Changed){
                 auto* added=organizer::Find(value,id);
@@ -2126,24 +2126,24 @@ struct OrganizerSession::Impl {
                 ?answer:IDCANCEL;
         };
         if(tabId==organizer::DefaultCollectionId){
-            if(fromMenu&&confirm(L"停用后，桌面上的所有收纳盒都会隐藏。可在设置中重新开启，收纳内容和原文件都会保留。",
-                L"停用图标收纳",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
+            if(fromMenu&&confirm(L"Все группы на рабочем столе скроются. Их можно снова включить в настройках: содержимое и файлы сохранятся.",
+                L"Выключить группы значков",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
             const bool ok=Apply([](auto& s){organizer::Find(s,organizer::DefaultCollectionId)->enabled=false;});
             Publish(!ok);return;
         }
         int choice=IDNO;
         if(tab->items.empty()){
             if(fromMenu){
-                const auto text=L"要删除空收纳盒“"+Wide(tab->title)+L"”吗？";
-                if(confirm(text.c_str(),L"删除此收纳盒",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
+                const auto text=L"Удалить пустую группу «"+Wide(tab->title)+L"»?";
+                if(confirm(text.c_str(),L"Удалить эту группу",MB_OKCANCEL|MB_ICONQUESTION)!=IDOK)return;
             }
         }else{
             const auto* root=organizer::Find(state,organizer::DefaultCollectionId);
-            const auto target=Wide(root?root->title:u8"桌面收纳");
-            const auto text=L"删除收纳“"+Wide(tab->title)+L"”？\n\n其中有 "+std::to_wstring(tab->items.size())+
-                L" 个图标，原文件不会被删除。\n\n是：把图标移到“"+target+L"”后删除\n否：直接删除\n取消：保留这个收纳";
+            const auto target=Wide(root?root->title:u8"Рабочий стол");
+            const auto text=L"Удалить группу «"+Wide(tab->title)+L"»?\n\nВ ней значков: "+std::to_wstring(tab->items.size())+
+                L". Сами файлы не удалятся.\n\nДа: перенести значки в «"+target+L"» и удалить группу\nНет: просто удалить группу\nОтмена: оставить как есть";
             applying=true;
-            choice=MessageBoxW(entry.window.Handle(),text.c_str(),L"删除此收纳盒",MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON3);
+            choice=MessageBoxW(entry.window.Handle(),text.c_str(),L"Удалить эту группу",MB_YESNOCANCEL|MB_ICONQUESTION|MB_DEFBUTTON3);
             applying=false;
             if(stopped||(choice!=IDYES&&choice!=IDNO))return;
             const auto found=entries.find(hostId);

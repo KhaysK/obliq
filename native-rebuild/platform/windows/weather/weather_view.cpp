@@ -39,12 +39,12 @@ std::wstring WeatherHourLabel(std::string_view value){
 }
 std::wstring WeatherStatus(const WeatherReading& reading){
     if(reading.error==weather::ProviderError::InvalidLocation)
-        return reading.snapshot?L"IP 定位失败 · 显示上次天气":L"IP 定位失败，可重试或选择城市";
+        return reading.snapshot?L"Место не определено · показана прошлая погода":L"Место не определено, повторите или выберите город";
     if(reading.error!=weather::ProviderError::None)
-        return reading.snapshot?L"更新失败 · 显示上次天气":L"定位或天气不可用，可在设置中选择城市";
-    if(reading.loading&&reading.snapshot)return L"正在更新 · 显示上次天气";
-    if(reading.cacheWriteFailed)return L"天气已更新，本地缓存保存失败";
-    if(reading.snapshot&&reading.snapshot->approximateLocation)return L"IP 估算 · 可在设置中选择城市";
+        return reading.snapshot?L"Не обновилось · показана прошлая погода":L"Нет места или погоды, выберите город в настройках";
+    if(reading.loading&&reading.snapshot)return L"Обновляем · показана прошлая погода";
+    if(reading.cacheWriteFailed)return L"Погода обновлена, но не сохранена";
+    if(reading.snapshot&&reading.snapshot->approximateLocation)return L"Место по IP · город можно выбрать в настройках";
     return {};
 }
 std::wstring FitWeatherLabel(WidgetCanvas& canvas,const std::wstring& text,float width){

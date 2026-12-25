@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
         Check(session.Restore() && !session.Running() && files.data.empty(), "fresh session stays disabled and does not write");
         auto state = Json(session.State());
         Check(state["enabled"] == false && state["autoHideDelay"] == 5 &&
-              state["enableAutoHide"] == false && state["showIconsOnAnyInput"] == true &&
+              state["enableAutoHide"] == false && state["showIconsOnAnyInput"] == false &&
               state["loadStatus"] == "fresh", "automatic hiding defaults to off in page state");
         Check(!session.HandlePage(ui::PageCommand::WeatherEnable), "unrelated feature command ignored");
         auto reply = session.HandlePage(ui::PageCommand::IconsAutoHideOff);
@@ -150,7 +150,7 @@ int main(int argc, char** argv) {
               "explicit automatic hiding survives application shutdown");
         auto reply = session.HandlePage(ui::PageCommand::IconsReset);
         Check(reply && Json(*reply)["saved"] == true && Json(*reply)["autoHideDelay"] == 5 &&
-              Json(*reply)["enableAutoHide"] == false && Json(*reply)["showIconsOnAnyInput"] == true &&
+              Json(*reply)["enableAutoHide"] == false && Json(*reply)["showIconsOnAnyInput"] == false &&
               Json(*reply)["enabled"] == true, "reset disables automatic hiding but preserves feature enable");
         reply = session.HandlePage(ui::PageCommand::IconsDisable);
         Check(reply && Json(*reply)["saved"] == true && !session.Running() &&

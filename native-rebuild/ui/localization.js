@@ -1,6 +1,7 @@
 import {Converter} from './vendor/opencc-js.js';
 
-let language = "zh-CN";
+// The "en" slot holds the Russian texts; no other language is maintained.
+let language = "en";
 const convertTraditional = Converter({from:"cn",to:"tw"});
 const traditionalCache = new Map();
 
@@ -15,7 +16,7 @@ export function localizeChinese(value, locale = language) {
 
 // Persistence and rendering belong to the caller; only explicit UI copy is translated.
 export function setLanguage(value) {
-  language = value === "en" || value === "zh-TW" ? value : "zh-CN";
+  language = value === "zh-CN" || value === "zh-TW" ? value : "en";
   return language;
 }
 
