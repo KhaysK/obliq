@@ -32,6 +32,9 @@ std::optional<WallpaperPageCommand> ParseWallpaperPageJson(std::wstring_view inp
         else if(name=="refreshVideos")command.action=WallpaperAction::RefreshVideos;
         else if(name=="refreshSteam")command.action=WallpaperAction::RefreshSteam;
         else if(name=="openSteam")command.action=WallpaperAction::OpenSteam;
+        // The site is one of ours, never an address from the page.
+        else if(name=="openMotionBgs"){command.action=WallpaperAction::OpenSite;command.id="motionbgs";}
+        else if(name=="openWallhaven"){command.action=WallpaperAction::OpenSite;command.id="wallhaven";}
         else if(name=="import")command.action=WallpaperAction::Import;
         else if(name=="stopAll")command.action=WallpaperAction::StopAll;
         else if(name=="cancel")command.action=WallpaperAction::Cancel;

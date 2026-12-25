@@ -310,6 +310,7 @@ struct WallpaperSession::Impl {
     lume::wallpaper::PlaybackPreferencesStore preferencesStore{files};
     lume::wallpaper::PlaybackPreferences preferences;
     lume::wallpaper::Library library;
+    std::vector<std::string> siteDownloads;
     lume::wallpaper::SteamWorkshop steam;  // its items are in library
     lume::wallpaper::CatalogCache catalogCache;
     std::vector<lume::wallpaper::CatalogItem> catalog;
@@ -1206,6 +1207,14 @@ struct WallpaperSession::Impl {
             });
         });
     }
+    fs::path SiteDownloads()const{return fs::u8path(options.root)/"site-downloads";}
+    void AddSiteDownloads() {
+        if(networkBusy||siteDownloads.empty())return;
+        const auto count=(std::min)(siteDownloads.size(),MaxImportFiles);
+        std::vector<std::string> files(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
+        siteDownloads.erase(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
+        ImportFiles(std::move(files),operationCancellation);
+    }
     void ImportFiles(std::vector<std::string> imported,std::uint64_t requestCancellation) {
         if (imported.empty()) return;
         if (networkBusy) { error="WALLPAPER_BUSY"; Publish(); return; }
@@ -1238,6 +1247,9 @@ struct WallpaperSession::Impl {
                         if(importedCount>=MaxImportFiles){remember("WALLPAPER_IMPORT_LIMIT");break;}
                         if(cancelled())break;
                         const auto result=isolated.ImportLocal(source.u8string(),&cancel);
+                        if(source.parent_path().parent_path()==SiteDownloads()) {
+                            std::error_code ignored;fs::remove_all(source.parent_path(),ignored);
+                        }
                         if(result.ok)++importedCount;
                         else {
                             remember(result.error);
@@ -1268,6 +1280,7 @@ struct WallpaperSession::Impl {
         case Action::RefreshVideos:Refresh(true);break;
         case Action::RefreshSteam:if(ReadSteam())Publish();break;
         case Action::OpenSteam:break; // Done in HandlePage, on the UI thread.
+        case Action::OpenSite:break;  // Done by the application, which owns the window.
         case Action::Download:RequestDownload(command.id,{},requestCancellation);break;
         case Action::Apply:case Action::ApplyAll:RequestApply(command,requestCancellation);break;
         case Action::Like: {
@@ -1684,6 +1697,7 @@ struct WallpaperSession::Impl {
         if(!loaded.ok){error=loaded.error;writable=false;loadStatus="failed";}
         else if(!options.includedDirectory.empty())(void)library.InstallIncluded(options.includedDirectory);
         (void)ReadSteam();
+        {std::error_code ignored;fs::remove_all(SiteDownloads(),ignored);} // Left by a crash.
         const auto config=preferencesStore.Load(SettingsPath());
         preferences=config.value;writable=writable&&config.writable;
         loadStatus=writable?(library.Recovered()?"recovered":config.status):"failed";
@@ -1732,6 +1746,7 @@ struct WallpaperSession::Impl {
             if(rejected.exchange(false)&&!stopping){error="WALLPAPER_BUSY";Publish();}
             if(!stopping) {
                 AdvanceDownloads();
+                AddSiteDownloads();
                 Poll();
                 if(frameSweepAt&&GetTickCount64()>=frameSweepAt)SweepFrames();
             }
@@ -1880,6 +1895,11 @@ bool WallpaperSession::IsOfficialId(std::string_view id)const {
 }
 std::wstring WallpaperSession::MediaDirectory()const {
     return impl_->options.root.empty()?std::wstring{}:(fs::u8path(impl_->options.root)/"media").wstring();
+}
+fs::path WallpaperSession::SiteDownloads()const{return impl_->SiteDownloads();}
+void WallpaperSession::AddSiteDownload(const std::wstring& path) {
+    if(impl_->stopping||path.empty())return;
+    impl_->Enqueue([self=impl_.get(),file=Utf8(path)]{self->siteDownloads.push_back(file);});
 }
 std::wstring WallpaperSession::SteamFolder()const {
     std::lock_guard<std::mutex> lock(impl_->snapshotMutex);

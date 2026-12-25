@@ -235,6 +235,7 @@ lume_enable_native_warnings(lume-ui-integrity)
 
 add_library(lume-page-window STATIC
   platform/windows/webview_page_window.cpp
+  platform/windows/wallpaper_site_window.cpp
   platform/windows/webview_process_memory.cpp
 )
 target_include_directories(lume-page-window PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

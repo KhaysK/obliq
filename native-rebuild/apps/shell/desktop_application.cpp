@@ -51,6 +51,7 @@
 #include "platform/windows/reminder/local_reminder_runtime.h"
 #include "platform/windows/shell_activation.h"
 #include "platform/windows/steam_location.h"
+#include "platform/windows/wallpaper_site_window.h"
 #include "platform/windows/music_system_fonts.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
@@ -580,6 +581,7 @@ struct DesktopApplication::State {
                     }
                     account.HandleWallpaper(command);
                 }
+                else if(command.action==ui::WallpaperAction::OpenSite)OpenWallpaperSite(command.id);
                 else wallpaper.HandlePage(command,window.Handle());
             },
             wallpaper.MediaDirectory(),
@@ -992,7 +994,7 @@ struct DesktopApplication::State {
         lifecycle.Add({"settings-join",160,{},[this]{applicationSettings.JoinShutdown();return true;},{}});
         lifecycle.Add({"reminders",180,{},stop(reminders),[this]{return reminders.HasWork();}});
     }
-    ~State(){todos->SetChanged({});lifecycle.Shutdown();}
+    ~State(){wallpaperSite.Close();todos->SetChanged({});lifecycle.Shutdown();}
     ReminderAppearance Appearance()const{
         const auto& p=calendar->Snapshot();ReminderAppearance out;
         const auto color=[](calendar::Rgba value){return RGB((value.rgb>>16)&255,(value.rgb>>8)&255,value.rgb&255);};
@@ -1005,6 +1007,16 @@ struct DesktopApplication::State {
         Post(reminders.Error()==LocalReminderError::None
             ?L"{\"version\":1,\"type\":\"reminder-status\",\"available\":true}"
             :L"{\"version\":1,\"type\":\"reminder-status\",\"available\":false}");
+    }
+    // Free wallpapers from the internet: the site opens in a window of ours.
+    void OpenWallpaperSite(const std::string& id) {
+        if(exiting||options.verification)return;
+        const bool pictures=id=="wallhaven";
+        (void)wallpaperSite.Open(instance,{pictures?L"Wallhaven":L"MotionBGS",
+            pictures?L"https://wallhaven.cc/toplist":L"https://motionbgs.com/",pictures?L"wallhaven.cc":L"motionbgs.com",
+            pictures?Tr(L"Откройте картинку, нажмите на неё правой кнопкой и сохраните. Она сама попадёт в «Мои обои».")
+                    :Tr(L"Выберите обои и скачайте их кнопкой на сайте. Они сами попадут в «Мои обои»."),
+            wallpaper.SiteDownloads(),[this](std::wstring path){if(!exiting)wallpaper.AddSiteDownload(path);}});
     }
     void Wake(){if(thread)PostThreadMessageW(thread,lume::window_ids::ShellWakeMessage,0,0);}
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
@@ -1543,6 +1555,7 @@ struct DesktopApplication::State {
     std::deque<ui::MusicPageCommand> musicCommands;
     LocalReminderRuntime reminders;
     WebViewPageWindow window;
+    WallpaperSiteWindow wallpaperSite;
     std::optional<ManagerPage> navigation;
     ApplicationTray* diagnosticTray=nullptr;
     ULONGLONG lastDiagnosticNotice=0;

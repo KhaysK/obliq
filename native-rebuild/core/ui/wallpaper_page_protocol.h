@@ -8,7 +8,7 @@ namespace lume::ui {
 enum class WallpaperAction {
     Snapshot, Refresh, Import, StopAll, Download, Cancel, Remove, Apply,
     Pause, Resume, Stop, Fit, Volume, PauseFullscreen, Preview, EndPreview, Like, ApplyAll, Stats, EndStats,
-    RefreshVideos, CancelDownload, RefreshSteam, OpenSteam
+    RefreshVideos, CancelDownload, RefreshSteam, OpenSteam, OpenSite
 };
 struct WallpaperPageCommand {
     WallpaperAction action = WallpaperAction::Snapshot;

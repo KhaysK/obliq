@@ -205,6 +205,12 @@ function wallpaperSteamCard() {
   const label=t('Открыть Мастерскую Steam',"Open the Steam Workshop");
   return `<button class="wallpaper-card wallpaper-import-card wallpaper-steam-card" data-wallpaper-action="openSteam"><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("plus")}</div><span class="wallpaper-steam-label">${label}</span></button>`;
 }
+// Free sites; each opens in a window of the program.
+function wallpaperSiteCards() {
+  const sites=[["openMotionBgs","MotionBGS",t('Живые обои, больше 10 000',"10,000+ live wallpapers")],
+    ["openWallhaven","Wallhaven",t('Картинки, большая подборка',"Pictures, a large collection")]];
+  return sites.map(([action,name,about])=>`<button class="wallpaper-card wallpaper-import-card wallpaper-steam-card wallpaper-site-card" data-wallpaper-action="${action}"><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("download")}</div><span class="wallpaper-steam-label">${name}<small>${about}</small></span></button>`).join("");
+}
 function wallpaperSteamGrid(state,{items,query,page}) {
   const {status}=state.wallpaper.steam;
   const hint=items.length ? "" : query ? t('Таких обоев нет',"No matching wallpapers found") :
@@ -241,7 +247,8 @@ function wallpaperGrid(state,collection) {
   if (source==="steam") return wallpaperSteamGrid(state,collection);
   const transfers=source==="local" ? wallpaperTransfers(state) : "";
   const importCard=source==="local" && page===1 && !query && kind==="all" ? wallpaperImportCard(state) : "";
-  if (source==="official" && !items.length && state.wallpaper.catalogStatus==="loading") return wallpaperLoadingCards();
+  const sites=source==="official" && page===1 && !query ? wallpaperSiteCards() : "";
+  if (source==="official" && !items.length && state.wallpaper.catalogStatus==="loading") return sites + wallpaperLoadingCards();
   let empty="";
   // Each collection loads independently: a failed video catalog next to a
   // loaded image catalog is a failure, not an empty official library.
@@ -249,7 +256,7 @@ function wallpaperGrid(state,collection) {
   const collectionFailed=source==="official" && !query && state.wallpaper.catalogStatus!=="loading" &&
     (kind==="all" ? failedKinds.length>0 : failedKinds.includes(kind));
   if (!items.length && collectionFailed) {
-    return `<div class="empty" role="status">${t('Не удалось загрузить каталог. Попробуйте ещё раз.',"Could not load the official library. Please try again.")} <button class="wallpaper-retry" data-wallpaper-action="refresh"${disabled(wallpaperBusy(state))}>${t('Повторить',"Retry")}</button></div>`;
+    return `${sites}<div class="empty${sites?" wallpaper-library-empty":""}" role="status">${t('Не удалось загрузить каталог. Попробуйте ещё раз.',"Could not load the official library. Please try again.")} <button class="wallpaper-retry" data-wallpaper-action="refresh"${disabled(wallpaperBusy(state))}>${t('Повторить',"Retry")}</button></div>`;
   }
   if (!items.length && (!transfers || query || kind!=="all")) {
     empty=query || kind==="image" ? t('Таких обоев нет',"No matching wallpapers found") :
@@ -258,8 +265,8 @@ function wallpaperGrid(state,collection) {
       state.wallpaper.catalogStatus==="failed" ? t('Не удалось загрузить каталог. Попробуйте ещё раз.',"Could not load the official library. Please try again.") :
       state.wallpaper.catalogStatus==="idle" ? t('Готовим каталог…',"Preparing official wallpapers…") : t('В каталоге нет обоев',"No official wallpapers");
   }
-  return transfers + importCard + items.map((item,index)=>wallpaperCard(item,source,index<8)).join("") +
-    (empty?`<div class="empty${importCard?" wallpaper-library-empty":""}" role="status">${empty}</div>`:"");
+  return transfers + importCard + sites + items.map((item,index)=>wallpaperCard(item,source,index<8)).join("") +
+    (empty?`<div class="empty${importCard || sites?" wallpaper-library-empty":""}" role="status">${empty}</div>`:"");
 }
 function wallpaperLibraryFooter(state,collection) {
   const notice=wallpaperNotice(state);

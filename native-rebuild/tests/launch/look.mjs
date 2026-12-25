@@ -97,6 +97,51 @@ if (step === 'steam') {
   if (film.startsWith('0x')) throw new Error('The preview does not play');
   if (!/^playing\s+steam-111/.test(state)) throw new Error('The Steam wallpaper does not play');
 }
+// A real site in a window of the program: one wallpaper is downloaded with the
+// site's own button and has to appear in "My wallpapers".
+if (step === 'site') {
+  for (let i = 0; i < 8 && !await run(`return !!document.querySelector('[data-view="wallpaperOfficial"]')`); ++i) {
+    await run(`document.querySelector('.settings-side-nav__back,[data-action="back"],[data-back]')?.click()`); await pause(700);
+  }
+  const count = async () => {
+    await run(`document.querySelector('[data-view="wallpaperLocal"]').click()`); await pause(1500);
+    return run(`return [...document.querySelectorAll('[data-wallpaper-source="local"] .CardTitle')].map(e=>e.innerText)`);
+  };
+  const before = await count();
+  await run(`document.querySelector('[data-view="wallpaperOfficial"]').click()`); await pause(2500);
+  await picture('katalog.png'); await check('the catalog');
+  await run(`document.querySelector('[data-wallpaper-action="openMotionBgs"]').click()`);
+  let target = null;
+  for (let i = 0; i < 40 && !target; ++i) {
+    await pause(1000);
+    target = (await (await fetch('http://127.0.0.1:9222/json')).json()).find(item => item.type === 'page' && item.url.startsWith('https://motionbgs.com'));
+  }
+  if (!target) throw new Error('The window with the site did not open');
+  const site = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((done, fail) => { site.onopen = done; site.onerror = fail; });
+  const replies = new Map(); let number = 0;
+  site.onmessage = event => { const m = JSON.parse(event.data); replies.get(m.id)?.(m); replies.delete(m.id); };
+  const there = (method, params) => new Promise(done => { const id = ++number; replies.set(id, done); site.send(JSON.stringify({id, method, params})); });
+  const ask = async expression => (await there('Runtime.evaluate', {expression, returnByValue: true, userGesture: true})).result?.result?.value;
+  const shot = async name => writeFileSync(join(folder, name), Buffer.from((await there('Page.captureScreenshot', {format: 'png'})).result.data, 'base64'));
+  await pause(8000);
+  console.log('Site:', await ask('location.href+" | "+document.title'));
+  await shot('sait.png');
+  // Leaving the site is refused, a wallpaper of the site opens.
+  await ask(`location.href='https://example.com/'`); await pause(3000);
+  const stayed = await ask('location.host');
+  await ask(`[...document.querySelectorAll('a[href]')].find(a=>/^\\/[a-z0-9-]+$/.test(a.getAttribute('href'))&&a.querySelector('img')).click()`); await pause(6000);
+  console.log('Wallpaper:', await ask('location.href+" | "+document.title'), '| stayed on', stayed);
+  await shot('sait-oboi.png');
+  console.log('Button:', await ask(`(()=>{const a=document.querySelector('a[href*="/dl/hd"]');a.click();return a.innerText})()`));
+  let after = before;
+  for (let i = 0; i < 40 && after.length <= before.length; ++i) { await pause(2000); after = await count(); }
+  site.close();
+  await picture('posle-saita.png');
+  console.log('Added:', after.filter(title => !before.includes(title)).join(', '));
+  if (stayed !== 'motionbgs.com') throw new Error('The window left the site');
+  if (after.length <= before.length) throw new Error('The downloaded wallpaper is not in the library');
+}
 if (step === 'widgets') {
   for (const scope of ['dynamicIsland', 'dock', 'clock', 'calendar', 'weather', 'todayTodo', 'performance', 'countdown', 'pomodoro'])
     { console.log(scope, await send(scope, 'enabled', true)); await pause(1200); }

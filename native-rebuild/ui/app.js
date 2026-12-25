@@ -644,7 +644,7 @@ function wallpaperAction(button) {
     requestWallpaper(action,{display:button.dataset.wallpaperDisplay || state.wallpaperDisplay});
   }
   else if (action==="pauseFullscreen") requestWallpaper(action,{value:!state.wallpaper.pauseFullscreen});
-  else if (action==="openSteam") bridge.wallpaper(action);
+  else if (["openSteam","openMotionBgs","openWallhaven"].includes(action)) bridge.wallpaper(action);
   else if (["refresh","import","stopAll","cancel"].includes(action)) requestWallpaper(action);
 }
 function request(scope, key, ...values) {
