@@ -1,19 +1,15 @@
 name: Сборка программы
 on:
   push:
-    branches: [russkaya-versiya]
-  pull_request:
-    branches: [main]
+    branches: [main, russkaya-versiya]
   workflow_dispatch:
 concurrency:
-  group: build-${{ github.head_ref || github.ref_name }}
+  group: build-${{ github.ref_name }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   windows:
-    # Ветка собирается при отправке; второй запуск для PR из неё не нужен.
-    if: github.event_name != 'pull_request' || github.head_ref != 'russkaya-versiya'
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:
