@@ -11,7 +11,7 @@ function* files(folder) {
     const path = folder + '/' + entry.name;
     if (skip.test(path)) continue;
     if (entry.isDirectory()) yield* files(path);
-    else if (/\.(js|css|html|json|cpp|h|inc|rc|cmake|md|ps1|in|manifest)$/.test(entry.name)) yield path;
+    else if (/\.(m?js|css|html|json|cpp|h|inc|rc|cmake|md|ps1|in|manifest)$/.test(entry.name)) yield path;
   }
 }
 // The program is in Russian and English only. One parser still knows the

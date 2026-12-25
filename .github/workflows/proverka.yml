@@ -21,7 +21,7 @@ jobs:
       - name: Готовый архив
         shell: bash
         run: |
-          gh release download "sborka-$GITHUB_REF_NAME" --pattern uyut-desktop.zip
+          gh release download "sborka-russkaya-versiya" --pattern uyut-desktop.zip
           mkdir -p out && 7z x -y -oout uyut-desktop.zip > /dev/null
           bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
       - name: Пробный запуск
@@ -30,4 +30,4 @@ jobs:
       - name: Снимки экрана в Releases
         if: always()
         shell: pwsh
-        run: gh release upload "sborka-$env:GITHUB_REF_NAME" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
+        run: gh release upload "sborka-russkaya-versiya" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber

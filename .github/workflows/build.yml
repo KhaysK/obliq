@@ -55,17 +55,17 @@ jobs:
           New-Item -ItemType Directory -Force "$o/included-wallpapers" | Out-Null
           Copy-Item wallpapers/* "$o/included-wallpapers" -Recurse -Exclude source
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
-          Copy-Item LICENSE, THIRD-PARTY.md, README.md, CHANGELOG.md $o
+          Copy-Item LICENSE, THIRD-PARTY.md, README.md, README.en.md, CHANGELOG.md $o
       - name: Архив в Releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           Compress-Archive out/uyut-desktop uyut-desktop.zip
-          # Один черновой выпуск на ветку, каждая сборка заменяет архив в нём.
-          $tag = "sborka-$env:GITHUB_REF_NAME"
+          # Выпуск один на все ветки: ссылка на скачивание не меняется, архив в нём заменяется.
+          $tag = "sborka-russkaya-versiya"
           gh release view $tag *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $tag --prerelease --target $env:GITHUB_SHA --title "Последняя сборка ($env:GITHUB_REF_NAME)" --notes "Архив заменяется при каждой сборке." }
+          if ($LASTEXITCODE -ne 0) { gh release create $tag --prerelease --target $env:GITHUB_SHA --title "Последняя сборка" --notes "Архив заменяется при каждой сборке." }
           gh release upload $tag uyut-desktop.zip --clobber
           exit $LASTEXITCODE
       - name: Значки на настоящем окне Windows
@@ -80,4 +80,4 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "sborka-$env:GITHUB_REF_NAME" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
+        run: gh release upload "sborka-russkaya-versiya" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
