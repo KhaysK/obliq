@@ -36,6 +36,16 @@ inline std::vector<window::PhysicalRect> Occupied(HWND own,HMONITOR monitor) {
     },reinterpret_cast<LPARAM>(&data));
     return data.rects;
 }
+// Asks every widget to draw its texts again. A clock change does the same.
+inline void RedrawTexts() {
+    EnumWindows([](HWND w,LPARAM)->BOOL{
+        DWORD pid=0;GetWindowThreadProcessId(w,&pid);
+        wchar_t cls[96]{};GetClassNameW(w,cls,96);
+        if(pid==GetCurrentProcessId()&&(lume::window_ids::HasDesktopClassPrefix(cls)||GetPropW(w,lume::window_ids::DesktopWidgetProp)))
+            PostMessageW(w,WM_TIMECHANGE,0,0);
+        return TRUE;
+    },0);
+}
 // Where a widget shown for the first time goes: top-right of the work area,
 // clear of the other Lume desktop windows. Margin and gap are in DIP.
 inline POINT FirstPosition(HWND own,HMONITOR monitor,const RECT& work,SIZE size,unsigned dpi,int marginDip=32,int gapDip=16) {

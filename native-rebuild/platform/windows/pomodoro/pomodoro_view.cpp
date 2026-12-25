@@ -39,7 +39,7 @@ void Glyph(WidgetCanvas& c,PomodoroControl control,bool running,WidgetRect r,std
 }
 bool Fresh(const pomodoro::Snapshot& s){return !s.running&&s.remaining>=s.length;}
 // What pressing the main button does now.
-const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?Tr(L"Пауза"):Fresh(s)?Tr(L"Начало"):Tr(L"Продолжить");}
+const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?Tr(L"Пауза"):Tr(L"Старт");}
 }
 std::wstring PomodoroTime(std::int64_t milliseconds){
     // Rounded up, so a phase starts on its full length and ends on 00:00.
@@ -84,7 +84,7 @@ void DrawPomodoro(WidgetCanvas& c,float width,float height,const pomodoro::Snaps
     default:{
         // The small square: what to do, the time, and a row of start, the
         // rounds and reset.
-        const std::wstring title=s.running?phase+Tr(L" идёт"):Fresh(s)?std::wstring(Tr(L"Начало"))+(focus?Tr(L"Работа"):Tr(L"Перерыв")):Tr(L"На паузе");
+        const std::wstring title=s.running||Fresh(s)?phase:std::wstring(Tr(L"На паузе"));
         c.Text(title,f.At(8,18,136,18),12*k,rgb,.92f*a,WidgetTextWeight::Normal,WidgetTextAlign::Center);
         c.Text(time,f.At(8,38,136,60),Fitted(c,time,40*k,126*k,kBold),rgb,a,kBold,WidgetTextAlign::Center);
         // A circle per round: filled once its focus session is done.

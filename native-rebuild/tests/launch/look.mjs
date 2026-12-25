@@ -70,7 +70,10 @@ if (step === 'play') {
 if (step === 'widgets') {
   for (const scope of ['dynamicIsland', 'dock', 'clock', 'calendar', 'weather', 'todayTodo', 'performance', 'countdown', 'pomodoro'])
     { console.log(scope, await send(scope, 'enabled', true)); await pause(1200); }
-  await pause(15000);
+  console.log('city', await send('weather', 'city', 'geo-532096'));
+  for (const scope of ['todayTodo', 'performance', 'countdown', 'pomodoro']) { await send(scope, 'enabled', false); await pause(500); }
+  await pause(20000);
+  console.log('Weather:', await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='weather-state'){w.removeEventListener('message',f);done(JSON.stringify(m).slice(0,600))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().send('weather','refresh'));setTimeout(()=>done('no answer'),8000)})`));
 }
 if (step === 'pages') {
   const names = ['icons','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];

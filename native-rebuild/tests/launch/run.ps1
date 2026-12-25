@@ -37,7 +37,8 @@ Shot stol-vidzhety
 Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
 Start-Sleep 5
 Look english
-Start-Sleep 3
+(New-Object -ComObject Shell.Application).MinimizeAll()
+Start-Sleep 4
 Shot stol-english
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }

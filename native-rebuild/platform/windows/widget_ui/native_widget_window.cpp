@@ -355,6 +355,8 @@ struct NativeWidgetWindow::State {
         }
         switch(message){
             case WM_ERASEBKGND:return 1;
+            // Also sent by the program itself after a change of language.
+            case WM_TIMECHANGE:if(!s->stopping&&IsWindowVisible(hwnd))s->Paint();return 0;
             case WM_PAINT:{PAINTSTRUCT paint{};BeginPaint(hwnd,&paint);EndPaint(hwnd,&paint);return 0;}
             case WM_PRINTCLIENT:{
                 if(!s->bitmap.pixels.empty()){
