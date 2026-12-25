@@ -31,6 +31,7 @@ foreach(name IN ITEMS
     screenshot_model_test
     service_container_test
     settings_store_test
+    steam_workshop_test
     todo_repository_test
     wallpaper_page_protocol_test
     wallpaper_preferences_test

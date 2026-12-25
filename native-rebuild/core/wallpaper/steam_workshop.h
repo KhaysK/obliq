@@ -1,0 +1,29 @@
+#pragma once
+
+#include "core/wallpaper/library.h"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace lume::wallpaper {
+
+// Wallpapers that Steam has downloaded for Wallpaper Engine. They stay where
+// Steam keeps them: nothing is copied, changed or removed here.
+struct SteamWorkshop {
+    enum class Status { NoSteam, NoEngine, Ready };
+    Status status = Status::NoSteam;
+    std::string folder;              // steamapps/workshop/content/431960, or empty
+    std::vector<LibraryEntry> items; // the video wallpapers, newest first
+    // Scenes, web pages and programs: only Wallpaper Engine itself can show them.
+    std::size_t other = 0;
+};
+
+inline constexpr const char* kSteamWallpaperApp = "431960";
+
+// steamDirectory is where Steam is installed; games may be on other drives too.
+SteamWorkshop ReadSteamWorkshop(const std::string& steamDirectory) noexcept;
+// "Моё видео.mp4" -> "%D0%9C...%20....mp4", for an address.
+std::string UrlPath(const std::string& relative);
+
+} // namespace lume::wallpaper

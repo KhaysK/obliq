@@ -50,6 +50,7 @@
 #include "platform/windows/webview_page_window.h"
 #include "platform/windows/reminder/local_reminder_runtime.h"
 #include "platform/windows/shell_activation.h"
+#include "platform/windows/steam_location.h"
 #include "platform/windows/music_system_fonts.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/widget_ui/LumeWidgetPositionEditor.h"
@@ -529,7 +530,7 @@ struct DesktopApplication::State {
             [this](std::string id,std::string source,std::function<void(std::string)> completed){
                 if(exiting){completed("WALLPAPER_CANCELLED");return;}
                 account.AuthorizeWallpaperDownload(std::move(id),std::move(source),std::move(completed));}),
-            Poster()),
+            [this](const std::wstring& message){window.ShowSteamFolder(wallpaper.SteamFolder());Post(message);Wake();}),
         musicBackground(MusicBackgroundOptions(this->options,[this]{Wake();}),files),
         account(instance,AccountOptions(this->options),
             Poster()),
@@ -1296,6 +1297,7 @@ struct DesktopApplication::State {
         Post(taskbar.State());
         if(options.minimizeVisible)Post(minimize.State());
         const auto wallpaperState=wallpaper.State();
+        window.ShowSteamFolder(wallpaper.SteamFolder());
         if(!wallpaperState.empty())Post(wallpaperState);
         Post(applicationSettings.State());
         Post(account.State());
@@ -1653,6 +1655,7 @@ int RunDesktopApplication(HINSTANCE instance){
         executable.resize(executableLength);
         options.taskbarPaths.payloadRoot=std::filesystem::path(executable).parent_path()/L"taskbar-runtime";
         options.wallpaperOptions.executable=(std::filesystem::path(executable).parent_path()/L"wallpaper-runtime"/L"mpv.exe").wstring();
+        options.wallpaperOptions.steamDirectory=lume::platform::windows::SteamDirectory;
         options.wallpaperOptions.includedDirectory=(std::filesystem::path(executable).parent_path()/L"included-wallpapers").u8string();
     }
     options.taskbarPaths.allowSystemEffects=true;

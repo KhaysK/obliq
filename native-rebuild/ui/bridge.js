@@ -61,7 +61,7 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
   try {
     const url = new URL(value);
     return url.protocol === "https:" && !url.username && !url.password &&
-      ["https://lume-wallpaper.local","https://static.lumedesktop.com",
+      ["https://lume-wallpaper.local","https://lume-steam.local","https://static.lumedesktop.com",
         "https://lume-12345-1444884137.cos.ap-nanjing.myqcloud.com"].includes(url.origin) &&
       url.pathname !== "/" && !/[\u0000-\u0020\\]/.test(value);
   } catch {
@@ -70,7 +70,9 @@ export function validWallpaperMediaUrl(value, allowEmpty = false) {
 }
 function validWallpaperState(m) {
   if (!exactKeys(m,["version","type","revision","status","error","loadStatus","playerAvailable",
-    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library","likedIds","downloadQueue"])) return false;
+    "catalogStatus","catalogError","displays","download","pauseFullscreen"],["catalog","library","likedIds","downloadQueue","steam"])) return false;
+  if (Object.hasOwn(m,"steam") && !(exactKeys(m.steam,["status","other"]) && ["noSteam","noEngine","ready"].includes(m.steam.status) &&
+    integerIn(m.steam.other,0,Number.MAX_SAFE_INTEGER))) return false;
   const text = value => typeof value === "string";
   const count = value => integerIn(value,0,Number.MAX_SAFE_INTEGER);
   if (!count(m.revision) || !["idle","busy"].includes(m.status) ||
@@ -91,8 +93,8 @@ function validWallpaperState(m) {
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (item.libraryId === "" || wallpaperId(item.libraryId)))) return false;
-  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder"]) &&
-    media(item) && typeof item.missing === "boolean" && validWallpaperMediaUrl(item.url,true) &&
+  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder","steam"]) &&
+    (!Object.hasOwn(item,"steam") || item.steam===true) && media(item) && typeof item.missing === "boolean" && validWallpaperMediaUrl(item.url,true) &&
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (!Object.hasOwn(item,"official") || typeof item.official==="boolean") &&
@@ -123,7 +125,7 @@ function validWallpaperEngagement(m) {
     typeof m.error==="string" && /^[A-Za-z0-9_-]{0,64}$/.test(m.error);
 }
 function validWallpaperCommand(action, fields) {
-  if (["snapshot","refresh","refreshVideos","import","stopAll","cancel","endPreview","endStats"].includes(action)) return exactKeys(fields,[]);
+  if (["snapshot","refresh","refreshVideos","import","stopAll","cancel","endPreview","endStats","refreshSteam","openSteam"].includes(action)) return exactKeys(fields,[]);
   if (["download","cancelDownload","remove","preview","applyAll","stats"].includes(action)) return exactKeys(fields,["id"]) && wallpaperId(fields.id);
   if (action === "like") return exactKeys(fields,["id","value"]) && wallpaperId(fields.id) && typeof fields.value==="boolean";
   if (action === "apply") return exactKeys(fields,["id","display"]) && wallpaperId(fields.id) && wallpaperDisplay(fields.display);

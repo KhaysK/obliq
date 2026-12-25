@@ -181,9 +181,10 @@ export function wallpaperHomePreloadTargets(state){
 }
 
 export function wallpaperCollection(state) {
-  const source=state.view === "wallpaperOfficial" ? "official" : "local";
+  const source=state.view === "wallpaperOfficial" ? "official" : state.view === "wallpaperSteam" ? "steam" : "local";
   const filter=state.wallpaperBrowse[source];
-  const all=source === "official" ? state.wallpaper.catalog : state.wallpaper.library;
+  const all=source === "official" ? state.wallpaper.catalog :
+    state.wallpaper.library.filter(item=>!!item.steam === (source === "steam"));
   const query=filter.query.trim().toLocaleLowerCase();
   const filtered=all.filter(item=>(filter.kind === "all" || item.kind === filter.kind) &&
     item.title.toLocaleLowerCase().includes(query));
@@ -305,6 +306,8 @@ export function wallpaperError(error) {
     "WALLPAPER_NOT_PLAYING":t('На этом экране обоев нет.',"No wallpaper is playing on the selected display."),
     "WALLPAPER_IMPORT_FORMAT":t('Такой формат обоев не поддерживается.',"This wallpaper format is not supported."),
     "WALLPAPER_IMPORT_LIMIT":t('За раз можно добавить до 32 файлов обоев.',"You can import up to 32 wallpaper files at a time."),
+    "WALLPAPER_STEAM_ITEM":t('Эти обои хранит Steam. Чтобы убрать их, отпишитесь от них в Мастерской.',"Steam keeps this wallpaper. To remove it, unsubscribe from it in the Workshop."),
+    "WALLPAPER_LIBRARY_NOT_FOUND":t('Этих обоев больше нет на компьютере. Выберите другие.',"This wallpaper is no longer on the computer. Choose another one."),
     "WALLPAPER_CANCELLED":t('Отменено.',"Operation cancelled."),
     "WALLPAPER_MEDIA_SERVER":t('Предпросмотр пока недоступен. Попробуйте ещё раз.',"Wallpaper preview is temporarily unavailable. Please try again."),
     "WALLPAPER_MEDIA_CAPABILITY":t('Файл обоев временно недоступен. Поставьте их ещё раз.',"Wallpaper media is temporarily unavailable. Apply it again."),

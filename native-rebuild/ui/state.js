@@ -65,11 +65,12 @@ export const initialState = () => ({
   ...initialIslandState(),
   wallpaper:{revision:-1,status:"idle",error:"",loadStatus:"fresh",playerAvailable:false,
     catalogStatus:"idle",catalogError:"",catalog:[],library:[],likedIds:[],displays:[],
-    download:{id:"",status:"idle",received:0,total:0,error:""},downloadQueue:[],pauseFullscreen:false},
+    download:{id:"",status:"idle",received:0,total:0,error:""},downloadQueue:[],pauseFullscreen:false,
+    steam:{status:"noSteam",other:0}},
   wallpaperStatus:"loading",wallpaperRequestRevision:null,wallpaperCatalogRequested:false,
   wallpaperEngagement:emptyWallpaperEngagement(),
   wallpaperAccount:{revision:-1,status:"signed-out",id:""},
-  wallpaperBrowse:{local:{kind:"all",query:"",page:1},official:{kind:"video",query:"",page:1}},
+  wallpaperBrowse:{local:{kind:"all",query:"",page:1},steam:{kind:"all",query:"",page:1},official:{kind:"video",query:"",page:1}},
   wallpaperSelection:null,wallpaperDisplay:"",wallpaperSearchPage:1,wallpaperPanel:null,wallpaperApplyTarget:"display",
   status: "loading",
   visible: true,
@@ -80,9 +81,12 @@ export function organizerDisplayedEnabled(state) {
   return state.organizerStatus==='saving' && typeof state.organizerPending==='boolean'
     ? state.organizerPending : state.organizer.enabled;
 }
+// Which list of wallpapers a tab shows.
+export const wallpaperListSource = view => view==="wallpaperOfficial" ? "official" : view==="wallpaperSteam" ? "steam" : "local";
 const views = [
   "home",
   "wallpaperLocal",
+  "wallpaperSteam",
   "wallpaperOfficial",
   "desktopBeauty",
   "widgets",
@@ -133,7 +137,7 @@ export function reduce(state, event) {
       return state.wallpaper.displays.some(display=>display.id === event.display)
         ? {...state,wallpaperDisplay:event.display} : state;
     case "wallpaper-filter": {
-      const key=state.view === "wallpaperOfficial" ? "official" : "local";
+      const key=wallpaperListSource(state.view);
       const current=state.wallpaperBrowse[key];
       const kind=["all","video","image"].includes(event.kind) ? event.kind : current.kind;
       const query=typeof event.query === "string" ? event.query : current.query;
@@ -142,7 +146,7 @@ export function reduce(state, event) {
     case "wallpaper-page": {
       if (!Number.isSafeInteger(event.page) || event.page < 1) return state;
       if (state.view === "search") return {...state,wallpaperSearchPage:event.page};
-      const key=state.view === "wallpaperOfficial" ? "official" : "local";
+      const key=wallpaperListSource(state.view);
       return {...state,wallpaperBrowse:{...state.wallpaperBrowse,[key]:{...state.wallpaperBrowse[key],page:event.page}}};
     }
     case "navigate":

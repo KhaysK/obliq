@@ -40,6 +40,7 @@ export function toolbar(active, query = "", kind = "video") {
   const views = [
     "home",
     "wallpaperLocal",
+    "wallpaperSteam",
     "wallpaperOfficial",
     "desktopBeauty",
   ];
@@ -48,11 +49,11 @@ export function toolbar(active, query = "", kind = "video") {
     [["all",t('Все обои',"All wallpapers")],["video",t('Живые обои',"Dynamic wallpapers")],["image",t('Обычные обои',"Static wallpapers")]];
   const kindValue=kindOptions.some(([value])=>value===kind) ? kind : kindOptions[0][0];
   const filter=wallpaperView ? wallpaperSelect("wallpaper-kind",kindValue,kindOptions,t('Вид обоев',"Wallpaper type")) : "";
-  const labels=[t('Главная',"Home"),t('Мои обои',"My wallpapers"),t('Каталог',"Official wallpapers"),t('Оформление',"Desktop styles")];
+  const labels=[t('Главная',"Home"),t('Мои обои',"My wallpapers"),"Steam",t('Каталог',"Catalog"),t('Оформление',"Desktop styles")];
   return `<div class="ModuleToolbar"><div class="toolbar-side left">${filter}</div><nav class="HomeModuleTabs" aria-label="${t('Разделы',"Module navigation")}"><span class="HomeModuleHighlight" style="transform:translateX(${views.indexOf(active) * 100}%)"></span>${views.map((view, i) => `<button class="module-tab${view === active ? " active" : ""}" data-view="${view}" ${view === active ? 'aria-current="page"' : ""}>${labels[i]}</button>`).join("")}</nav><div class="toolbar-side right">${searchBox(query)}</div></div>`;
 }
 export function searchBox(query = "") {
-  const label=t('Поиск',"Search wallpapers, desktop styles, and mods");
+  const label=t('Поиск',"Search");
   return `<form class="ModuleSearch" role="search"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m16 16 5 5" stroke="currentColor" stroke-width="2.8"/></svg><input class="SearchInput" name="q" autocomplete="off" spellcheck="false" placeholder="${label}" aria-label="${label}" value="${h(query)}"><button type="button" class="SearchClear" data-action="clear" aria-label="${t('Очистить поиск',"Clear search")}" ${query ? "" : "hidden"}>×</button></form>`;
 }
 export function home(state) {
@@ -200,6 +201,19 @@ export function wallpaperPagination(page,pages,total) {
 function wallpaperImportCard(state) {
   return `<button class="wallpaper-card wallpaper-import-card" data-wallpaper-action="import" aria-label="${t('Добавить обои',"Add wallpaper")}" title="${t('Добавить обои',"Add wallpaper")}"${disabled(wallpaperBusy(state))}><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("plus")}</div></button>`;
 }
+function wallpaperSteamCard() {
+  const label=t('Открыть Мастерскую Steam',"Open the Steam Workshop");
+  return `<button class="wallpaper-card wallpaper-import-card wallpaper-steam-card" data-wallpaper-action="openSteam"><div class="wallpaper-import-plus" aria-hidden="true">${wallpaperIcon("plus")}</div><span class="wallpaper-steam-label">${label}</span></button>`;
+}
+function wallpaperSteamGrid(state,{items,query,page}) {
+  const {status}=state.wallpaper.steam;
+  const hint=items.length ? "" : query ? t('Таких обоев нет',"No matching wallpapers found") :
+    status==="noSteam" ? t('Steam на этом компьютере не найден. Установите Steam, а в нём программу Wallpaper Engine.',"Steam was not found on this computer. Install Steam, and Wallpaper Engine in it.") :
+    status==="noEngine" ? t('Steam разрешает скачивать обои из Мастерской только тем, кто купил Wallpaper Engine. Установите его в Steam, запускать не нужно.',"Steam lets only owners of Wallpaper Engine download wallpapers from the Workshop. Install it in Steam; it does not have to run.") :
+    t('Подпишитесь на обои в Мастерской. Steam скачает их, и они появятся здесь сами.',"Subscribe to wallpapers in the Workshop. Steam downloads them, and they appear here by themselves.");
+  return (page===1 && !query ? wallpaperSteamCard() : "") + items.map((item,index)=>wallpaperCard(item,"local",index<8)).join("") +
+    (hint?`<div class="empty wallpaper-library-empty" role="status">${hint}</div>`:"");
+}
 function wallpaperLoadingCards() {
   return Array.from({length:wallpaperPageSize},(_,index)=>
     `<div class="wallpaper-card wallpaper-card-loading" aria-hidden="true"><div class="wallpaper-card-placeholder wallpaper-card-placeholder-loading" style="--wallpaper-tone-a:hsl(${198+index*7} 28% 25%);--wallpaper-tone-b:hsl(${224+index*11} 24% 38%)"></div></div>`).join("");
@@ -224,6 +238,7 @@ function wallpaperTransfers(state) {
 }
 function wallpaperGrid(state,collection) {
   const {source,items,query,kind,page}=collection;
+  if (source==="steam") return wallpaperSteamGrid(state,collection);
   const transfers=source==="local" ? wallpaperTransfers(state) : "";
   const importCard=source==="local" && page===1 && !query && kind==="all" ? wallpaperImportCard(state) : "";
   if (source==="official" && !items.length && state.wallpaper.catalogStatus==="loading") return wallpaperLoadingCards();
@@ -250,14 +265,16 @@ function wallpaperLibraryFooter(state,collection) {
   const notice=wallpaperNotice(state);
   const catalogError=collection.source==="official" && state.wallpaper.catalogStatus==="failed";
   const catalogNotice=collection.source==="official" ? wallpaperError(state.wallpaper.catalogError) : "";
-  const feedback=notice || catalogNotice || (catalogError ? wallpaperError(state.wallpaper.catalogError) : "");
+  const other=collection.source==="steam" ? state.wallpaper.steam.other : 0;
+  const steamNotice=other ? t(`Не видео, поэтому здесь их нет: ${other}. Такие обои показывает только сам Wallpaper Engine.`,`Not videos, so not listed here: ${other}. Only Wallpaper Engine itself can show those.`) : "";
+  const feedback=notice || steamNotice || catalogNotice || (catalogError ? wallpaperError(state.wallpaper.catalogError) : "");
   const pagination=collection.total ? wallpaperPagination(collection.page,collection.pages,collection.total) : "";
   return `${pagination}${feedback ? `<span class="wallpaper-inline-notice${catalogError ? " error" : ""}" role="status">${h(feedback)}</span>` : ""}`;
 }
 export function library(state) {
   const collection=wallpaperCollection(state);
   const dropZone=collection.source==="local" ? ' data-wallpaper-drop-zone="local"' : "";
-  return `<div class="ExperienceRoot wallpaper-library" data-wallpaper-library>${toolbar(state.view,collection.query,collection.kind)}<div class="MarketShell"><section class="WallpaperLibraryLayout"${dropZone}><div class="wallpaper-grid" role="region" aria-label="${collection.source==="official"?t('Каталог',"Official wallpapers"):t('Мои обои',"My wallpapers")}">${wallpaperGrid(state,collection)}</div><div class="wallpaper-library-footer">${wallpaperLibraryFooter(state,collection)}</div></section></div></div>`;
+  return `<div class="ExperienceRoot wallpaper-library" data-wallpaper-library>${toolbar(state.view,collection.query,collection.kind)}<div class="MarketShell"><section class="WallpaperLibraryLayout"${dropZone}><div class="wallpaper-grid" role="region" aria-label="${collection.source==="official"?t('Каталог',"Catalog"):collection.source==="steam"?"Steam":t('Мои обои',"My wallpapers")}">${wallpaperGrid(state,collection)}</div><div class="wallpaper-library-footer">${wallpaperLibraryFooter(state,collection)}</div></section></div></div>`;
 }
 export function search(state) {
   const local=state.wallpaper.library.map(item=>({...item,source:"local"}));
@@ -332,6 +349,7 @@ function wallpaperDetailControls(state) {
     item.kind==="video" && !state.wallpaper.playerAvailable ? wallpaperError("WALLPAPER_PLAYER_MISSING") :
     !state.wallpaper.displays.length ? t('Нет доступных экранов.',"No display is available.") : hostBlock || (!local && transferBlock);
   const canApply=!applyBlock && (!!local || !!item.officialId);
+  const removeLabel=local?.steam ? wallpaperError("WALLPAPER_STEAM_ITEM") : t('Удалить из «Моих обоев»',"Remove from My wallpapers");
   const downloadLabel=t('Скачать обои',"Download wallpaper");
   const downloadBlock=local?.missing ? wallpaperError("missing-file") :
     !item.officialId ? t('Эти обои уже на компьютере, скачивать не нужно.',"Local wallpaper does not need to be downloaded.") :
@@ -348,7 +366,7 @@ function wallpaperDetailControls(state) {
   const transferError=download.id===id && download.status==="failed" ? wallpaperError(download.error) : "";
   const note=transferError || wallpaperNotice(state) || applyBlock || wallpaperEngagementError(engagement?.error);
   const preview=item.kind==="video" ? `<button class="wallpaper-preview-button" data-wallpaper-action="preview" aria-label="${t('Включить предпросмотр',"Play preview")}" title="${t('Включить предпросмотр',"Play preview")}" aria-pressed="false"${disabled(item.missing || state.wallpaperStatus==="unavailable")}>${wallpaperIcon("play")}</button>` : "";
-  return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t('Назад к обоям',"Back to wallpapers")}" title="${t('Назад к обоям',"Back to wallpapers")}">${wallpaperIcon("back")}</button><div class="wallpaper-detail-info"><h2 class="wallpaper-detail-title" title="${h(item.title)}">${h(item.title)}</h2><div class="wallpaper-detail-meta">${wallpaperMetadata(item)}</div></div><button class="wallpaper-icon-action download" data-wallpaper-action="download" data-wallpaper-id="${h(item.officialId || item.id)}" aria-label="${downloadLabel}" title="${h(downloadBlock || downloadLabel)}"${disabled(downloadBlock)}>${wallpaperIcon("download")}</button><button class="wallpaper-icon-action delete" data-wallpaper-action="remove" data-wallpaper-id="${h(local?.id || "")}" aria-label="${t('Удалить из «Моих обоев»',"Remove from My wallpapers")}" title="${t('Удалить из «Моих обоев»',"Remove from My wallpapers")}"${disabled(!local || operationBlock)}>${wallpaperIcon("trash")}</button><button class="wallpaper-icon-action settings" data-wallpaper-panel="settings" aria-label="${t('Настройки обоев',"Wallpaper settings")}" title="${t('Настройки обоев',"Wallpaper settings")}" aria-expanded="${settingsOpen}" aria-controls="wallpaper-info-sidebar">${wallpaperIcon("settings")}</button>${item.officialId?`<div class="wallpaper-detail-engagement"><button class="wallpaper-icon-action" data-wallpaper-action="like" data-wallpaper-id="${h(item.officialId)}" aria-pressed="${!!liked}" aria-label="${liked?t('Больше не нравится',"Unlike"):t('Нравится',"Like")}" title="${likeTitle}"${disabled(!canLikeWallpaper(state,item))}>${wallpaperIcon("heart")}</button></div>`:""}<div class="wallpaper-detail-actions">${primary}</div></div>${wallpaperSettings(state,item)}${preview}<div class="wallpaper-detail-notice" role="status">${h(note)}</div>`;
+  return `<div class="wallpaper-detail-bar glass"><button class="wallpaper-detail-back" data-action="back" aria-label="${t('Назад к обоям',"Back to wallpapers")}" title="${t('Назад к обоям',"Back to wallpapers")}">${wallpaperIcon("back")}</button><div class="wallpaper-detail-info"><h2 class="wallpaper-detail-title" title="${h(item.title)}">${h(item.title)}</h2><div class="wallpaper-detail-meta">${wallpaperMetadata(item)}</div></div><button class="wallpaper-icon-action download" data-wallpaper-action="download" data-wallpaper-id="${h(item.officialId || item.id)}" aria-label="${downloadLabel}" title="${h(downloadBlock || downloadLabel)}"${disabled(downloadBlock)}>${wallpaperIcon("download")}</button><button class="wallpaper-icon-action delete" data-wallpaper-action="remove" data-wallpaper-id="${h(local?.id || "")}" aria-label="${removeLabel}" title="${removeLabel}"${disabled(!local || local.steam || operationBlock)}>${wallpaperIcon("trash")}</button><button class="wallpaper-icon-action settings" data-wallpaper-panel="settings" aria-label="${t('Настройки обоев',"Wallpaper settings")}" title="${t('Настройки обоев',"Wallpaper settings")}" aria-expanded="${settingsOpen}" aria-controls="wallpaper-info-sidebar">${wallpaperIcon("settings")}</button>${item.officialId?`<div class="wallpaper-detail-engagement"><button class="wallpaper-icon-action" data-wallpaper-action="like" data-wallpaper-id="${h(item.officialId)}" aria-pressed="${!!liked}" aria-label="${liked?t('Больше не нравится',"Unlike"):t('Нравится',"Like")}" title="${likeTitle}"${disabled(!canLikeWallpaper(state,item))}>${wallpaperIcon("heart")}</button></div>`:""}<div class="wallpaper-detail-actions">${primary}</div></div>${wallpaperSettings(state,item)}${preview}<div class="wallpaper-detail-notice" role="status">${h(note)}</div>`;
 }
 export function wallpaperDetail(state) {
   const item=selectedWallpaper(state);

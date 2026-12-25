@@ -213,6 +213,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     ApplicationCommandHandler applicationHandler;
     VisibilityHandler visibilityHandler;
     std::wstring wallpaperMediaDirectory;
+    std::wstring steamFolder;
     std::wstring musicFontDirectory;
     MusicFontAssetLookup musicFontAssetLookup;
     std::deque<ui::WallpaperPageCommand> wallpaperCommands;
@@ -535,6 +536,11 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         } catch (...) { return S_OK; }
         return hr;
     }
+    // Pictures and films from Steam are an extra: the page works without them.
+    void MapSteamFolder() {
+        if(!closing&&lifecycleView&&!steamFolder.empty())(void)lifecycleView->SetVirtualHostNameToFolderMapping(
+            L"lume-steam.local",steamFolder.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
+    }
     void AttachController(ICoreWebView2Controller* created) {
         if (closing) { if (created) created->Close(); return; }
         controller.CopyFrom(created);
@@ -553,6 +559,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
                 wallpaperMediaDirectory.c_str(),COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_DENY_CORS);
         }
         if (FAILED(hr)) { Fail(Tr(L"Не удалось загрузить файлы интерфейса"), hr); return; }
+        MapSteamFolder();
         const auto fontWeak = weak_from_this();
         auto fontResource = Handler<ICoreWebView2WebResourceRequestedEventHandler,
             ICoreWebView2*, ICoreWebView2WebResourceRequestedEventArgs*>(
@@ -849,6 +856,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     state_->wallpaperDropHandler=wallpaperDropHandler_;
     state_->musicDropHandler=musicDropHandler_;
     state_->wallpaperMediaDirectory=wallpaperMediaDirectory_;
+    state_->steamFolder=steamFolder_;
     state_->musicFontDirectory=musicFontDirectory_;
     state_->musicFontAssetLookup=musicFontAssetLookup_;
     state_->applicationHandler=applicationHandler_;
@@ -928,6 +936,11 @@ void WebViewPageWindow::ConfigureWallpaper(WallpaperHandler handler,std::wstring
     wallpaperHandler_=std::move(handler);
     wallpaperMediaDirectory_=std::move(mediaDirectory);
     wallpaperDropHandler_=std::move(dropHandler);
+}
+void WebViewPageWindow::ShowSteamFolder(const std::wstring& folder) {
+    if(folder==steamFolder_)return;
+    steamFolder_=folder;
+    if(state_){state_->steamFolder=folder;state_->MapSteamFolder();}
 }
 void WebViewPageWindow::ConfigureMusicDrop(MusicDropHandler handler) {
     musicDropHandler_=std::move(handler);

@@ -320,7 +320,7 @@ function dispatch(event) {
        previousWallpaper.library!==state.wallpaper.library)) render();
     else syncWallpaperControls(content,state,wallpaperPreview.playing);
     const feedback=wallpaperNotice(state);
-    if (feedback && !["wallpaperLocal","wallpaperOfficial","wallpaperDetail"].includes(state.view)) showNotice(feedback);
+    if (feedback && !["wallpaperLocal","wallpaperSteam","wallpaperOfficial","wallpaperDetail"].includes(state.view)) showNotice(feedback);
     updateVisibility();
     if (event.type==="host" && event.message.type==="wallpaper-state") continueWallpaperPreview();
     ensureWallpaperCatalog();
@@ -393,6 +393,7 @@ function render() {
       content.innerHTML = musicDesktopPage(musicDesktopState,tab);
       break;
     case "wallpaperLocal":
+    case "wallpaperSteam":
     case "wallpaperOfficial":
       content.innerHTML = library(state);
       break;
@@ -439,6 +440,8 @@ const carouselTimer = createVisibilityTimer(
   () => dispatch({ type: "carousel", delta: 1, count: wallpaperHomeItems(state).length }),
   10000,
 );
+// Steam downloads in the background; its tab looks for new wallpapers by itself.
+const steamTimer = createVisibilityTimer(() => bridge.wallpaper("refreshSteam"), 4000);
 function preloadWallpaperAssets() {
   wallpaperPreloader.warm([...wallpaperPreloadTargets(state),...wallpaperHomePreloadTargets(state)]);
 }
@@ -464,6 +467,7 @@ function updateVisibility() {
       wallpaperHomeItems(state).length > 1 &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  steamTimer.update(visible, state.view === "wallpaperSteam");
   app.classList.toggle("suspended", !visible);
   wallpaperPreview.update({
     nativeVisible:state.visible,documentVisible:document.visibilityState==="visible",
@@ -640,6 +644,7 @@ function wallpaperAction(button) {
     requestWallpaper(action,{display:button.dataset.wallpaperDisplay || state.wallpaperDisplay});
   }
   else if (action==="pauseFullscreen") requestWallpaper(action,{value:!state.wallpaper.pauseFullscreen});
+  else if (action==="openSteam") bridge.wallpaper(action);
   else if (["refresh","import","stopAll","cancel"].includes(action)) requestWallpaper(action);
 }
 function request(scope, key, ...values) {
@@ -761,7 +766,7 @@ content.addEventListener("click", (event) => {
     input.value = "";
     input.focus();
     button.hidden = true;
-    if (["wallpaperLocal","wallpaperOfficial"].includes(state.view)) {
+    if (["wallpaperLocal","wallpaperSteam","wallpaperOfficial"].includes(state.view)) {
       dispatch({type:"wallpaper-filter",query:""});
       content.querySelector(".SearchInput")?.focus();
     }
@@ -814,7 +819,7 @@ content.addEventListener("submit", (event) => {
   if (!event.target.matches(".ModuleSearch")) return;
   event.preventDefault();
   const query = event.target.querySelector("input").value.trim();
-  if (["wallpaperLocal","wallpaperOfficial"].includes(state.view)) dispatch({type:"wallpaper-filter",query});
+  if (["wallpaperLocal","wallpaperSteam","wallpaperOfficial"].includes(state.view)) dispatch({type:"wallpaper-filter",query});
   else if (query) dispatch({ type: "navigate", view: "search", query });
 });
 content.addEventListener("change", (event) => {

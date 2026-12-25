@@ -31,6 +31,8 @@ public:
     bool SetInterfaceScale(int percent);
     void ConfigureWallpaper(WallpaperHandler handler,std::wstring mediaDirectory,
         WallpaperDropHandler dropHandler = {});
+    // UI thread, any time: Steam's wallpapers are found later than the page opens.
+    void ShowSteamFolder(const std::wstring& folder);
     void ConfigureMusicBackground(std::wstring mediaDirectory);
     void ConfigureMusicFonts(std::wstring fontDirectory, MusicFontAssetLookup lookup = {});
     void ConfigureMusicDrop(MusicDropHandler handler);
@@ -48,6 +50,7 @@ private:
     WallpaperDropHandler wallpaperDropHandler_;
     MusicDropHandler musicDropHandler_;
     std::wstring wallpaperMediaDirectory_;
+    std::wstring steamFolder_;
     std::wstring musicBackgroundMediaDirectory_;
     std::wstring musicFontDirectory_;
     MusicFontAssetLookup musicFontAssetLookup_;

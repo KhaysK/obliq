@@ -6,6 +6,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lume::wallpaper {
@@ -15,6 +16,11 @@ struct LibraryEntry {
     std::string localPath; // Absolute UTF-8; always underneath this library root.
     bool imported = false;
     bool protectedMedia = true;
+    // Steam keeps this one in its own folder: read there, never saved in
+    // library.json and never removed by us. The names are relative to
+    // SteamWorkshop::folder.
+    bool steam = false;
+    std::string steamFile = {}, steamPreview = {};
 };
 
 struct LibraryResult {
@@ -44,6 +50,9 @@ public:
     // Adds the wallpapers listed in folder/included.json, each of them once: one
     // that the user removes does not come back with the next start or version.
     LibraryResult InstallIncluded(const std::string& folder) noexcept;
+    // Replaces the list of wallpapers read from Steam.
+    void SetSteam(std::vector<LibraryEntry> items) noexcept { steam_ = std::move(items); }
+    const std::vector<LibraryEntry>& Steam() const noexcept { return steam_; }
     const IncludedWallpaper* Included(const std::string& id) const noexcept;
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
@@ -57,7 +66,7 @@ public:
 
 private:
     std::string root_;
-    std::vector<LibraryEntry> items_;
+    std::vector<LibraryEntry> items_, steam_;
     std::vector<IncludedWallpaper> included_;
     ProtectedResolver protectedResolver_;
     bool recovered_ = false;
