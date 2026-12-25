@@ -10,6 +10,7 @@
 #include <cwchar>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace lume::platform::windows {
@@ -98,12 +99,19 @@ std::filesystem::path FontDirectory() {
 
 std::wstring Two(unsigned value) { wchar_t buffer[16]{}; std::swprintf(buffer,16,L"%02u",value); return buffer; }
 std::wstring Upper(std::wstring text) {
-    for (auto& character:text) if(character>=L'a' && character<=L'z') character-=L'a'-L'A';
+    for (auto& character:text) {
+        if((character>=L'a' && character<=L'z') || (character>=L'а' && character<=L'я')) character-=L'a'-L'A';
+        else if(character==L'ё') character=L'Ё';
+    }
     return text;
 }
 const wchar_t* const kDays[]={L"Sunday",L"Monday",L"Tuesday",L"Wednesday",L"Thursday",L"Friday",L"Saturday"};
 const wchar_t* const kWeekdays[]={L"Вс",L"Пн",L"Вт",L"Ср",L"Чт",L"Пт",L"Сб"};
 const wchar_t* const kMonths[]={L"January",L"February",L"March",L"April",L"May",L"June",L"July",L"August",L"September",L"October",L"November",L"December"};
+// The decorative faces have no Cyrillic, so in Russian the words of those
+// styles are set in the handwriting and light faces of Windows.
+const wchar_t* const kDaysRussian[]={L"Воскресенье",L"Понедельник",L"Вторник",L"Среда",L"Четверг",L"Пятница",L"Суббота"};
+const wchar_t* const kMonthsRussian[]={L"января",L"февраля",L"марта",L"апреля",L"мая",L"июня",L"июля",L"августа",L"сентября",L"октября",L"ноября",L"декабря"};
 
 
 // The first city Windows names for the current time zone ("Berlin" for Germany
@@ -316,8 +324,9 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
     // where it stays inside. Measured, so the block is centred by what shows.
     constexpr float kNoInk=-1.0e9f;
     float left=kNoInk,top=kNoInk,right=kNoInk,bottom=kNoInk;
-    const auto day=std::wstring(kDays[time.wDayOfWeek]);
-    const auto month=std::wstring(kMonths[time.wMonth-1]);
+    const bool russian=!localization::English();
+    const auto day=std::wstring((russian ? kDaysRussian : kDays)[time.wDayOfWeek]);
+    const auto month=std::wstring((russian ? kMonthsRussian : kMonths)[time.wMonth-1]);
     const auto time24=Two(time.wHour)+L":"+Two(time.wMinute);
     bool success=true;
     auto line=[&](const std::wstring& text,const wchar_t* family,float points,float y,float spacing,int color,int alpha,
@@ -329,7 +338,7 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
         const float opacity=static_cast<float>(alpha*(appearance.customColor ? appearance.alpha : 255))/(255.0f*255.0f);
         const auto tint=D2D1::ColorF(static_cast<float>((rgb>>16)&255)/255.0f,static_cast<float>((rgb>>8)&255)/255.0f,
                                     static_cast<float>(rgb&255)/255.0f,opacity);
-        if (FAILED(state_->write->CreateTextFormat(family,modern ? nullptr : state_->collection.get(),weight,
+        if (FAILED(state_->write->CreateTextFormat(family,std::wstring_view(family).substr(0,5)==L"Segoe" ? nullptr : state_->collection.get(),weight,
             DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,points*(4.0f/3.0f)*unit,L"en-US",format.put()))) { success=false; return; }
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
@@ -358,12 +367,25 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
     const auto compose=[&] {
     if (style==clock::Style::Welfare) {
         line(time24,L"GeosansLight",40,50,1,0xffffff,255);
-        line(Two(time.wDay)+L" "+month,L"GeosansLight",20,105,1,0xffffff,255);
-        line(day,L"Ruthligos",70,0,1,0xffffff,90);
+        if (russian) {
+            line(std::to_wstring(time.wDay)+L" "+month,L"Segoe UI Light",18,104,1,0xffffff,255);
+            line(day,L"Segoe Script",34,0,0,0xffffff,110);
+        } else {
+            line(Two(time.wDay)+L" "+month,L"GeosansLight",20,105,1,0xffffff,255);
+            line(day,L"Ruthligos",70,0,1,0xffffff,90);
+        }
+    } else if (style==clock::Style::Mond && russian) {
+        line(Upper(day),L"Segoe UI Light",31,8,4,0xffffff,255);
+        line(std::to_wstring(time.wDay)+L" "+Upper(month)+L" "+std::to_wstring(time.wYear),L"Segoe UI",17,76,1,0xffffff,255);
+        line(L"- "+time24+L" -",L"Quicksand",21*1.06f,116*1.06f,0,0xffffff,255);
     } else if (style==clock::Style::Mond) {
         line(Upper(day),L"Anurati",40*1.06f,0,5,0xffffff,255);
         line(Upper(Two(time.wDay)+L"  "+month+L",  "+std::to_wstring(time.wYear)+L"."),L"Quicksand",19*1.06f,72*1.06f,0,0xffffff,255);
         line(L"- "+time24+L" -",L"Quicksand",21*1.06f,116*1.06f,0,0xffffff,255);
+    } else if (style==clock::Style::InsideDream && russian) {
+        line(day,L"Segoe Script",50,30,0,0xffffff,255);
+        line(std::to_wstring(time.wDay)+L" "+Upper(month)+L" "+std::to_wstring(time.wYear),L"Segoe UI",13,154,2,0xa8b5db,255);
+        line(time24,L"Futurist Fixed-width",80*0.2f,910*0.2f,0,0xffffff,255);
     } else if (style==clock::Style::InsideDream) {
         line(day,L"Allura",480*0.2f,0,0,0xffffff,255);
         line(Upper(Two(time.wDay)+L" "+month+L","+std::to_wstring(time.wYear)+L"."),L"Futurist Fixed-width",60*0.2f,800*0.2f,-1,0xa8b5db,255);
@@ -375,7 +397,7 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
         line(seconds(),L"Segoe UI",60,36,0,0xffffff,255,DWRITE_FONT_WEIGHT_BOLD);
     } else if (style==clock::Style::LargeDate) {
         line(seconds(),L"Segoe UI",66,0,0,0xffffff,255,DWRITE_FONT_WEIGHT_BOLD);
-        line(std::to_wstring(time.wYear)+L"."+Two(time.wMonth)+L"."+Two(time.wDay),
+        line(Two(time.wDay)+L"."+Two(time.wMonth)+L"."+std::to_wstring(time.wYear),
              L"Segoe UI",18,116,0,0xffffff,255,DWRITE_FONT_WEIGHT_BOLD);
     }
     };
