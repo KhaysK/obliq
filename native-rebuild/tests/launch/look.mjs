@@ -83,8 +83,8 @@ if (step === 'steam') {
   for (let i = 0; i < 20 && (found.length < 2 || found.some(card => card.endsWith('/ 0'))); ++i) { await pause(1000); found = await cards(); }
   await picture('steam.png');
   console.log('Steam:', found.join('; '));
-  await run(`document.querySelector('[data-wallpaper-id="steam-111"]').click()`); await pause(1500);
-  await run(`document.querySelector('[data-wallpaper-action="preview"]').click()`); await pause(6000);
+  await run(`document.querySelector('[data-wallpaper-id="steam-111"]').click()`); // The film starts by itself.
+  await pause(6000);
   const film = await run(`const v=document.querySelector('.wallpaper-preview-video');return v.videoWidth+'x'+v.videoHeight+' at '+v.currentTime.toFixed(1)+' s'`);
   await picture('steam-prosmotr.png');
   console.log('Preview:', film);
