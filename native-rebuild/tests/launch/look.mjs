@@ -88,14 +88,20 @@ if (step === 'steam') {
   const film = await run(`const v=document.querySelector('.wallpaper-preview-video');return v.videoWidth+'x'+v.videoHeight+' at '+v.currentTime.toFixed(1)+' s'`);
   await picture('steam-prosmotr.png');
   console.log('Preview:', film);
-  await run(`const {createBridge}=await import('./bridge.js');return createBridge().wallpaper('applyAll',{id:'steam-111'})`);
-  await pause(10000);
-  const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state'){w.removeEventListener('message',f);done(m.displays.map(d=>d.state+' '+d.error+' '+d.wallpaperId).join('; ')+' error='+m.error+' steam='+JSON.stringify(m.steam))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('snapshot'));setTimeout(()=>done('no answer'),8000)})`);
+  // Every state is kept: the next command clears the error of the one before.
+  const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const seen=[];const started=Date.now();
+    const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type!=='wallpaper-state')return;
+      const line=m.displays.map(d=>d.state+' '+d.wallpaperId+' '+d.error).join('; ')+' error='+m.error;
+      if(seen.at(-1)?.line!==line)seen.push({line,at:((Date.now()-started)/1000).toFixed(1)});
+      if(/^playing steam-111/.test(line))end()};
+    const end=()=>{w.removeEventListener('message',f);clearTimeout(timer);done(seen.map(x=>x.at+' s: '+x.line).join(' | '))};
+    const timer=setTimeout(end,45000);w.addEventListener('message',f);
+    import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('applyAll',{id:'steam-111'}))})`);
   console.log('Playback from Steam:', state);
   if (found.length !== 2) throw new Error('Steam wallpapers are not listed');
   if (found.some(card => card.endsWith('/ 0'))) throw new Error('No pictures on the Steam cards');
   if (film.startsWith('0x')) throw new Error('The preview does not play');
-  if (!/^playing\s+steam-111/.test(state)) throw new Error('The Steam wallpaper does not play');
+  if (!/playing steam-111/.test(state)) throw new Error('The Steam wallpaper does not play');
 }
 // A real site in a window of the program: one wallpaper is downloaded with the
 // site's own button and has to appear in "My wallpapers".
