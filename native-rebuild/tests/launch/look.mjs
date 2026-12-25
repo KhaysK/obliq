@@ -89,14 +89,16 @@ if (step === 'steam') {
   await picture('steam-prosmotr.png');
   console.log('Preview:', film);
   // Every state is kept: the next command clears the error of the one before.
-  const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const seen=[];const started=Date.now();
-    const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type!=='wallpaper-state')return;
+  await run(`window.__seen=[];const started=Date.now();
+    window.chrome.webview.addEventListener('message',e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type!=='wallpaper-state')return;
       const line=m.displays.map(d=>d.state+' '+d.wallpaperId+' '+d.error).join('; ')+' error='+m.error;
-      if(seen.at(-1)?.line!==line)seen.push({line,at:((Date.now()-started)/1000).toFixed(1)});
-      if(/^playing steam-111/.test(line))end()};
-    const end=()=>{w.removeEventListener('message',f);clearTimeout(timer);done(seen.map(x=>x.at+' s: '+x.line).join(' | '))};
-    const timer=setTimeout(end,45000);w.addEventListener('message',f);
-    import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('applyAll',{id:'steam-111'}))})`);
+      if(window.__seen.at(-1)?.line!==line)window.__seen.push({line,at:((Date.now()-started)/1000).toFixed(1)})});
+    const {createBridge}=await import('./bridge.js');return createBridge().wallpaper('applyAll',{id:'steam-111'})`);
+  let state = '';
+  for (let i = 0; i < 45 && !/playing steam-111/.test(state); ++i) {
+    await pause(1000);
+    state = await run(`return window.__seen.map(x=>x.at+' s: '+x.line).join(' | ')`);
+  }
   console.log('Playback from Steam:', state);
   if (found.length !== 2) throw new Error('Steam wallpapers are not listed');
   if (found.some(card => card.endsWith('/ 0'))) throw new Error('No pictures on the Steam cards');
