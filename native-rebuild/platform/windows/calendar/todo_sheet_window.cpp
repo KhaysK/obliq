@@ -137,7 +137,7 @@ struct TodoSheetWindow::Impl : std::enable_shared_from_this<Impl> {
     HWND Button(int id,const std::wstring& text){return Add(id,L"BUTTON",text,BS_OWNERDRAW);}
     void SelectorText(int id) {
         if(dates.count(id)){const auto value=dates[id];wchar_t text[64]{};
-            if(id==Date)swprintf_s(text,L"%04u/%02u/%02u",value.wYear,value.wMonth,value.wDay);
+            if(id==Date)swprintf_s(text,L"%02u.%02u.%04u",value.wDay,value.wMonth,value.wYear);
             else swprintf_s(text,L"%02u:%02u",value.wHour,value.wMinute);
             SetWindowTextW(Get(id),text);
         }else if(choices.count(id)&&selections[id]>=0&&static_cast<std::size_t>(selections[id])<choices[id].size())

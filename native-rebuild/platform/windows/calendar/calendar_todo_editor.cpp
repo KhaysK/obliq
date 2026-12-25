@@ -24,8 +24,8 @@ constexpr const wchar_t *kColorNames[]={L"Без цвета",L"Красный",L
 std::wstring DateText(const std::optional<todo::LocalDateTime> &value) {
     if(!value)return Tr(L"Не задано");
     wchar_t text[64]{};
-    swprintf(text,64,L"%04d/%02d/%02d %02d:%02d",value->date.year,value->date.month,
-             value->date.day,value->hour,value->minute);
+    swprintf(text,64,L"%02d.%02d.%04d %02d:%02d",value->date.day,value->date.month,
+             value->date.year,value->hour,value->minute);
     return text;
 }
 }
