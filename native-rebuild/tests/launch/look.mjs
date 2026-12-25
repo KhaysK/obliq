@@ -21,6 +21,7 @@ async function page() {
 }
 const socket = new WebSocket((await page()).webSocketDebuggerUrl);
 await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail; });
+socket.onclose = () => { console.error('The page was closed'); process.exit(1); };
 let next = 0;
 const waiting = new Map();
 socket.onmessage = event => { const m = JSON.parse(event.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
@@ -83,4 +84,5 @@ if (step === 'pages') {
   }
   console.log('Pages have no foreign text');
 }
+socket.onclose = null;
 socket.close();

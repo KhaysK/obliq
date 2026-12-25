@@ -2,6 +2,7 @@ name: Сборка программы
 on:
   push:
     branches: [main, russkaya-versiya]
+    paths-ignore: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml', '*.md']
   workflow_dispatch:
 concurrency:
   group: build-${{ github.ref_name }}
@@ -39,20 +40,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          FILE: mpv-x86_64-20261210-git-afd386480c.7z
-          SUM: f91b579ecbbf620c7dcd4de100e5a79589fb5ea224e9d2e95c78c792d5eea63a
-        run: |
-          # Автор сборок mpv удаляет старые файлы, поэтому копия хранится в выпуске komponenty этого проекта.
-          mkdir -p player
-          if ! gh release download komponenty --pattern "$FILE" --dir player; then
-            curl -fsSL -o "player/$FILE" "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/$FILE"
-            echo "$SUM  player/$FILE" | sha256sum -c -
-            gh release view komponenty > /dev/null 2>&1 || gh release create komponenty --prerelease --target "$GITHUB_SHA" --title "Готовые части для сборки" --notes "mpv для Windows, сборка shinchiro 20261210. Исходный код: https://github.com/mpv-player/mpv"
-            gh release upload komponenty "player/$FILE" --clobber
-          fi
-          echo "$SUM  player/$FILE" | sha256sum -c -
-          7z x -y -oplayer/mpv "player/$FILE" > /dev/null
-          ls -la player/mpv
+        run: bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
       - name: Папка с программой
         shell: pwsh
         run: |
@@ -64,11 +52,6 @@ jobs:
           foreach ($d in 'ui','taskbar-runtime','Assets') { Copy-Item "$r/$d" "$o/$d" -Recurse }
           Copy-Item "$r/ui" "$o/ui-recovery" -Recurse
           Copy-Item "$r/lume-mpv-stream.dll" "$o/wallpaper-runtime"
-          Copy-Item player/mpv/mpv.exe "$o/wallpaper-runtime"
-          # Старый компилятор шейдеров нужен mpv на части видеокарт. Если его нет в сборке mpv, подходит системный.
-          $d3d = Get-ChildItem player/mpv -Recurse -Filter 'd3dcompiler_4*.dll' | Select-Object -First 1
-          if (-not $d3d) { $d3d = Get-Item "$env:SystemRoot/System32/d3dcompiler_47.dll" }
-          Copy-Item $d3d.FullName "$o/wallpaper-runtime"
           New-Item -ItemType Directory -Force "$o/included-wallpapers" | Out-Null
           Copy-Item wallpapers/* "$o/included-wallpapers" -Recurse -Exclude source
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
@@ -92,43 +75,9 @@ jobs:
       - name: Пробный запуск
         continue-on-error: true
         shell: pwsh
+        run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics
+      - name: Снимки экрана в Releases
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
-        run: |
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          New-Item -ItemType Directory -Force pics | Out-Null
-          function Shot($name) {
-            $b = [Windows.Forms.SystemInformation]::VirtualScreen
-            $i = [Drawing.Bitmap]::new($b.Width, $b.Height)
-            [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-            $i.Save("$pwd/pics/$name.png")
-          }
-          $look = 'native-rebuild/tests/launch/look.mjs'
-          $bad = @()
-          $p = Start-Process out/uyut-desktop/LumeShell.exe -PassThru -WorkingDirectory out/uyut-desktop
-          Start-Sleep 25
-          Shot zapusk
-          foreach ($step in 'library', 'russian', 'pages', 'play') {
-            node $look $step pics
-            if ($LASTEXITCODE -ne 0) { $bad += $step }
-          }
-          (New-Object -ComObject Shell.Application).MinimizeAll()
-          Start-Sleep 6
-          Shot stol-oboi
-          node $look widgets pics
-          if ($LASTEXITCODE -ne 0) { $bad += 'widgets' }
-          (New-Object -ComObject Shell.Application).MinimizeAll()
-          Start-Sleep 4
-          Shot stol-vidzhety
-          node $look english pics
-          if ($LASTEXITCODE -ne 0) { $bad += 'english' }
-          Start-Sleep 3
-          Shot stol-english
-          gh release upload "sborka-$env:GITHUB_REF_NAME" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
-          $p.Refresh()
-          if ($p.HasExited) { throw "Программа закрылась, код $($p.ExitCode)" }
-          "Работает, окно: $($p.MainWindowTitle)"
-          Get-Process mpv -ErrorAction SilentlyContinue | Format-Table Id, CPU, WorkingSet64
-          Stop-Process -Id $p.Id
-          if ($bad) { throw "Не прошло: $($bad -join ', ')" }
+        run: gh release upload "sborka-$env:GITHUB_REF_NAME" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
