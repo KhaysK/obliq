@@ -39,8 +39,8 @@ int main(){
     Files files;weather::PreferencesStore store(files);
     Expect(store.Load("weather").state==widget::LoadState::Fresh,"fresh file");
     p.city="geo-532096";Expect(store.Save("weather",p),"first save");
-    p.city="beijing";Expect(store.Save("weather",p),"second save");
-    Expect(store.Load("weather").value.city=="beijing","current file wins");
+    p.city="geo-524901";Expect(store.Save("weather",p),"second save");
+    Expect(store.Load("weather").value.city=="geo-524901","current file wins");
     files.data["weather"]="broken";
     const auto recovered=store.Load("weather");
     Expect(recovered.state==widget::LoadState::Recovered&&recovered.value.city=="geo-532096","backup recovery");
