@@ -27,11 +27,15 @@ int main() {
     Write(steam / "steamapps" / "libraryfolders.vdf",
         "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"X:\\\\nowhere\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" + escaped + "\"\n\t}\n}\n");
     CHECK(ReadSteamWorkshop(steam.u8string()).status == SteamWorkshop::Status::NoEngine);
+    CHECK(fs::equivalent(fs::u8path(SteamGamesFolder(steam.u8string())), steam / "steamapps"));
 
     // Installed on the second drive, nothing chosen in the Workshop yet.
     Write(second / "steamapps" / "appmanifest_431960.acf", "\"AppState\"{}");
     auto read = ReadSteamWorkshop(steam.u8string());
-    CHECK(read.status == SteamWorkshop::Status::Ready && read.folder.empty() && read.items.empty());
+    CHECK(read.status == SteamWorkshop::Status::Ready && read.items.empty());
+
+    // The page is given the folder now, before the first wallpaper is there.
+    CHECK(fs::equivalent(fs::u8path(read.folder), second / "steamapps") && read.folder == SteamGamesFolder(steam.u8string()));
 
     const auto content = second / "steamapps" / "workshop" / "content" / "431960";
     const std::string sea = "\xD0\x9C\xD0\xBE\xD1\x80\xD0\xB5"; // Sea, in Russian
@@ -54,7 +58,7 @@ int main() {
     CHECK(library.Items().empty() && library.Steam().size() == 2);
     const auto found = library.Find("steam-111");
     CHECK(found && found->item.title == sea && found->steam && found->imported && !found->protectedMedia);
-    CHECK(found && UrlPath(found->steamFile) == "111/%D0%9C%D0%BE%D1%80%D0%B5%201.mp4" && found->steamPreview == "111/preview.jpg");
+    CHECK(found && UrlPath(found->steamFile) == "workshop/content/431960/111/%D0%9C%D0%BE%D1%80%D0%B5%201.mp4" && found->steamPreview == "workshop/content/431960/111/preview.jpg");
     const auto unnamed = library.Find("steam-333");
     CHECK(unnamed && unnamed->item.title == "Steam 333" && unnamed->steamPreview.empty());
     CHECK(library.ResolvePlayablePath("steam-111").ok);

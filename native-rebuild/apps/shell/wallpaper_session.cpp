@@ -455,7 +455,10 @@ struct WallpaperSession::Impl {
     Impl(HINSTANCE instance,WallpaperSessionOptions options,Notify notify)
         :instance(instance),options(std::move(options)),notify(std::move(notify)),
         performanceSettings(this->options.performanceSettings),
-        library(this->options.root),catalogCache(this->options.root){}
+        library(this->options.root),catalogCache(this->options.root) {
+        // Known before the page opens; the wallpapers are read later.
+        if(this->options.steamDirectory)steam.folder=lume::wallpaper::SteamGamesFolder(this->options.steamDirectory());
+    }
     std::string SettingsPath()const{return (fs::u8path(options.root)/"preferences.json").u8string();}
     void MigrateLegacyDisplayPreferences() {
         auto next = preferences;

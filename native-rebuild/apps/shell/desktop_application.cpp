@@ -584,6 +584,7 @@ struct DesktopApplication::State {
             },
             wallpaper.MediaDirectory(),
             [this](std::vector<std::wstring> paths){wallpaper.HandleDroppedFiles(std::move(paths));});
+        window.ShowSteamFolder(wallpaper.SteamFolder());
         if(BuiltInMusicEnabled())window.ConfigureMusicDrop([this](std::vector<std::wstring> paths){
             if(!this->options.musicLibrary.root.empty()) {
                 if(!musicLibrary.Import(std::move(paths)))musicLibraryCoordinator.Failure("busy");

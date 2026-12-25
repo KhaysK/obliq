@@ -74,6 +74,27 @@ std::string Title(std::string value, const std::string& number) {
     }
     return value.find_first_not_of(' ') == std::string::npos ? "Steam " + number : value;
 }
+// The status and the folder, without the wallpapers.
+SteamWorkshop ReadFolders(const std::string& steamDirectory) noexcept {
+    SteamWorkshop result;
+    try {
+        std::error_code error;
+        const auto steam = fs::u8path(steamDirectory);
+        if (steamDirectory.empty() || !fs::is_directory(steam, error)) return result;
+        result.status = SteamWorkshop::Status::NoEngine;
+        const auto manifest = std::string("appmanifest_") + kSteamWallpaperApp + ".acf";
+        auto chosen = steam / "steamapps";
+        for (const auto& folder : GameFolders(steam)) {
+            const auto apps = folder / "steamapps";
+            if (!fs::is_regular_file(apps / manifest, error)) continue;
+            result.status = SteamWorkshop::Status::Ready;
+            chosen = apps;
+            break;
+        }
+        if (fs::is_directory(chosen, error)) result.folder = chosen.make_preferred().u8string();
+    } catch (...) {}
+    return result;
+}
 } // namespace
 
 std::string UrlPath(const std::string& relative) {
@@ -86,25 +107,17 @@ std::string UrlPath(const std::string& relative) {
     return result;
 }
 
+std::string SteamGamesFolder(const std::string& steamDirectory) noexcept {
+    return ReadFolders(steamDirectory).folder;
+}
 SteamWorkshop ReadSteamWorkshop(const std::string& steamDirectory) noexcept {
-    SteamWorkshop result;
+    auto result = ReadFolders(steamDirectory);
+    if (result.status != SteamWorkshop::Status::Ready) return result;
     try {
         std::error_code error;
-        const auto steam = fs::u8path(steamDirectory);
-        if (steamDirectory.empty() || !fs::is_directory(steam, error)) return result;
-        result.status = SteamWorkshop::Status::NoEngine;
-        const auto manifest = std::string("appmanifest_") + kSteamWallpaperApp + ".acf";
-        fs::path content;
-        for (const auto& folder : GameFolders(steam)) {
-            const auto apps = folder / "steamapps";
-            const auto downloads = apps / "workshop" / "content" / kSteamWallpaperApp;
-            if (!fs::is_regular_file(apps / manifest, error)) continue;
-            result.status = SteamWorkshop::Status::Ready;
-            if (fs::is_directory(downloads, error)) { content = downloads; break; }
-        }
-        if (content.empty()) return result;
-        content.make_preferred();
-        result.folder = content.u8string();
+        const auto content = fs::u8path(result.folder) / "workshop" / "content" / kSteamWallpaperApp;
+        if (!fs::is_directory(content, error)) return result;
+        const auto address = std::string("workshop/content/") + kSteamWallpaperApp + "/";
 
         std::vector<std::pair<fs::file_time_type, LibraryEntry>> found;
         std::size_t folders = 0;
@@ -132,8 +145,8 @@ SteamWorkshop ReadSteamWorkshop(const std::string& steamDirectory) noexcept {
             entry.imported = true;
             entry.protectedMedia = false;
             entry.steam = true;
-            entry.steamFile = number + "/" + file;
-            if (Inside(preview) && fs::is_regular_file(item->path() / fs::u8path(preview), ignored)) entry.steamPreview = number + "/" + preview;
+            entry.steamFile = address + number + "/" + file;
+            if (Inside(preview) && fs::is_regular_file(item->path() / fs::u8path(preview), ignored)) entry.steamPreview = address + number + "/" + preview;
             found.emplace_back(fs::last_write_time(item->path() / "project.json", ignored), std::move(entry));
         }
         std::sort(found.begin(), found.end(), [](const auto& left, const auto& right) {

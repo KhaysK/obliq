@@ -99,7 +99,7 @@ public:
     std::wstring State()const;
     bool IsOfficialId(std::string_view id)const;
     std::wstring MediaDirectory()const;
-    // The folder with the wallpapers downloaded by Steam, or empty.
+    // The folder where Steam keeps games and Workshop wallpapers, or empty.
     std::wstring SteamFolder()const;
     bool HasWork()const;
     void Shutdown();
