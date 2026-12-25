@@ -1,5 +1,5 @@
 import {escapeHTML} from './dom.js';
-import {t,getLanguage} from './localization.js';
+import {t} from './localization.js';
 import {expandedWidgets,islandCategoryIcon} from './expanded-widgets.js';
 import {syncSettingsControlBusy} from './settings-frame.js';
 
@@ -12,51 +12,43 @@ function newYearPreview(){
   const now=new Date();
   const target=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  const digits='〇一二三四五六七八九';
-  const chineseNumber=value=>value<10?digits[value]:`${value>=20?digits[Math.floor(value/10)]:''}十${value%10?digits[value%10]:''}`;
-  const year=String(now.getFullYear()).replace(/\d/g,digit=>digits[Number(digit)]);
-  const day=now.getDate()>20&&now.getDate()<30?`廿${digits[now.getDate()%10]}`:chineseNumber(now.getDate());
-  return {remaining:Math.round((Date.UTC(now.getFullYear()+1,0,1)-today)/86400000),target,nextYear:now.getFullYear()+1,
-    chineseDate:`${year}年${chineseNumber(now.getMonth()+1)}月${day}`};
+  return {remaining:Math.round((Date.UTC(now.getFullYear()+1,0,1)-today)/86400000),target,nextYear:now.getFullYear()+1};
 }
 const styles=widget=>widget==='clock'
-  ? [['simple',t('简约时间','Simple clock'),'clock-simple'],['progress',t('时间进度','Time progress'),'clock-progress'],
-    ['digital',t('数码时钟','Digital clock'),'clock-digital'],['date',t('大字日期','Time and date'),'clock-date'],
-    ['flip',t('翻页时钟','Flip clock'),'clock-flip'],['pixel',t('像素时钟','Pixel clock'),'clock-pixel']]
-  : widget==='calendar-weather'
-    ? [['default',t('默认样式','Default style'),widget],['chinese-almanac',t('中华万年历','Chinese almanac'),'calendar-chinese-almanac']]
-    : widget==='countdown'
-      ? [['standard',t('默认样式','Default style')],['violet',t('纯色样式','Solid color style')]]
-    : [['default',t('默认样式','Default style'),widget]];
+  ? [['simple',t('Простые часы','Simple clock'),'clock-simple'],['progress',t('Ход времени','Time progress'),'clock-progress'],
+    ['digital',t('Цифровые часы','Digital clock'),'clock-digital'],['date',t('Время и дата','Time and date'),'clock-date'],
+    ['flip',t('Перекидные часы','Flip clock'),'clock-flip'],['pixel',t('Пиксельные часы','Pixel clock'),'clock-pixel']]
+  : widget==='countdown'
+      ? [['standard',t('Обычный стиль','Default style')],['violet',t('Один цвет','Solid color style')]]
+    : [['default',t('Обычный стиль','Default style'),widget]];
 function categoryLabel(key){
-  const [,zh,en]=categories.find(([name])=>name===key);
-  return t(zh,en);
+  const [,ru,en]=categories.find(([name])=>name===key);
+  return t(ru,en);
 }
 const busy=state=>['loading','saving'].includes(state.dynamicIslandStatus);
 const chosenStyle=(state,widget)=>widget==='clock'?(state.dynamicIsland.clockStyle??'simple'):
-  widget==='calendar-weather'?(state.dynamicIsland.calendarStyle??'default'):
     widget==='countdown'?(state.dynamicIsland.countdownStyle??'standard'):'default';
 
 function styleCards(state,widget) {
   return styles(widget).map(([id,name,asset])=>{
     const selected=chosenStyle(state,widget)===id;
     const action=widget==='clock'?`data-island-clock-style="${id}"`:
-      widget==='calendar-weather'?`data-island-calendar-style="${id}"`:widget==='countdown'?`data-island-countdown-style="${id}"`:'';
+      widget==='countdown'?`data-island-countdown-style="${id}"`:'';
     const imageClass=widget==='countdown'?'island-style-card__image island-style-card__image--countdown':'island-style-card__image';
-    let image=`<img src="assets/island-styles/${asset}${getLanguage()==='en'?'-en':''}.png" alt="" draggable="false">`;
+    let image=`<img src="assets/island-styles/${asset}.png" alt="" draggable="false">`;
     if(widget==='countdown'){
       const preview=newYearPreview();
       if(id==='violet'){
-        const dateLabel=preview.chineseDate;
-        const intervalLabel=t('还有'+preview.remaining+'天',preview.remaining+' days remaining');
+        const dateLabel=preview.target.split('-').reverse().join('.');
+        const intervalLabel=t(preview.remaining+' дн. осталось',preview.remaining+' days remaining');
         image=`<span class="island-countdown-preview island-countdown-preview--violet" aria-hidden="true">
-          <span class="island-countdown-preview__days"><strong>${preview.remaining}</strong><span>${t('天','days')}</span></span>
-          <span class="island-countdown-preview__details"><span class="island-countdown-preview__event">${t('新年','New Year')}</span><span class="island-countdown-preview__date">${escapeHTML(dateLabel)}</span><span class="island-countdown-preview__interval">${escapeHTML(intervalLabel)}</span></span>
+          <span class="island-countdown-preview__days"><strong>${preview.remaining}</strong><span>${t('дн.','days')}</span></span>
+          <span class="island-countdown-preview__details"><span class="island-countdown-preview__event">${t('Новый год','New Year')}</span><span class="island-countdown-preview__date">${escapeHTML(dateLabel)}</span><span class="island-countdown-preview__interval">${escapeHTML(intervalLabel)}</span></span>
         </span>`;
       } else {
-        const dateLabel=t('日期：','Date: ')+preview.target;
+        const dateLabel=t('Дата: ','Date: ')+preview.target.split('-').reverse().join('.');
         image=`<span class="island-countdown-preview" aria-hidden="true">
-          <span class="island-countdown-preview__title">${t('新年','New Year')}</span>
+          <span class="island-countdown-preview__title">${t('Новый год','New Year')}</span>
           <span class="island-countdown-preview__number">${preview.remaining}</span>
           <span class="island-countdown-preview__date">${escapeHTML(dateLabel)}</span></span>`;
       }
@@ -71,10 +63,10 @@ function styleCards(state,widget) {
 export function islandStyles(state) {
   const selected=selectedWidget(state);
   return `<section class="island-styles" data-island-styles aria-labelledby="island-styles-title">
-    <h2 id="island-styles-title">${t('组件样式','Widget styles')}</h2>
+    <h2 id="island-styles-title">${t('Стили виджета','Widget styles')}</h2>
     <div class="island-styles__body">
-      <div class="island-styles__categories" role="group" aria-label="${t('选择组件','Choose widget')}">
-        ${categories.map(([key,zh,en])=>`<button type="button" data-island-style-widget="${key}" aria-label="${t(zh,en)}" title="${t(zh,en)}" aria-pressed="${selected===key}">${islandCategoryIcon(key)}</button>`).join('')}
+      <div class="island-styles__categories" role="group" aria-label="${t('Выбрать виджет','Choose widget')}">
+        ${categories.map(([key,ru,en])=>`<button type="button" data-island-style-widget="${key}" aria-label="${t(ru,en)}" title="${t(ru,en)}" aria-pressed="${selected===key}">${islandCategoryIcon(key)}</button>`).join('')}
       </div>
       <div class="island-styles__content">
         <h3 data-island-style-title>${categoryLabel(selected)}</h3>

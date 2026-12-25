@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/desktop_application.h"
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
@@ -6,6 +7,7 @@
 #include "platform/windows/ui_stall_trace.h"
 #include "apps/shell/calendar_session.h"
 #include "platform/windows/music_desktop_controls.h"
+#include "platform/windows/widget_ui/widget_placement.h"
 #include "platform/windows/calendar/todo_sheet_window.h"
 #include "platform/windows/control_center/control_center_window.h"
 #include "core/todo/todo_time.h"
@@ -16,7 +18,6 @@
 #include "apps/shell/balanced_game_policy.h"
 #include "apps/shell/spectrum_session.h"
 #include "apps/shell/resource_snapshot.h"
-#include "apps/shell/almanac_session.h"
 #include "apps/shell/today_todo_session.h"
 #include "apps/shell/weather_session.h"
 #include "platform/windows/weather/weather_view.h"
@@ -313,7 +314,7 @@ struct DesktopApplication::State {
     DynamicIslandSessionOptions IslandOptions() {
         DynamicIslandSessionOptions value;
         value.preferencesPath=options.dynamicIslandPreferencesPath;
-        value.remoteMessagesEnabled=true;
+        value.remoteMessagesEnabled=false;
         value.notify=[this](const std::wstring& message){if(!exiting){Post(message);Wake();}};
         value.control=[this](dynamic_island::Action action,const dynamic_island::Media& media){
             if(!BuiltInMusicEnabled())return;
@@ -431,7 +432,7 @@ struct DesktopApplication::State {
             [this,instance](std::string path,CalendarSession::Notify notify){
                 auto open=[this,file=path]{calendar.Show(file);Open(ManagerPage::Calendar);};
                 auto session=std::make_unique<CalendarSession>(instance,std::move(path),std::move(notify),std::move(open),todos);
-                // Any calendar on 样式四 keeps the shared weather reading alive.
+                // Any calendar on style 4 keeps the shared weather reading alive.
                 session->SetWeatherConsumer([this](bool){CalendarWeatherChanged();});
                 return session;},
             [](const CalendarSession& session){return session.Snapshot().enabled;}),
@@ -442,7 +443,7 @@ struct DesktopApplication::State {
         performance(this->options.performancePreferencesPath,ui::PageCommand::PerformanceInstanceFirst,ui::PageCommand::PerformanceEnable,
             Notifier(ManagerPage::Performance),
             [this,instance](std::string path,PerformanceSession::Notify notify){
-                // 打开设置 on a widget shows that widget's settings.
+                // Settings on a widget shows that widget's settings.
                 auto open=[this,file=path]{performance.Show(file);Open(ManagerPage::Performance);};
                 return std::make_unique<PerformanceSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const PerformanceSession& session){return session.Snapshot().enabled;}),
@@ -475,21 +476,14 @@ struct DesktopApplication::State {
         spectrum(this->options.spectrumPreferencesPath,ui::PageCommand::SpectrumInstanceFirst,ui::PageCommand::SpectrumEnable,
             Notifier(ManagerPage::Spectrum),
             [this,instance](std::string path,SpectrumSession::Notify notify){
-                // 打开设置 on a widget shows that widget's settings.
+                // Settings on a widget shows that widget's settings.
                 auto open=[this,file=path]{spectrum.Show(file);Open(ManagerPage::Spectrum);};
                 return std::make_unique<SpectrumSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const SpectrumSession& session){return session.Snapshot().window.enabled;}),
-        almanac(this->options.almanacPreferencesPath,ui::PageCommand::AlmanacInstanceFirst,ui::PageCommand::AlmanacEnable,
-            Notifier(ManagerPage::Almanac),
-            [this,instance](std::string path,AlmanacSession::Notify notify){
-                // 打开设置 on a widget shows that widget's settings.
-                auto open=[this,file=path]{almanac.Show(file);Open(ManagerPage::Almanac);};
-                return std::make_unique<AlmanacSession>(instance,std::move(path),std::move(notify),std::move(open));},
-            [](const AlmanacSession& session){return session.Snapshot().enabled;}),
         weather(this->options.weatherPreferencesPath,ui::PageCommand::WeatherInstanceFirst,ui::PageCommand::WeatherEnable,
             [this](const std::wstring& message,bool attention){Post(message);if(attention)Open(ManagerPage::Weather);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();},
             [this,instance](std::string path,WeatherSession::Notify notify){
-                // 打开设置 on a widget shows that widget's settings.
+                // Settings on a widget shows that widget's settings.
                 auto open=[this,file=path]{weather.Show(file);Open(ManagerPage::Weather);};
                 return std::make_unique<WeatherSession>(instance,std::move(path),std::move(notify),std::move(open));},
             [](const WeatherSession& session){return session.Snapshot().window.enabled;}),
@@ -525,7 +519,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English())lume::platform::windows::widget_placement::RedrawTexts();dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -604,7 +598,7 @@ struct DesktopApplication::State {
             if(const auto report=ParseDiagnosticReportCommand(message)) {
                 if(report->action=="open-logs")OpenLogFolder();
                 else if(report->action=="open-help")
-                    ShellExecuteW(window.Handle(),L"open",L"https://www.lumedesktop.com/bugs.html",nullptr,nullptr,SW_SHOWNORMAL);
+                    ShellExecuteW(window.Handle(),L"open",L"https://github.com/KhaysK/uyut-desktop/issues",nullptr,nullptr,SW_SHOWNORMAL);
                 else if(report->action=="copy")StartDiagnosticJob(DiagnosticJob::Copy,report->note);
                 else if(report->action=="self-check")StartDiagnosticJob(DiagnosticJob::Check,{});
                 else StartDiagnosticJob(DiagnosticJob::Report,report->note);
@@ -653,7 +647,6 @@ struct DesktopApplication::State {
             const auto changed=[this]{if(!exiting)Post(glassSettings.State());};
             weather.SetGlassKind(scope::Weather,reset,changed);
             performance.SetGlassKind(scope::Performance,reset,changed);
-            almanac.SetGlassKind(scope::Almanac,reset,changed);
             calendar.SetGlassKind(scope::Calendar,reset,changed);
             clock.SetGlassKind(scope::Clock,reset,changed);
             pomodoro.SetGlassKind(scope::Pomodoro,reset,changed);
@@ -667,7 +660,7 @@ struct DesktopApplication::State {
             organizer.SetGlassHandlers([this](uint32_t which){glassSettings.CopyScope(scope::Organizer,which);glassSettings.Flush();},changed);
             glassSettings.SetResolver([this](uint32_t kind){
                 return kind==scope::Weather?weather.SelectedGlassScope():kind==scope::Performance?performance.SelectedGlassScope():
-                    kind==scope::Almanac?almanac.SelectedGlassScope():kind==scope::Calendar?calendar.SelectedGlassScope():
+                    kind==scope::Calendar?calendar.SelectedGlassScope():
                     kind==scope::Clock?clock.SelectedGlassScope():kind==scope::Pomodoro?pomodoro.SelectedGlassScope():
                     kind==scope::Countdown?countdown.SelectedGlassScope():kind==scope::Moments?moments.SelectedGlassScope():
                     kind==scope::TodayTodo?todayTodo.SelectedGlassScope():kind==scope::Organizer?organizer.SelectedGlassScope():kind;
@@ -680,7 +673,6 @@ struct DesktopApplication::State {
         countdown.SetOwner([this]{return window.Handle();});
         moments.SetMaterialSelectionHandler(selectMaterial);
         moments.SetOwner([this]{return window.Handle();});
-        almanac.SetMaterialSelectionHandler(selectMaterial);
         weather.SetMaterialSelectionHandler(selectMaterial);
         todayTodo.SetMaterialSelectionHandler(selectMaterial);
         organizer.SetMaterialSelectionHandler(selectMaterial);
@@ -842,7 +834,7 @@ struct DesktopApplication::State {
         if(exiting||command.session!=current.session||!current.current||command.id!=current.current->id)return;
         musicCommands.push_back(command);Wake();
     }
-    // The music widgets added with 新建音乐. Each keeps its own preferences in
+    // The music widgets added with New music. Each keeps its own preferences in
     // "<music widget path>.instance-<n>.json"; the page knows the first only.
     std::string MusicDesktopExtraPath(std::size_t index)const{
         return options.musicDesktop.path+".instance-"+std::to_string(index+1)+".json";
@@ -965,7 +957,6 @@ struct DesktopApplication::State {
         lifecycle.Add({"pomodoro",262,start(pomodoro),stop(pomodoro),[this]{return pomodoro.Handle()!=nullptr;}});
         lifecycle.Add({"countdown",264,start(countdown),stop(countdown),[this]{return countdown.Handle()!=nullptr;}});
         lifecycle.Add({"moments",266,start(moments),stop(moments),[this]{return moments.Handle()!=nullptr;}});
-        lifecycle.Add({"almanac",240,start(almanac),stop(almanac),[this]{return almanac.Handle()!=nullptr;}});
         lifecycle.Add({"today-todo",230,start(todayTodo),stop(todayTodo),[this]{return todayTodo.Handle()!=nullptr;}});
         lifecycle.Add({"weather",220,start(weather),stop(weather),[this]{return weather.Handle()!=nullptr;}});
         lifecycle.Add({"organizer",210,start(organizer),stop(organizer),[this]{return organizer.Handle()!=nullptr;}});
@@ -975,7 +966,7 @@ struct DesktopApplication::State {
         lifecycle.Add({"radial",30,[this]{if(options.radialVisible)radial.Restore();},stop(radial),[this]{return radial.Running();}});
         lifecycle.Add({"dock",40,start(dock),stop(dock),[this]{return dock.Running()||dock.Snapshot().enabled;}});
         lifecycle.Add({"island",50,[this]{
-            const bool english=applicationSettings.Preferences().language=="en";
+            const bool english=applicationSettings.Preferences().language=="en";localization::SetEnglish(english);
             dynamicIsland.SetEnglish(english);TodoSheetWindow::SetEnglish(english);ControlCenterWindow::SetEnglish(english);dynamicIsland.Restore();
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
         lifecycle.Add({"music-desktop",70,[this]{if(!options.musicDesktop.path.empty()){musicDesktop.Restore();RestoreMusicDesktopExtras();}},
@@ -1058,7 +1049,7 @@ struct DesktopApplication::State {
     nlohmann::json ModuleStates() {
         auto modules=nlohmann::json::object();
         for(const auto& snapshot:{clock.State(),calendar.State(),performance.State(),spectrum.State(),pomodoro.State(),countdown.State(),moments.State(),
-            almanac.State(),todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
+            todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
             taskbar.State(),minimize.State(),wallpaper.State(),applicationSettings.State()}) {
             const auto value=nlohmann::json::parse(Utf8(snapshot),nullptr,false);
             if(value.is_object())modules[value.value("type",std::string("unknown"))]=value;
@@ -1124,8 +1115,8 @@ struct DesktopApplication::State {
         {std::ofstream out(file,std::ios::binary|std::ios::trunc);out<<signature;}
         if(signature.empty()||!diagnosticTray||options.verification||exiting)return;
         std::string titles;
-        for(const auto& check:checks)if(check.status==CheckStatus::Problem)titles+=(titles.empty()?"":"、")+check.title;
-        diagnosticTray->ShowNotice(L"Lume 自检发现问题",Wide("“"+titles+"”可能无法正常工作。点击查看原因和解决办法。"));
+        for(const auto& check:checks)if(check.status==CheckStatus::Problem)titles+=(titles.empty()?"":", ")+check.title;
+        diagnosticTray->ShowNotice(Tr(L"Проверка нашла проблему"),Wide("«"+titles+Tr("» может работать неправильно. Нажмите, чтобы узнать причину и что делать.")));
     }
     void DrainReport() {
         const auto result=diagnosticJobs.Drain();
@@ -1233,7 +1224,7 @@ struct DesktopApplication::State {
             Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"applicationSettings\",\"section\":\"")+
                 section+L"\"}");return;
         }
-        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Almanac?L"almanac":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":L"clock";
+        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":L"clock";
         Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"")+name+L"\"}");
     }
     void SetGamePreferences(const application_settings::Preferences& prefs) {
@@ -1293,7 +1284,6 @@ struct DesktopApplication::State {
         Post(pomodoro.State());
         Post(countdown.State());
         Post(moments.State());
-        Post(almanac.State());
         Post(todayTodo.State());
         Post(weather.State());
         Post(organizer.State());
@@ -1375,7 +1365,6 @@ struct DesktopApplication::State {
         else if(const auto performanceMessage=performance.HandlePage(command,source)){Post(*performanceMessage);Wake();}
         else if(const auto spectrumMessage=spectrum.HandlePage(command,source)){Post(*spectrumMessage);Wake();}
         else if(const auto todayMessage=todayTodo.HandlePage(command)){Post(*todayMessage);Wake();}
-        else if(const auto almanacMessage=almanac.HandlePage(command,source)){Post(*almanacMessage);Wake();}
         else if(const auto weatherMessage=weather.HandlePage(command,source)){Post(*weatherMessage);dynamicIsland.RefreshWeather();RefreshCalendarWeather();Wake();}
         else if(const auto organizerMessage=organizer.HandlePage(command)){Post(*organizerMessage);Wake();}
         else if(const auto radialMessage=RadialReply(command)){Post(*radialMessage);Wake();}
@@ -1421,7 +1410,7 @@ struct DesktopApplication::State {
         lifecycle.Restore();
         // Capture initial state only when the diagnostics feature is enabled.
         if constexpr(diagnostics::FeatureEnabled)for(const auto& snapshot:{clock.State(),calendar.State(),performance.State(),spectrum.State(),
-            almanac.State(),todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
+            todayTodo.State(),weather.State(),organizer.State(),dock.State(),desktopIcons.State(),
             taskbar.State(),minimize.State(),wallpaper.State(),applicationSettings.State()})
             RecordDiagnosticMessage(Utf8(snapshot));
         updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Start();
@@ -1498,7 +1487,6 @@ struct DesktopApplication::State {
     WidgetInstances<CountdownSession> countdown;
     WidgetInstances<MomentsSession> moments;
     WidgetInstances<SpectrumSession> spectrum;
-    WidgetInstances<AlmanacSession> almanac;
     WidgetInstances<WeatherSession> weather;
     OrganizerSession organizer;
     RadialSession radial;
@@ -1649,7 +1637,6 @@ int RunDesktopApplication(HINSTANCE instance){
     options.countdownPreferencesPath=lume::platform::windows::GetCountdownPreferencesPath();
     options.momentsPreferencesPath=lume::platform::windows::GetMomentsPreferencesPath();
     options.spectrumPreferencesPath=lume::platform::windows::GetSpectrumPreferencesPath();
-    options.almanacPreferencesPath=lume::platform::windows::GetAlmanacPreferencesPath();
     options.todayTodoPreferencesPath=lume::platform::windows::GetTodayTodoPreferencesPath();
     options.weatherPreferencesPath=lume::platform::windows::GetWeatherPreferencesPath();
     options.organizerPreferencesPath=lume::platform::windows::GetOrganizerPreferencesPath();
@@ -1666,6 +1653,7 @@ int RunDesktopApplication(HINSTANCE instance){
         executable.resize(executableLength);
         options.taskbarPaths.payloadRoot=std::filesystem::path(executable).parent_path()/L"taskbar-runtime";
         options.wallpaperOptions.executable=(std::filesystem::path(executable).parent_path()/L"wallpaper-runtime"/L"mpv.exe").wstring();
+        options.wallpaperOptions.includedDirectory=(std::filesystem::path(executable).parent_path()/L"included-wallpapers").u8string();
     }
     options.taskbarPaths.allowSystemEffects=true;
     options.minimizePreferencesPath=lume::platform::windows::GetMinimizePreferencesPath();
@@ -1684,12 +1672,16 @@ int RunDesktopApplication(HINSTANCE instance){
     // The wallpaper folder is resolved once, before any window exists: an
     // explicit choice from Settings wins, otherwise it follows the program.
     std::string wallpaperDirectory;
+    lume::localization::SetEnglish(lume::application_settings::SystemLanguage()=="en");
     if(!options.applicationSettings.preferencesPath.empty()){
         lume::platform::windows::LocalSettingsFileStore settingsFile;
         std::string bytes;
         if(settingsFile.Read(options.applicationSettings.preferencesPath,bytes)){
             const auto decoded=lume::application_settings::DecodePreferences(bytes);
-            if(decoded.error.empty())wallpaperDirectory=decoded.preferences.wallpaperDirectory;
+            if(decoded.error.empty()){
+                wallpaperDirectory=decoded.preferences.wallpaperDirectory;
+                lume::localization::SetEnglish(decoded.preferences.language=="en");
+            }
         }
     }
     options.wallpaperOptions.root=lume::platform::windows::GetWallpaperRootPath(wallpaperDirectory);

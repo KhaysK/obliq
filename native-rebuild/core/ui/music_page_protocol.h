@@ -70,7 +70,7 @@ std::optional<MusicPageCommand> ParseMusicPageJson(std::wstring_view json) noexc
 std::wstring EncodeMusicPageState(const MusicPageState& state);
 std::wstring EncodeMusicWidgetState(const music::MusicSnapshot& snapshot);
 std::wstring EncodeMusicLyrics(const MusicLyricsMessage& lyrics);
-// 音符律动 melody analysis of the current track (pitch frames and beat grid).
+// melody melody analysis of the current track (pitch frames and beat grid).
 struct MusicScoreMessage {
     std::uint64_t session = 0;
     std::string trackId;

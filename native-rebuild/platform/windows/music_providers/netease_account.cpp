@@ -186,14 +186,14 @@ std::int64_t Integer(const Json& j, const char* key) {
     if (i->is_boolean()) return i->get<bool>() ? 1 : 0;
     return 0;
 }
-// 黑胶VIP / 黑胶SVIP from the membership service; vipType on the account
-// (11 = 黑胶VIP, live 2026-10-11) is the fallback when that call fails.
+// VIP / SVIP from the membership service; vipType on the account
+// (11 = VIP, live 2026-10-11) is the fallback when that call fails.
 void Memberships(Reply& reply, const Json& account, Json& secrets, const Cancelled& cancelled,
                  const Exchange& exchange) {
     const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
-    Membership vip{"netease-vip", u8"\u9ed1\u80f6VIP", 0, false, {}, 0};
-    Membership svip{"netease-svip", u8"\u9ed1\u80f6SVIP", 0, false, {}, 0};
+    Membership vip{"netease-vip", "VIP", 0, false, {}, 0};
+    Membership svip{"netease-svip", "SVIP", 0, false, {}, 0};
     bool known = false;
     try {
         const auto result = Request("/api/music-vip-membership/client/vip/info",

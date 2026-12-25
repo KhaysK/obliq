@@ -3,7 +3,6 @@
 #include "platform/windows/weather/weather_http.h"
 #include "platform/windows/weather/weather_timezone.h"
 #include "core/weather/weather_location.h"
-#include "core/weather/weather_places.h"
 #include <locationapi.h>
 #include <roapi.h>
 #include <winstring.h>
@@ -235,13 +234,6 @@ Fingerprint Signature(std::string_view text) {
     for (unsigned char c : text) { hash ^= c; hash *= 1099511628211ULL; }
     return {text.size(), hash};
 }
-void Simplify(Snapshot& snapshot) {
-    snapshot.cityName = SimplifyWeatherPlaceName(snapshot.cityName);
-    snapshot.location.name = SimplifyWeatherPlaceName(snapshot.location.name);
-    snapshot.condition = SimplifyWeatherPlaceName(snapshot.condition);
-    for (auto& hour : snapshot.hourly) hour.condition = SimplifyWeatherPlaceName(hour.condition);
-    for (auto& day : snapshot.forecast) day.condition = SimplifyWeatherPlaceName(day.condition);
-}
 class NativeBackend final : public IWeatherBackend {
 public:
     explicit NativeBackend(WeatherBackendOptions options)
@@ -253,7 +245,7 @@ public:
           }}),
           transport_(options.transport ? std::move(options.transport) :
               HttpTransport{[this](const auto& request, const auto& cancel) { return http_.Get(request, cancel); }}),
-          location_(transport_, clock_, local_, SimplifyWeatherPlaceName,
+          location_(transport_, clock_, local_, {},
               options.systemLocation ? DeviceLocation{[](Millis, const Cancellation& cancel) { return SystemLocation(cancel); }} : DeviceLocation{},
               options.environment ? *options.environment : LocationEnvironment{SystemCountries(), SystemLocalTime, [this] {
                   if (!timezone_) timezone_ = std::make_unique<WeatherTimezone>();
@@ -274,7 +266,6 @@ public:
                 snapshot->cityName = location->name;
                 snapshot->location.name = location->name;
             }
-            Simplify(*snapshot);
             if (!ValidSnapshot(*snapshot)) return {};
         }
         return snapshot;
@@ -293,7 +284,6 @@ public:
         if (cancel.Cancelled()) return {{{}, ProviderError::Cancelled, 0}, false};
         if (result.snapshot) {
             result.snapshot->approximateLocation = position.approximate;
-            Simplify(*result.snapshot);
             if (!ValidSnapshot(*result.snapshot)) {
                 result.snapshot.reset();
                 result.error = ProviderError::Unavailable;

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "core/dock/dock_model.h"
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
@@ -518,7 +519,7 @@ std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::v
     }
     if (systemTray) {
         if (!items.empty() && items.back().kind != Kind::Separator) items.push_back({Kind::Separator, {}, {}, false});
-        items.push_back({Kind::SystemTray, {}, "控制中心", false});
+        items.push_back({Kind::SystemTray, {}, Tr("Центр управления"), false});
     }
     return items;
 }
@@ -596,14 +597,14 @@ std::vector<Item> DockItemsFor(const Preferences& prefs, const std::vector<std::
     }
     auto afterLaunchpad = prefs.launchpadEnabled ? items.begin() + 1 : items.erase(items.begin());
     if (prefs.showStartMenu)
-        afterLaunchpad = items.insert(afterLaunchpad, {Kind::StartMenu, {}, "开始菜单"}) + 1;
+        afterLaunchpad = items.insert(afterLaunchpad, {Kind::StartMenu, {}, Tr("Меню «Пуск»")}) + 1;
     items.insert(afterLaunchpad, groups.begin(), groups.end());
     if (prefs.showNotificationArea) {
         const auto center = std::find_if(items.begin(), items.end(), [](const Item& item) { return item.kind == Kind::SystemTray; });
-        if (center != items.end()) items.insert(center, {Kind::NotificationArea, {}, "系统托盘"});
+        if (center != items.end()) items.insert(center, {Kind::NotificationArea, {}, Tr("Системный трей")});
         else {
             if (!items.empty() && items.back().kind != Kind::Separator) items.push_back({Kind::Separator, {}, {}});
-            items.push_back({Kind::NotificationArea, {}, "系统托盘"});
+            items.push_back({Kind::NotificationArea, {}, Tr("Системный трей")});
         }
     }
     if (!items.empty() && items.front().kind == Kind::Separator) items.erase(items.begin());

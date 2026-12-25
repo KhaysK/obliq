@@ -2,8 +2,22 @@
 #include "core/application_settings/json_codec.h"
 #include <algorithm>
 #include <cstring>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace lume::application_settings {
+std::string SystemLanguage() {
+#ifdef _WIN32
+    switch (PRIMARYLANGID(GetUserDefaultUILanguage())) {
+        case LANG_RUSSIAN: case LANG_BELARUSIAN: case LANG_KAZAK: case LANG_KYRGYZ:
+        case LANG_TAJIK: case LANG_UZBEK: case LANG_ARMENIAN: return "ru";
+        default: return "en";
+    }
+#else
+    return "ru";
+#endif
+}
 DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
     try {
         const auto json = detail::ParseObject(bytes);
@@ -78,8 +92,11 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
             for (const auto c : preferences.wallpaperDirectory)
                 if (static_cast<unsigned char>(c) < 32) return {{}, "preferences-invalid"};
         }
-        if (preferences.language != "zh-CN" && preferences.language != "zh-TW" && preferences.language != "en")
-            return {{}, "preferences-invalid"};
+        // "english" is written by this edition; "en" and "zh-*" come from the
+        // original app or its first Russian build and follow the system instead.
+        if (preferences.language == "english") preferences.language = "en";
+        else if (preferences.language != "ru") preferences.language = SystemLanguage();
+        preferences.updateReminders = false; // The upstream feed offers the original app.
         if (hasTheme) {
             if (!json.at("uiTheme").is_string()) return {{}, "preferences-invalid"};
             preferences.uiTheme = json.at("uiTheme").get<std::string>();
@@ -108,7 +125,7 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
 }
 std::string EncodePreferences(const Preferences& preferences) {
     const auto& performance = preferences.performanceSettings;
-    auto json=nlohmann::json{{"version", 6}, {"language", preferences.language},
+    auto json=nlohmann::json{{"version", 6}, {"language", preferences.language == "en" ? "english" : "ru"},
         {"autostart", preferences.autostart},
         {"wallpaperDirectory", preferences.wallpaperDirectory}, {"interfaceScale", preferences.interfaceScale},
         {"uiTheme", preferences.uiTheme}, {"updateReminders", preferences.updateReminders},
@@ -194,7 +211,7 @@ StartupEntryKind ClassifyStartupEntry(const StartupEntry& entry, std::wstring_vi
         if (arguments == L" --tray-only" && SamePath(path, executable)) return StartupEntryKind::Current;
         const auto directoryEnd = path.find_last_of(L"\\/");
         const auto name = path.substr(directoryEnd + 1);
-        // 只接受已核实的旧版文件名及单短横线参数，不猜测其他历史命令。
+        // Accept only known old file names with a single-dash argument.
         if (SamePath(name, L"lume.exe") && arguments == L" -tray-only") {
             const auto executableEnd = executable.find_last_of(L"\\/");
             if (executableEnd != std::wstring_view::npos &&

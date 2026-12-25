@@ -31,7 +31,7 @@
   position: fixed; z-index: 10050; box-sizing: border-box; overflow: auto; overscroll-behavior: contain;
   padding: 5px; border: 1px solid var(--choice-line); border-radius: 10px;
   background: var(--choice-menu); color: var(--choice-text); box-shadow: 0 12px 36px rgba(0, 0, 0, .4);
-  font: 13px/1.4 "Segoe UI", "Microsoft YaHei UI", sans-serif; color-scheme: dark;
+  font: 13px/1.4 "Segoe UI", sans-serif; color-scheme: dark;
   scrollbar-width: thin; scrollbar-color: #666666 transparent;
 }
 .settings-choice__option {

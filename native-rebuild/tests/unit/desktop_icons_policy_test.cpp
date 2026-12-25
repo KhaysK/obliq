@@ -9,7 +9,7 @@ namespace {
 void Check(bool passed, const char* reason) {
     if (!passed) { std::cerr << "FAIL: " << reason << '\n'; std::exit(1); }
 }
-Preferences Enabled() { Preferences p; p.enabled = true; p.enableAutoHide = true; return p; }
+Preferences Enabled() { Preferences p; p.enabled = true; p.enableAutoHide = true; p.showIconsOnAnyInput = true; return p; }
 void ConfirmHide(Policy& policy, Observation& o) {
     const auto change = policy.Tick(o);
     Check(change == Change::HideAutomatically, "idle threshold requests hide");
@@ -22,7 +22,7 @@ void ConfirmHide(Policy& policy, Observation& o) {
 int main() {
     const Preferences defaults;
     Check(!defaults.enabled && !defaults.enableAutoHide && defaults.autoHideDelay == 5 &&
-          defaults.showIconsOnAnyInput && !defaults.manuallyHidden, "automatic hiding defaults to off");
+          !defaults.showIconsOnAnyInput && !defaults.manuallyHidden, "automatic hiding defaults to off");
     auto invalid = defaults;
     invalid.autoHideDelay = 2;
     Check(!Valid(invalid), "reject below source range");
@@ -118,6 +118,18 @@ int main() {
     Check(rollover.Tick(o) == Change::RestoreAutomatically, "32-bit tick rollover preserves new input");
     rollover.Detached();
     Check(!rollover.AutoHidden(), "Explorer replacement clears stale automatic ownership");
+
+    // The reported flicker: with the defaults, moving the mouse after an idle hide
+    // must not bring the icons back; only a double-click does.
+    auto quiet = defaults; quiet.enabled = true; quiet.enableAutoHide = true;
+    Policy still(quiet);
+    o = {}; o.now = 6000; o.lastInput = 0; ConfirmHide(still, o);
+    for (int i = 1; i <= 100; ++i) {
+        o.now += 700; o.lastInput = o.now; o.mouseX += 5;
+        Check(still.Tick(o) == Change::None && still.DesktopInput(o, false) == Change::None &&
+              still.DesktopInput(o, true) == Change::None, "mouse movement keeps hidden icons hidden");
+    }
+    Check(still.ManualToggle(o) == Change::ShowManually, "double-click still shows them");
 
     Policy zero(Enabled());
     o = {}; o.now = 0; o.lastInput = std::numeric_limits<std::uint32_t>::max() - 4999;

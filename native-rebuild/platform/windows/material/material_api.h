@@ -117,7 +117,7 @@ struct LumeStudioSettings {
     float shadowFactor;   // 0..100
     float shadowExpand;   // 2..100 CSS px
     float shadowX,shadowY; // -20..20 CSS px
-    // 磨砂玻璃 (frosted 1) reads only these: how much of the wallpaper's
+    // frosted glass (frosted 1) reads only these: how much of the wallpaper's
     // colour the pane takes on, how far it blurs, how light it is. 0..100.
     float frostTint,frostBlur,frostBrightness;
 };

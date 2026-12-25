@@ -164,7 +164,6 @@ std::string GetPomodoroPreferencesPath() { return PreferencesPath(L"pomodoro-pre
 std::string GetCountdownPreferencesPath() { return PreferencesPath(L"countdown-preferences.json"); }
 std::string GetMomentsPreferencesPath() { return PreferencesPath(L"moments-preferences.json"); }
 std::string GetSpectrumPreferencesPath() { return PreferencesPath(L"spectrum-preferences.json"); }
-std::string GetAlmanacPreferencesPath() { return PreferencesPath(L"almanac-preferences.json"); }
 std::string GetTodayTodoPreferencesPath(){return PreferencesPath(L"today-todo-preferences.json");}
 std::string GetWeatherPreferencesPath() { return PreferencesPath(L"weather-preferences.json"); }
 std::string GetOrganizerPreferencesPath() { return PreferencesPath(L"organizer-preferences.json"); }

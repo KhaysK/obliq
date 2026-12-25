@@ -1,36 +1,35 @@
 import {LUME_LOGO} from "./account.js";
-import {localizeChinese} from './localization.js';
 
 const copy = {
-  "zh-CN": {
-    quotaTitle: "今日下载额度已用尽",
-    quotaGuestTitle: "免费下载额度已用完",
-    quotaGuest: "游客共可免费下载 10 张，注册登录后每天可下载 10 张",
-    login: "登录",
-    confirm: "知道了",
-    updateTitle: "发现新版本",
-    updateVersion: version => `LumeDesktop ${version}`,
-    updateBody: "新版本已发布",
-    updateReady: "更新已下载，安装后即可使用",
-    updateDownloading: "正在下载更新",
-    updateInstalling: "正在启动安装器",
-    updateBlocked: "此版本暂不支持直接安装更新",
-    updateCurrent: "已是最新版本",
-    updateFailed: "更新失败",
-    updateRetry: "请稍后重试",
-    later: "稍后",
-    download: "下载并安装",
-    install: "立即安装",
-    close: "关闭",
+  ru:{
+    quotaTitle: 'Скачивания на сегодня закончились',
+    quotaGuestTitle: 'Бесплатные скачивания закончились',
+    quotaGuest: 'Без входа доступно всего 10 скачиваний. После входа — 10 в день.',
+    login: 'Войти',
+    confirm: 'В порядке',
+    updateTitle: 'Есть обновление',
+    updateVersion: version => `Версия ${version}`,
+    updateBody: 'Новую версию можно скачать.',
+    updateReady: 'Обновление скачано, можно устанавливать.',
+    updateDownloading: 'Скачиваем обновление',
+    updateInstalling: 'Запускаем установку.',
+    updateBlocked: 'В этой версии установка обновлений не поддерживается.',
+    updateCurrent: 'Установлена последняя версия',
+    updateFailed: 'Не удалось обновить',
+    updateRetry: 'Попробуйте позже.',
+    later: 'Позже',
+    download: 'Скачать и установить',
+    install: 'Установить',
+    close: 'Закрыть',
   },
-  en: {
+  en:{
     quotaTitle: "Today's download quota is used up",
     quotaGuestTitle: "Your free downloads are used up",
     quotaGuest: "Guests get 10 free downloads in total. Sign up or sign in for 10 downloads every day.",
     login: "Sign in",
     confirm: "OK",
     updateTitle: "Update available",
-    updateVersion: version => `LumeDesktop ${version}`,
+    updateVersion: version => `Uyut ${version}`,
     updateBody: "A new version is ready to download.",
     updateReady: "The update is downloaded and ready to install.",
     updateDownloading: "Downloading update",
@@ -45,9 +44,6 @@ const copy = {
     close: "Close",
   },
 };
-copy['zh-TW']=Object.fromEntries(Object.entries(copy['zh-CN']).map(([key,value])=>[
-  key,typeof value==='string'?localizeChinese(value,'zh-TW'):value,
-]));
 
 function text(value) {
   return typeof value === "string" ? value : "";
@@ -61,17 +57,17 @@ export function createLumeModalController(document, {
   onLogin = () => {},
   onUpdateDownload = () => {},
   onUpdateInstall = () => {},
-  language = "zh-CN",
+  language = "ru",
 } = {}) {
   if (!document?.body) throw new TypeError("A document with a body is required");
-  const t = () => copy[language] || copy["zh-CN"];
+  const t = () => copy[language] || copy["ru"];
   const dialog = document.createElement("dialog");
   dialog.className = "lume-modal";
   dialog.setAttribute("aria-modal", "true");
   dialog.innerHTML = `
     <div class="lume-modal__surface">
       <div class="lume-modal__header">
-        <div class="lume-modal__brand">${LUME_LOGO}<span>LumeDesktop</span></div>
+        <div class="lume-modal__brand">${LUME_LOGO}<span>Уют</span></div>
         <button type="button" class="lume-modal__close" data-lume-modal-close><span aria-hidden="true">&#xE8BB;</span></button>
       </div>
       <h2 class="lume-modal__title" data-lume-modal-title></h2>
@@ -154,7 +150,7 @@ export function createLumeModalController(document, {
     primary.disabled = !quota && !!current.busy;
     close.setAttribute("aria-label", labels.close);
     close.title = labels.close;
-    dialog.lang = copy[language] ? language : "zh-CN";
+    dialog.lang = copy[language] ? language : "ru";
     dialog.dataset.kind = current.kind;
     if (bodyText) dialog.setAttribute("aria-describedby", body.id);
     else dialog.removeAttribute("aria-describedby");

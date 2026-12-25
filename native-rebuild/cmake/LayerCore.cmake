@@ -14,12 +14,9 @@ add_library(lume-core STATIC
   core/organizer/organizer_store.cpp
   core/weather/weather.cpp
   core/weather/weather_codec.cpp
-  core/weather/qweather.cpp
   core/weather/weather_provider.cpp
   core/weather/weather_location.cpp
-  core/weather/weather_places.cpp
   core/weather/weather_preferences.cpp
-  core/almanac/almanac.cpp
   core/notes/notes_store.cpp
   core/widget/widget_preferences.cpp
   core/widget/widget_preferences_store.cpp
@@ -31,7 +28,6 @@ add_library(lume-core STATIC
   core/todo/todo_json_codec.cpp
   core/todo/todo_repository.cpp
   core/calendar/calendar_date.cpp
-  core/calendar/lunar_calendar.cpp
   core/todo/todo_sheet.cpp
   core/calendar/calendar_model.cpp
   core/calendar/calendar_settings.cpp
@@ -71,6 +67,7 @@ add_library(lume-core STATIC
   core/music/music_provider.cpp
   core/music/melody_analysis.cpp
   core/music/music_lyrics.cpp
+  core/music/lyrics_search.cpp
   core/music/music_online_lyrics.cpp
   core/music/music_background.cpp
   core/music/music_background_store.cpp

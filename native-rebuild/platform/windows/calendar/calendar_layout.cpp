@@ -68,11 +68,11 @@ CalendarLayout BoardLayout(float width,float height,float titleWidth,calendar::B
     const float w=std::max(0.0f,width-2*px-2),h=std::max(0.0f,height-pt-pb-2),x=px+1,y=pt+1;
     l.content={x,y,w,h};
     const bool all=view==calendar::BoardView::All;
-    // Too narrow for two columns: 全 keeps the schedule and drops the month.
+    // Too narrow for two columns: "all" keeps the schedule and drops the month.
     const bool single=width<460;
     const float rw=single?0.0f:std::clamp(w*.46f,180.0f,380.0f),gap=single?0.0f:compact?14.0f:24.0f,rx=x+w-rw,lw=std::max(0.0f,w-rw-gap);
     l.monthFont=15;l.yearFont=15;l.weekdayFont=12;l.dayFont=compact?13.0f:15.0f;l.numberDiameter=compact?24.0f:28.0f;
-    // Header: the selected day, the view switcher, new (outside 全) and today.
+    // Header: the selected day, the view switcher, new (outside "all") and today.
     l.boardHeading={x,y,lw,54};
     l.boardToday={x+lw-52,y+3,52,26};
     constexpr float segment=34;

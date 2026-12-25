@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/native_calendar_window.h"
 #include "core/todo/todo_time.h"
 #include <algorithm>
@@ -51,7 +52,7 @@ void NativeCalendarWindow::ReadTodos(){
     const auto current=todos_.Snapshot().scope;
     if(previous.accountKey!=current.accountKey||previous.generation!=current.generation)CancelTodoEditor();
     view_.todoAvailable=todoPort_.time&&todoPort_.dispatch&&todoPort_.read&&todoPort_.now;
-    view_.todoStatus=!todos_.Snapshot().writable&&view_.todoAvailable?L"日程读取失败，数据暂不可写":TodoResultText(todo::Error::None,todos_.Snapshot().warning);
+    view_.todoStatus=!todos_.Snapshot().writable&&view_.todoAvailable?Tr(L"Не удалось прочитать дела, сохранение недоступно"):TodoResultText(todo::Error::None,todos_.Snapshot().warning);
     if(window_)Paint();
 }
 void NativeCalendarWindow::ArmAgendaTimer(){
@@ -88,7 +89,7 @@ void NativeCalendarWindow::OpenTodo(std::optional<std::size_t> index){
             if(*alive&&!stopping_){view_.keyboardFocus=true;view_.agendaFocus=*saved?-1:returnAgendaFocus;
                 view_.focus=*saved?46:returnFocus;if(window_&&IsWindowEnabled(window_))SetFocus(window_);Paint();}
         },todoPort_.now);
-    if(!ok){view_.todoStatus=L"日程编辑器打开失败，请重试";Paint();}
+    if(!ok){view_.todoStatus=Tr(L"Не удалось открыть окно, попробуйте ещё раз");Paint();}
 }
 todo::CommandResult NativeCalendarWindow::SubmitTodo(const todo::Command& command){
     todo::CommandResult result;result.error=todo::Error::ReadOnly;

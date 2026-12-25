@@ -1,5 +1,4 @@
 #pragma once
-#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -17,12 +16,6 @@ struct Location {
     double latitude = 0, longitude = 0;
     std::string name, timezone;
 };
-struct City {
-    const char* id;
-    const char* name;
-    double latitude, longitude;
-};
-const std::array<City, 9>& Cities();
 // The page command carries a transient index. Preferences always store the stable ID.
 constexpr std::size_t SearchCityCapacity = 8192;
 std::optional<std::size_t> SearchCityIndex(std::string_view id) noexcept;
@@ -72,10 +65,6 @@ bool ValidSnapshot(const Snapshot&);
 
 std::optional<Snapshot> ParseMet(std::string_view body, const Location&,
     std::string_view cityId, Millis now, Millis fetchedAt, const LocalTime&);
-// slug is the page's location (e.g. "tianhe-101280109"); when given, a district
-// is shown with its city ("广州 · 天河区").
-std::optional<Snapshot> ParseQweather(std::string_view html, const Location&,
-    std::string_view cityId, Millis now, Millis fetchedAt, std::string_view slug = {});
 // One validated display snapshot, matched to city and bounded to 24 hours.
 std::optional<std::string> EncodeCache(const Snapshot&);
 std::optional<Snapshot> DecodeCache(std::string_view text, std::string_view cityId, Millis now);

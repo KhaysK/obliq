@@ -322,37 +322,37 @@ Json Analyze(const std::vector<Json>& records,const ReadData& data,std::string& 
     return state;
 }
 std::string Human(const Json& state){
-    std::ostringstream text;text<<"Lume 动态壁纸资源历史\r\n";
+    std::ostringstream text;text<<"Live wallpaper resource history\r\n";
     const auto status=state.value("status",std::string{});
-    if(status=="disabled")text<<"未配置历史目录。从支持此功能的新版运行后开始记录；旧版运行时段没有历史。\r\n";
-    else if(status=="empty")text<<"最近72小时暂无有效历史。从支持此功能的新版运行后开始记录；没有记录不表示资源占用为零。\r\n";
-    else if(status=="unavailable")text<<"历史暂不可读取，请查看下方存储状态。\r\n";
-    else text<<(status=="partial"?"历史覆盖不完整。\r\n":"历史记录可用。\r\n");
-    text<<"保留最近72小时；正常采样间隔60秒，最多4个文件、合计8 MiB。事件在检测时记录。\r\n";
-    if(!state["firstAtUnixMs"].is_null())text<<"范围："<<Utc(state["firstAtUnixMs"].get<std::uint64_t>())<<" 至 "<<Utc(state["lastAtUnixMs"].get<std::uint64_t>())
-        <<"；跨度 "<<state["coveredMilliseconds"].get<std::uint64_t>()/1000<<" 秒（跨度不保证连续采样）。\r\n";
-    text<<"样本 "<<state["sampleCount"]<<" 条；进程样本 "<<state["processSampleCount"]<<" 条；事件 "<<state["eventCount"]
-        <<" 条；PID替换 "<<state["pidReplacements"]<<" 次；状态变更 "<<state["stateChanges"]<<" 次。\r\n";
-    text<<"采样间断 "<<state["missing"]["samplingGapCount"]<<" 处；估计缺少 "<<state["missing"]["estimatedMissingSamples"]<<" 次采样。\r\n";
+    if(status=="disabled")text<<"No history folder is configured.\r\n";
+    else if(status=="empty")text<<"No records in the last 72 hours. This does not mean that resource use was zero.\r\n";
+    else if(status=="unavailable")text<<"The history cannot be read right now; see the storage line below.\r\n";
+    else text<<(status=="partial"?"The history is incomplete.\r\n":"The history is available.\r\n");
+    text<<"Kept for 72 hours; one sample every 60 seconds, at most 4 files and 8 MiB in total.\r\n";
+    if(!state["firstAtUnixMs"].is_null())text<<"Range: "<<Utc(state["firstAtUnixMs"].get<std::uint64_t>())<<" to "<<Utc(state["lastAtUnixMs"].get<std::uint64_t>())
+        <<"; "<<state["coveredMilliseconds"].get<std::uint64_t>()/1000<<" s (sampling may have gaps).\r\n";
+    text<<"Samples: "<<state["sampleCount"]<<"; process samples: "<<state["processSampleCount"]<<"; events: "<<state["eventCount"]
+        <<"; process restarts: "<<state["pidReplacements"]<<"; state changes: "<<state["stateChanges"]<<".\r\n";
+    text<<"Sampling gaps: "<<state["missing"]["samplingGapCount"]<<"; estimated missing samples: "<<state["missing"]["estimatedMissingSamples"]<<".\r\n";
     const auto& anomaly=state["anomalies"];
-    text<<"异常进程样本 "<<anomaly["sampleCount"]<<" 条；异常事件 "<<anomaly["eventCount"]<<" 条；连续3次达到阈值 "<<anomaly["sustainedCount"]<<" 组。\r\n";
-    if(!anomaly["firstAtUnixMs"].is_null())text<<"首次观察异常："<<Utc(anomaly["firstAtUnixMs"].get<std::uint64_t>())<<"；最近异常："<<Utc(anomaly["lastAtUnixMs"].get<std::uint64_t>())<<"。\r\n";
-    text<<"异常阈值：全机CPU占比≥20%、Private≥1 GiB、GPU引擎≥80%，或专用/共享显存计数任一≥1 GiB。异常标记用于定位，不等于泄漏结论。\r\n";
-    text<<"CPU按全机逻辑处理器归一化；均值为有效样本的算术平均。Private是提交量，Working Set是驻留内存。\r\n";
-    text<<"缺测以null保存，CSV为空单元格，不能当作0；60秒采样可能遗漏短时峰值，异常时间是首次观察时间。\r\n";
-    text<<"GPU/显存来自PDH辅助指标；共享资源可能重复归属，计数可能与任务管理器不同，不能单独认定显存泄漏。\r\n";
-    text<<"CSV每行对应一个采样进程；事件见JSONL；长标识列前置单引号供Excel按文本读取。\r\n";
-    const auto peak=[](const Json& item,const char* key,bool bytes=false){const auto& value=item[key];if(value.is_null())return std::string("缺测");
+    text<<"Unusual process samples: "<<anomaly["sampleCount"]<<"; unusual events: "<<anomaly["eventCount"]<<"; over the limit 3 times in a row: "<<anomaly["sustainedCount"]<<".\r\n";
+    if(!anomaly["firstAtUnixMs"].is_null())text<<"First unusual: "<<Utc(anomaly["firstAtUnixMs"].get<std::uint64_t>())<<"; latest unusual: "<<Utc(anomaly["lastAtUnixMs"].get<std::uint64_t>())<<".\r\n";
+    text<<"Limits: total CPU >= 20%, private memory >= 1 GiB, GPU engine >= 80%, dedicated or shared video memory >= 1 GiB. A mark helps to find a problem; it does not prove a leak.\r\n";
+    text<<"CPU is a share of all logical processors; means use valid samples only. Private is committed memory, Working Set is resident memory.\r\n";
+    text<<"Missing values are null in JSON and empty in CSV, not 0. A 60-second interval can miss short peaks.\r\n";
+    text<<"GPU values come from PDH counters and can differ from Task Manager.\r\n";
+    text<<"In the CSV each row is one sampled process; events are in the JSONL file.\r\n";
+    const auto peak=[](const Json& item,const char* key,bool bytes=false){const auto& value=item[key];if(value.is_null())return std::string("n/a");
         std::ostringstream number;number<<std::fixed<<std::setprecision(bytes?1:2)<<value.get<double>()/(bytes?1048576.0:1.0);return number.str()+(bytes?" MiB":"%");};
     for(const auto* group:{"processes","displays"})for(const auto& item:state[group]){
-        text<<(std::string(group)=="processes"?"进程 PID "+Value(item,"pid")+" 创建 "+String(item,"createdFileTime"):"显示器 "+String(item,"displayId"))
-            <<"：CPU均值 "<<peak(item,"cpuMeanPercent")<<" / 峰值 "<<peak(item,"cpuPeakPercent")<<"；Private峰值 "<<peak(item,"privatePeakBytes",true)
-            <<"；WS峰值 "<<peak(item,"workingSetPeakBytes",true)<<"；GPU峰值 "<<peak(item,"gpuPeakPercent")
-            <<"；专用/共享显存峰值 "<<peak(item,"gpuDedicatedPeakBytes",true)<<" / "<<peak(item,"gpuSharedPeakBytes",true)<<"。\r\n";
+        text<<(std::string(group)=="processes"?"Process PID "+Value(item,"pid")+" created "+String(item,"createdFileTime"):"Display "+String(item,"displayId"))
+            <<": CPU mean "<<peak(item,"cpuMeanPercent")<<" / peak "<<peak(item,"cpuPeakPercent")<<"; private peak "<<peak(item,"privatePeakBytes",true)
+            <<"; working set peak "<<peak(item,"workingSetPeakBytes",true)<<"; GPU peak "<<peak(item,"gpuPeakPercent")
+            <<"; dedicated/shared video memory peak "<<peak(item,"gpuDedicatedPeakBytes",true)<<" / "<<peak(item,"gpuSharedPeakBytes",true)<<".\r\n";
     }
-    text<<"缺测计数："<<state["missing"].dump()<<"\r\n存储：读取失败 "<<state["storage"]["readFailures"]<<" 次，写入失败 "<<state["storage"]["writeFailures"]
-        <<" 次；最近写入错误 "<<state["storage"]["lastWriteError"]<<"；最近读取错误 "<<state["storage"]["lastReadError"]<<"。\r\n";
-    text<<"过滤/限额："<<state["discarded"].dump()<<"\r\n";return text.str();
+    text<<"Missing: "<<state["missing"].dump()<<"\r\nStorage: read failures "<<state["storage"]["readFailures"]<<", write failures "<<state["storage"]["writeFailures"]
+        <<"; last write error "<<state["storage"]["lastWriteError"]<<"; last read error "<<state["storage"]["lastReadError"]<<".\r\n";
+    text<<"Discarded: "<<state["discarded"].dump()<<"\r\n";return text.str();
 }
 } // namespace
 
@@ -391,7 +391,7 @@ WallpaperResourceHistoryExport ReadWallpaperResourceHistory(const fs::path& dire
     try{auto data=Load(directory);const auto records=Parse(data);
         for(const auto& record:records)result.records+=record.dump(-1,' ',false,Json::error_handler_t::replace)+'\n';
         result.summaryState=Analyze(records,data,result.csv);result.summary=Human(result.summaryState);
-    }catch(...){result.records.clear();result.csv.clear();result.summary="壁纸资源历史读取失败；记录不可用，不表示占用为零。\r\n";
+    }catch(...){result.records.clear();result.csv.clear();result.summary="The wallpaper resource history could not be read.\r\n";
         try{result.summaryState={{"schemaVersion",1},{"status","unavailable"},{"recordCount",0},{"sampleCount",0},{"eventCount",0},
             {"storage",{{"configured",!directory.empty()},{"readFailures",1},{"writeFailures",0},{"lastWriteError",""},{"lastReadError","unexpected_read_failure"}}}};}catch(...){}
     }return result;

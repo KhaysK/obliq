@@ -17,7 +17,7 @@
   display: flex;
   color: var(--notes-ink);
   background: var(--notes-paper);
-  font-family: "HarmonyOS Sans SC", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
 }
 :root[data-notes-material="ready"] .NotesRoot {

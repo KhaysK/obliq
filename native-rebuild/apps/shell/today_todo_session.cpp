@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/today_todo_session.h"
 #include "apps/shell/widget_session_common.h"
 #include "apps/shell/picker_graphics.h"
@@ -29,7 +30,7 @@ struct TodayTodoSession::Impl {
         todos(std::move(todos)),openTodoEditor(std::move(openTodoEditor)),
         slot(slot),
         store(files?*files:localFiles,Limits),loaded(store.Load(this->path)),prefs(loaded.value),
-        window(instance,L"Lume 今日待办",Limits,lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,Tr(L"Задачи на сегодня"),Limits,lume::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& c,float w,float h){view.Draw(c,w,h);},
             [this](WidgetAction a,const auto& bounds){Native(a,bounds);},
             {},
@@ -69,7 +70,7 @@ struct TodayTodoSession::Impl {
             L"\",\"instance\":"+std::to_wstring(1+CountBefore(shown.slot))+
             L",\"instances\":"+std::to_wstring(std::max(1u,CountBefore(32)))+L"}";
     }
-    // The settings page's 组件颜色: like the calendar's, the panel colour,
+    // The settings page's widget colour: like the calendar's, the panel colour,
     // and choosing one switches to the solid material.
     std::wstring EditColor(HWND owner){
         if(root!=this)return root->EditColor(owner);
@@ -291,7 +292,7 @@ struct TodayTodoSession::Impl {
         if(current->projected){
             OpenEditor(*current);return 0;
         }
-        if(!view.Writable()||!todos.dispatch){view.SetError(L"待办暂不可修改");window.Paint();return 0;}
+        if(!view.Writable()||!todos.dispatch){view.SetError(Tr(L"Сейчас задачи менять нельзя"));window.Paint();return 0;}
         todo::Command command;command.scope=view.Scope();command.id=current->id;
         command.type=current->completed?todo::CommandType::Restore:todo::CommandType::Complete;
         Submit(command);return 0;
@@ -300,7 +301,7 @@ struct TodayTodoSession::Impl {
         todo::CommandResult result;result.error=todo::Error::ReadOnly;
         if(stopped||!todos.dispatch)return result;
         try{result=todos.dispatch(command);}catch(...){result.error=todo::Error::WriteFailed;}
-        if(!stopped){Refresh();view.SetError(result.ok?L"":L"保存失败，请重试");window.Paint();}
+        if(!stopped){Refresh();view.SetError(result.ok?L"":Tr(L"Не удалось сохранить, попробуйте ещё раз"));window.Paint();}
         return result;
     }
     void OpenEditor(std::optional<todo::TaskView> task={}){
@@ -309,12 +310,12 @@ struct TodayTodoSession::Impl {
         if(!todos.time||!todos.now||!todos.read)return;
         const auto snapshot=todos.read();
         const auto found=std::find_if(snapshot.tasks.begin(),snapshot.tasks.end(),[&](const auto& t){return task&&t.id==task->id&&!t.deletedAt;});
-        if(!snapshot.writable||(task&&found==snapshot.tasks.end())){view.SetError(L"待办暂不可编辑");window.Paint();return;}
+        if(!snapshot.writable||(task&&found==snapshot.tasks.end())){view.SetError(Tr(L"Сейчас задачи менять нельзя"));window.Paint();return;}
         todo::Command seed;seed.scope=snapshot.scope;std::optional<todo::TaskView> existing;
         if(task){existing=*found;seed.id=found->id;seed.type=todo::CommandType::Update;}
         else {const auto now=todos.now();const auto local=todos.time->ToLocal(now);if(!local)return;
             seed.patch.schedule=todo::DefaultSchedule(local->date,now,*todos.time);
-            if(!seed.patch.schedule){view.SetError(L"日期不可用");window.Paint();return;}}
+            if(!seed.patch.schedule){view.SetError(Tr(L"Неверная дата"));window.Paint();return;}}
 
         const auto hwnd=window.Handle();const auto dpi=GetDpiForWindow(hwnd);
         RECT owner{};GetWindowRect(hwnd,&owner);MONITORINFO monitor{sizeof(monitor)};
@@ -332,7 +333,7 @@ struct TodayTodoSession::Impl {
                 if(!*guard){todo::CommandResult result;result.error=todo::Error::StaleScope;return result;}
                 return Submit(command);
             },[this,guard]{if(*guard&&!stopped)Refresh();},todos.now);
-        if(!ok){view.SetError(L"编辑窗口打开失败");window.Paint();}
+        if(!ok){view.SetError(Tr(L"Не удалось открыть окно задачи"));window.Paint();}
     }
     bool CanCreate()const{
         for(const auto& child:root->children)if(!child||!child->prefs.enabled)return true;return false;
@@ -358,10 +359,10 @@ struct TodayTodoSession::Impl {
             const bool ok=children[i]->Apply(next);
             if(ok&&glassCopy)glassCopy(source.Scope(),children[i]->Scope());
             if(ok)error.clear();
-            if(!ok){source.view.SetError(L"新建清单失败");source.window.Paint();error=children[i]->error;}
+            if(!ok){source.view.SetError(Tr(L"Не удалось создать список"));source.window.Paint();error=children[i]->error;}
             if(notify)notify(State(),!ok);return;
         }
-        source.view.SetError(L"清单数量已达上限");source.window.Paint();
+        source.view.SetError(Tr(L"Слишком много списков"));source.window.Paint();
     }
     void Context(HWND hwnd,LPARAM l){
         if(menuOpen||applying||editor.IsOpen())return;

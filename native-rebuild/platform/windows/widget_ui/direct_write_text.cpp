@@ -62,7 +62,7 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& text, float width, float he
     if (!factories.write || !std::isfinite(style.size) || style.size <= 0 ||
         text.size() > std::numeric_limits<UINT32>::max()) return layout;
     ComPtr<IDWriteTextFormat> format;
-    const wchar_t* family = style.family && *style.family ? style.family : ui_font::Family(text);
+    const wchar_t* family = style.family && *style.family ? style.family : ui_font::Family();
     if (FAILED(factories.write->CreateTextFormat(family, nullptr,
             static_cast<DWRITE_FONT_WEIGHT>(std::clamp(style.weight, 1, 999)),
             style.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL,

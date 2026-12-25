@@ -1,0 +1,33 @@
+# Uyut
+
+[Русский](README.md) · English
+
+A program that decorates the Windows desktop: live wallpapers, a dock, an island at the top of the screen, widgets, a transparent taskbar and hidden icons. Languages: Russian and English.
+
+Based on [Lume Desktop 1.1.7](https://github.com/HLoongDev/Lumedesktop) (commit `a0435a7`), modified in December 2026. The author's code without changes is kept in the history, commit `0a00c67`: compare with it to see every change.
+
+## Install
+
+1. Open the [latest build](https://github.com/KhaysK/uyut-desktop/releases/tag/sborka-russkaya-versiya) and download `uyut-desktop.zip`.
+2. Unpack it into an ordinary folder, for example `C:\Uyut`. Not into `Program Files`: the program cannot write there.
+3. Run `LumeShell.exe`. Windows may warn about an unknown publisher, because the program has no paid signature.
+
+The player for live wallpapers is included.
+
+## Included wallpapers
+
+They are in "My wallpapers". Live: Northern Lights, Mountains in the Mist, Sunset at Sea, House in the Snow, Waves. Still, 4K: Mountain Sunset, Milky Way, Dunes, Pines in the Mist, Dark Waves, Light Waves. All of them were made for this project.
+
+## What differs from Lume
+
+- No Chinese: no texts, fonts, lunar calendar or Chinese services in the interface.
+- Hidden icons no longer come back when the mouse moves. A double click on an empty part of the desktop brings them back. The old behaviour can be switched on in the settings.
+- The weather knows 6173 cities in 193 countries.
+- Lyrics come from the open LRCLIB catalogue. The title and the artist are sent there for the search.
+- The program does not install the author's updates, because they would replace this version with the original.
+
+The wallpaper catalogue and the account work through the server of Lume's author.
+
+## Licence
+
+[AGPL-3.0](LICENSE), the same as the original program. Parts by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The Lume name, logo and icon are not covered by the licence: replace them before publishing the program for other people.

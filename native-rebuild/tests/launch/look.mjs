@@ -1,0 +1,91 @@
+// Looks at the running program from outside: reads its pages through the
+// WebView2 debugging port and switches things on, as a user would.
+// Usage: node look.mjs <step> [picture folder]
+import {writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+
+const [step, folder = '.'] = process.argv.slice(2);
+const pause = ms => new Promise(done => setTimeout(done, ms));
+const foreign = /[\u3000-\u303f\u3400-\u9fff\uff00-\uffef]/;
+
+async function page() {
+  for (let attempt = 0; attempt < 60; ++attempt) {
+    try {
+      const pages = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const found = pages.find(item => item.type === 'page' && /index\.html/.test(item.url));
+      if (found) return found;
+    } catch { /* not started yet */ }
+    await pause(1000);
+  }
+  throw new Error('The main page did not open');
+}
+const socket = new WebSocket((await page()).webSocketDebuggerUrl);
+await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail; });
+socket.onclose = () => { console.error('The page was closed'); process.exit(1); };
+let next = 0;
+const waiting = new Map();
+socket.onmessage = event => { const m = JSON.parse(event.data); waiting.get(m.id)?.(m); waiting.delete(m.id); };
+const call = (method, params = {}) => new Promise((done, fail) => {
+  const id = ++next;
+  waiting.set(id, m => m.error ? fail(new Error(m.error.message)) : done(m.result));
+  socket.send(JSON.stringify({id, method, params}));
+});
+async function run(code) {
+  const result = await call('Runtime.evaluate', {expression: `(async()=>{${code}})()`, awaitPromise: true, returnByValue: true});
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
+  return result.result.value;
+}
+async function picture(name) {
+  const {data} = await call('Page.captureScreenshot', {format: 'png'});
+  writeFileSync(join(folder, name), Buffer.from(data, 'base64'));
+}
+const send = (...parts) => run(`const {createBridge}=await import('./bridge.js');return createBridge().send(...${JSON.stringify(parts)})`);
+const text = () => run('return document.body.innerText');
+const check = async where => { const t = await text(); if (foreign.test(t)) throw new Error(`Foreign text on ${where}: ${t.match(/[^\n]*[\u3400-\u9fff][^\n]*/)}`); };
+
+if (step === 'library') {
+  await run(`document.querySelector('[data-view="wallpaperLocal"]').click()`);
+  let titles = [];
+  for (let i = 0; i < 30 && titles.length < 11; ++i) {
+    await pause(1000);
+    titles = await run(`return [...document.querySelectorAll('[data-wallpaper-source="local"] .CardTitle')].map(e=>e.innerText)`);
+  }
+  await pause(1500); await picture('moi-oboi.png'); await check('my wallpapers');
+  console.log('Wallpapers:', titles.join(', '));
+  if (titles.length < 11) throw new Error(`Only ${titles.length} wallpapers in the library`);
+}
+if (step === 'russian' || step === 'english') {
+  const value = step === 'russian' ? 'ru' : 'en';
+  await run(`document.querySelector('[data-titlebar-settings]').click()`); await pause(1500);
+  await run(`const s=document.querySelector('[data-setting="language"]');s.value=${JSON.stringify(value)};s.dispatchEvent(new Event('change',{bubbles:true}))`);
+  await pause(2500); await picture(`nastroiki-${value}.png`); await check('settings');
+  console.log('Settings page:', (await text()).split('\n').slice(0, 8).join(' | '));
+}
+if (step === 'play') {
+  console.log('sent', await run(`const {createBridge}=await import('./bridge.js');return createBridge().wallpaper('applyAll',{id:'included-aurora'})`));
+  await pause(12000);
+  const state = await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state'){w.removeEventListener('message',f);done(m.displays.map(d=>d.state+' '+d.error+' '+d.wallpaperId).join('; ')+' player='+m.playerAvailable+' error='+m.error)}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('snapshot'));setTimeout(()=>done('no answer'),8000)})`);
+  console.log('Playback:', state);
+}
+if (step === 'widgets') {
+  for (const scope of ['dynamicIsland', 'dock', 'clock', 'calendar', 'weather', 'todayTodo', 'performance', 'countdown', 'pomodoro'])
+    { console.log(scope, await send(scope, 'enabled', true)); await pause(1200); }
+  console.log('city', await send('weather', 'city', 'geo-532096'));
+  for (const scope of ['todayTodo', 'performance', 'countdown', 'pomodoro']) { await send(scope, 'enabled', false); await pause(500); }
+  await pause(20000);
+  console.log('Weather:', await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='weather-state'){w.removeEventListener('message',f);done(JSON.stringify(m).slice(0,600))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().send('weather','refresh'));setTimeout(()=>done('no answer'),8000)})`));
+}
+if (step === 'pages') {
+  const names = ['icons','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];
+  for (const name of names) {
+    await run(`document.querySelector('[data-view="desktopBeauty"]')?.click()`); await pause(500);
+    if (!await run(`return !!document.querySelector('[data-open="${name}"]')`)) { await run(`document.querySelector('[data-open="widgets"]')?.click()`); await pause(500); }
+    await run(`document.querySelector('[data-open="${name}"]')?.click()`); await pause(900);
+    await check(name);
+    if (['weather', 'dynamicIsland', 'dock'].includes(name)) await picture(`ekran-${name}.png`);
+    await run(`(document.querySelector('.settings-side-nav__back,[data-action="back"],[data-back]'))?.click()`); await pause(500);
+  }
+  console.log('Pages have no foreign text');
+}
+socket.onclose = null;
+socket.close();

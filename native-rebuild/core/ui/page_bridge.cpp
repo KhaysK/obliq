@@ -67,8 +67,8 @@ std::optional<OrganizerRenamePageCommand> ParseOrganizerRenamePageJson(std::wstr
 
 PageCommand ParsePageCommand(std::wstring_view message) noexcept {
     // The longest supported v1 message bounds work before any character access.
-    constexpr std::wstring_view longestMessage = L"v1|dynamicIsland|calendarStyle|chinese-almanac";
-    if (message.empty() || message.size() > longestMessage.size()) {
+    constexpr std::size_t longestMessage = 46;
+    if (message.empty() || message.size() > longestMessage) {
         return PageCommand::Invalid;
     }
     constexpr std::wstring_view weatherCityPrefix = L"v1|weather|city|geo-";
@@ -101,7 +101,6 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|organizer|iconScale|",50,120,PageCommand::OrganizerIconScaleFirst},
         {L"v1|clock|scale|",40,300,PageCommand::ClockScaleFirst},
         {L"v1|weather|scale|",50,300,PageCommand::WeatherScaleFirst},
-        {L"v1|almanac|scale|",50,300,PageCommand::AlmanacScaleFirst},
         {L"v1|performance|scale|",50,300,PageCommand::PerformanceScaleFirst},
         {L"v1|todayTodo|scale|",50,300,PageCommand::TodayTodoScaleFirst},
         {L"v1|calendar|scale|",50,300,PageCommand::CalendarScaleFirst},
@@ -110,7 +109,6 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|countdown|scale|",50,300,PageCommand::CountdownScaleFirst},
         {L"v1|weather|instance|",1,16,PageCommand::WeatherInstanceFirst},
         {L"v1|performance|instance|",1,16,PageCommand::PerformanceInstanceFirst},
-        {L"v1|almanac|instance|",1,16,PageCommand::AlmanacInstanceFirst},
         {L"v1|calendar|instance|",1,16,PageCommand::CalendarInstanceFirst},
         {L"v1|todayTodo|instance|",1,32,PageCommand::TodayTodoInstanceFirst},
         {L"v1|clock|instance|",1,16,PageCommand::ClockInstanceFirst},
@@ -217,8 +215,6 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|dynamicIsland|clockStyle|date",PageCommand::IslandClockDate},
         {L"v1|dynamicIsland|clockStyle|flip",PageCommand::IslandClockFlip},
         {L"v1|dynamicIsland|clockStyle|pixel",PageCommand::IslandClockPixel},
-        {L"v1|dynamicIsland|calendarStyle|default",PageCommand::IslandCalendarDefault},
-        {L"v1|dynamicIsland|calendarStyle|chinese-almanac",PageCommand::IslandCalendarChineseAlmanac},
         {L"v1|dynamicIsland|countdownStyle|standard",PageCommand::IslandCountdownStandard},
         {L"v1|dynamicIsland|countdownStyle|violet",PageCommand::IslandCountdownViolet},
         {L"v1|dynamicIsland|resetAppearance",PageCommand::IslandResetAppearance},
@@ -309,13 +305,6 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|spectrum|style|blocks", PageCommand::SpectrumStyleBlocks},
         {L"v1|spectrum|style|waves", PageCommand::SpectrumStyleWaves},
         {L"v1|performance|resource-snapshot", PageCommand::PerformanceResourceSnapshot},
-        {L"v1|almanac|enabled|true", PageCommand::AlmanacEnable},
-        {L"v1|almanac|enabled|false", PageCommand::AlmanacDisable},
-        {L"v1|almanac|material|liquid-glass", PageCommand::AlmanacLiquidGlass},
-        {L"v1|almanac|material|frosted-glass", PageCommand::AlmanacFrostedGlass},
-        {L"v1|almanac|material|acrylic", PageCommand::AlmanacAcrylic},
-        {L"v1|almanac|material|none", PageCommand::AlmanacMaterialNone},
-        {L"v1|almanac|reset", PageCommand::AlmanacReset},
         {L"v1|weather|enabled|true", PageCommand::WeatherEnable},
         {L"v1|weather|enabled|false", PageCommand::WeatherDisable},
         {L"v1|weather|material|liquid-glass", PageCommand::WeatherLiquidGlass},
@@ -326,15 +315,6 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|weather|refresh", PageCommand::WeatherRefresh},
         {L"v1|weather|location-settings", PageCommand::WeatherLocationSettings},
         {L"v1|weather|city|auto", PageCommand::WeatherCityAuto},
-        {L"v1|weather|city|beijing", PageCommand::WeatherCityBeijing},
-        {L"v1|weather|city|shanghai", PageCommand::WeatherCityShanghai},
-        {L"v1|weather|city|guangzhou", PageCommand::WeatherCityGuangzhou},
-        {L"v1|weather|city|shenzhen", PageCommand::WeatherCityShenzhen},
-        {L"v1|weather|city|hangzhou", PageCommand::WeatherCityHangzhou},
-        {L"v1|weather|city|chengdu", PageCommand::WeatherCityChengdu},
-        {L"v1|weather|city|wuhan", PageCommand::WeatherCityWuhan},
-        {L"v1|weather|city|nanjing", PageCommand::WeatherCityNanjing},
-        {L"v1|weather|city|zhengzhou", PageCommand::WeatherCityZhengzhou},
         {L"v1|weather|style|1", PageCommand::WeatherStyle1},
         {L"v1|weather|style|2", PageCommand::WeatherStyle2},
         {L"v1|weather|style|3", PageCommand::WeatherStyle3},
@@ -375,11 +355,11 @@ PageCommand ParsePageCommand(std::wstring_view message) noexcept {
         {L"v1|countdown|reset", PageCommand::CountdownReset},
         {L"v1|countdown|preset|custom", PageCommand::CountdownPresetFirst},
         {L"v1|countdown|preset|newYear", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+1)},
-        {L"v1|countdown|preset|springFestival", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+2)},
+        {L"v1|countdown|preset|womensDay", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+2)},
         {L"v1|countdown|preset|labourDay", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+3)},
-        {L"v1|countdown|preset|dragonBoat", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+4)},
-        {L"v1|countdown|preset|midAutumn", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+5)},
-        {L"v1|countdown|preset|nationalDay", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+6)},
+        {L"v1|countdown|preset|easter", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+4)},
+        {L"v1|countdown|preset|halloween", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+5)},
+        {L"v1|countdown|preset|valentine", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+6)},
         {L"v1|countdown|preset|christmas", static_cast<PageCommand>(static_cast<int>(PageCommand::CountdownPresetFirst)+7)},
         {L"v1|countdown|yearly|true", PageCommand::CountdownYearlyOn},
         {L"v1|countdown|yearly|false", PageCommand::CountdownYearlyOff},

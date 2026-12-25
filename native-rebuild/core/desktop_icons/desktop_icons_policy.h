@@ -10,7 +10,9 @@ struct Preferences {
     bool enabled = false;
     bool enableAutoHide = false;
     int autoHideDelay = 5;
-    bool showIconsOnAnyInput = true;
+    // Off by default: with it on, every mouse move brings the icons back and the
+    // idle timer hides them again, which looks like flicker.
+    bool showIconsOnAnyInput = false;
     bool manuallyHidden = false;
 };
 bool Valid(const Preferences&) noexcept;

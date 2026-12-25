@@ -43,7 +43,9 @@ Json Encode(const Preferences& value) {
 bool Set(Preferences& next, const std::string& key, const Json& value) {
     for (const auto& field : Flags) if (key == field.key) {
         if (!value.is_boolean()) return false;
-        next.*field.member = value.get<bool>(); return true;
+        // Chinese messengers are not supported in this edition.
+        const bool retired = field.member == &Preferences::messagesQQ || field.member == &Preferences::messagesWeChat;
+        next.*field.member = value.get<bool>() && !retired; return true;
     }
     for (const auto& field : Numbers) if (key == field.key) {
         if (!value.is_number_integer() || value < field.minimum || value > field.maximum) return false;
@@ -51,7 +53,7 @@ bool Set(Preferences& next, const std::string& key, const Json& value) {
     }
     if (key == "offWorkStyle") {
         if (!value.is_string() || (value != "default" && value != "squidward")) return false;
-        next.offWorkStyle = value.get<std::string>(); return true;
+        next.offWorkStyle = "default"; return true; // the voiced style of the original program is gone
     }
     if ((key != "sleepTime" && key != "offWorkTime") || !value.is_string() || !Time(value.get<std::string>())) return false;
     if (key == "sleepTime") next.sleepTime = value.get<std::string>();

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/radial/radial_window.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
@@ -40,7 +41,7 @@ void RadialWindow::Draw(WidgetCanvas& canvas,int hover){
             canvas.Line(x-5,y-6,x+5,y-6,0xffffff,.25f,1.2f);
             canvas.Line(x,y-11,x,y-1,0xffffff,.25f,1.2f);
         }
-        const wchar_t* text=i==radial::ScreenshotSlot?L"\u622a\u56fe":i==1?L"\u7ffb\u8bd1":L"\u5f85\u5b9a";
+        const wchar_t* text=i==radial::ScreenshotSlot?Tr(L"Снимок"):i==1?Tr(L"Перевод"):Tr(L"Пусто");
         canvas.Text(text,{x-25,y+7,50,18},11,0xffffff,i==radial::ScreenshotSlot?.95f:.35f,false,WidgetTextAlign::Center);
     }
 }
@@ -58,7 +59,7 @@ struct RadialWindow::Impl {
         WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance;wc.lpfnWndProc=Procedure;
         wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=ClassName;
         if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
-        window=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,ClassName,L"Lume \u8f6e\u76d8\u83dc\u5355",
+        window=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,ClassName,Tr(L"Круговое меню"),
             WS_POPUP,0,0,320,320,nullptr,nullptr,instance,this);
         if(window)window_layer::Register(window,window_layer::Kind::Popup);
         return window!=nullptr;

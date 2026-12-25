@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/diagnostic_report.h"
 #include "apps/shell/resource_snapshot.h"
 #include "apps/shell/self_check.h"
@@ -47,8 +48,8 @@ constexpr std::size_t MaxWerReports = 10;
 constexpr std::size_t MaxEventRecords = 60;
 constexpr std::size_t MaxSavedReports = 5;
 constexpr std::uintmax_t MaxSavedReportBytes = 160ull << 20;
-constexpr wchar_t ReportPrefix[] = L"Lume诊断报告-";
-constexpr wchar_t PartialName[] = L"Lume诊断报告-export.partial";
+constexpr wchar_t ReportPrefix[] = L"uyut-report-";
+constexpr wchar_t PartialName[] = L"uyut-report-export.partial";
 
 class ExportLock {
 public:
@@ -114,7 +115,7 @@ struct SavedReport { fs::path path;std::uintmax_t bytes;FILETIME written; };
 std::vector<SavedReport> SavedReports(const fs::path& folder, bool partial = false) {
     std::vector<SavedReport> reports;
     WIN32_FIND_DATAW item{};
-    const auto find = FindFirstFileW((folder / L"Lume诊断报告-*").c_str(), &item);
+    const auto find = FindFirstFileW((folder / L"uyut-report-*").c_str(), &item);
     if (find == INVALID_HANDLE_VALUE) return reports;
     do {
         if (!(item.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) &&
@@ -466,10 +467,10 @@ std::string EventRow(const std::string& xml) {
     const auto provider = XmlAttribute(xml, "Provider", "Name");
     std::string row = time + " UTC  ";
     if (provider == "Application Error")
-        row += "崩溃  " + XmlField(xml, "AppName") + "  模块 " + XmlField(xml, "ModuleName") + " " + XmlField(xml, "ModuleVersion") +
-               "  异常 0x" + XmlField(xml, "ExceptionCode") + "  偏移 0x" + XmlField(xml, "FaultingOffset");
+        row += Tr("Сбой  ") + XmlField(xml, "AppName") + Tr("  модуль ") + XmlField(xml, "ModuleName") + " " + XmlField(xml, "ModuleVersion") +
+               Tr("  ошибка 0x") + XmlField(xml, "ExceptionCode") + Tr("  смещение 0x") + XmlField(xml, "FaultingOffset");
     else if (provider == "Application Hang")
-        row += "无响应  " + XmlField(xml, "AppName") + " " + XmlField(xml, "AppVersion") + "  类型 " + XmlField(xml, "HangType");
+        row += Tr("Не отвечает  ") + XmlField(xml, "AppName") + " " + XmlField(xml, "AppVersion") + Tr("  тип ") + XmlField(xml, "HangType");
     else {
         // Windows Error Reporting: event name, then the bucket's parameters.
         row += "WER " + XmlField(xml, "EventName");
@@ -522,7 +523,7 @@ CrashRecords CrashEvents() {
     records.truncated=records.truncated||scanned>=MaxScanned||GetTickCount64()-started>=3000;
     const std::string truncated=records.truncated?"Event scan stopped at its time, record or byte budget; absence of a match does not rule out older errors.\r\n":"";
     if (records.rows.empty()) {
-        records.text = records.truncated?truncated:"No Lume, mpv or WebView2 crash or hang records in the last 30 days.\r\n";
+        records.text = records.truncated?truncated:"No program, mpv or WebView2 crash or hang records in the last 30 days.\r\n";
         return records;
     }
     for (const auto& row : records.rows) records.text += row + "\r\n";
@@ -655,7 +656,7 @@ void AddFile(std::vector<Entry>& entries, Budget& budget, const fs::path& file, 
     std::error_code error;
     const auto size = fs::file_size(file, error);
     if (error) return;
-    if (entries.size() >= MaxReportEntries - 1) { budget.Skip(name + " (条目数量上限)"); return; }
+    if (entries.size() >= MaxReportEntries - 1) { budget.Skip(name + Tr(" (достигнут предел записей)")); return; }
     if (!newestPart && size > limit) { budget.Skip(name + " (" + std::to_string(size >> 10) + " KB)"); return; }
     const auto take = (std::min)(size, limit);
     if (take > budget.remaining) { budget.Skip(name + " (" + std::to_string(take >> 10) + " KB)"); return; }
@@ -692,7 +693,7 @@ std::string Summary(const DiagnosticReportInput& input, const Json& system, cons
                     const std::vector<std::string>& crashes, const std::vector<std::string>& skipped,
                     const std::vector<SelfCheck>& checks, bool report, std::size_t skippedOmitted = 0) {
     std::string text;
-    text += std::string(report ? "Lume 诊断报告" : "Lume 诊断信息") + "\r\n生成时间: " + Now() + "\r\nLume 版本: " + input.version + "\r\n";
+    text += std::string(report ? Tr("Отчёт о работе программы") : Tr("Сведения о программе")) + Tr("\r\nСоздан: ") + Now() + Tr("\r\nВерсия: ") + input.version + "\r\n";
     const auto& os = system["windows"];
     // Windows 11 keeps "Windows 10" in ProductName; the build tells them apart.
     auto product = os.value("productName", std::string{});
@@ -702,79 +703,62 @@ std::string Summary(const DiagnosticReportInput& input, const Json& system, cons
     std::set<std::string> gpus;  // DXGI can list one adapter several times.
     for (const auto& gpu : system["hardware"]["gpus"]) {
         if (gpu.value("software", false)) continue;
-        const auto line = "显卡: " + gpu.value("name", std::string{}) + "  驱动 " + gpu.value("driver", std::string{});
+        const auto line = Tr("Видеокарта: ") + gpu.value("name", std::string{}) + Tr("  драйвер ") + gpu.value("driver", std::string{});
         if (gpus.insert(line).second) text += line + "\r\n";
     }
     for (const auto& display : system["displays"])
-        text += "显示器: " + display.value("mode", std::string{}) + "  缩放 " + std::to_string(display.value("scalePercent", 100)) + "%" +
-                (display.value("primary", false) ? "  主屏" : "") + "\r\n";
+        text += Tr("Экран: ") + display.value("mode", std::string{}) + Tr("  масштаб ") + std::to_string(display.value("scalePercent", 100)) + "%" +
+                (display.value("primary", false) ? Tr("  основной") : "") + "\r\n";
     const auto& appearance = system["appearance"];
-    if (appearance["transparencyEffects"] == 0) text += "注意: Windows「透明效果」已关闭，毛玻璃材质会失效。\r\n";
-    if (system["hardware"].contains("power") && system["hardware"]["power"].value("batterySaver", false)) text += "注意: 节电模式已开启，Windows 会关闭透明效果。\r\n";
-    if (system["windows"].value("remoteSession", false)) text += "注意: 当前为远程桌面会话。\r\n";
+    if (appearance["transparencyEffects"] == 0) text += Tr("Внимание: в Windows выключены эффекты прозрачности, матовое стекло не работает.\r\n");
+    if (system["hardware"].contains("power") && system["hardware"]["power"].value("batterySaver", false)) text += Tr("Внимание: включена экономия энергии, Windows отключает прозрачность.\r\n");
+    if (system["windows"].value("remoteSession", false)) text += Tr("Внимание: это сеанс удалённого рабочего стола.\r\n");
     if (!system["shell"]["explorerThirdPartyModules"].empty())
-        text += "Explorer 中加载了 " + std::to_string(system["shell"]["explorerThirdPartyModules"].size()) + " 个第三方模块（见 system.json）。\r\n";
-    if (!system["relatedSoftware"].empty()) text += "可能冲突的软件: " + system["relatedSoftware"].dump() + "\r\n";
-    text += "\r\n启动自检:\r\n";
+        text += Tr("В Проводник загружено сторонних модулей: ") + std::to_string(system["shell"]["explorerThirdPartyModules"].size()) + Tr(" (см. system.json).\r\n");
+    if (!system["relatedSoftware"].empty()) text += Tr("Возможный конфликт с программами: ") + system["relatedSoftware"].dump() + "\r\n";
+    text += Tr("\r\nПроверка при запуске:\r\n");
     for (const auto& check : checks) {
-        const char* mark = check.status == CheckStatus::Ok ? "正常" : check.status == CheckStatus::Problem ? "异常" : "未知";
-        text += "  [" + std::string(mark) + "] " + check.title + (check.detail.empty() ? "" : "：" + check.detail) + "\r\n";
-        if (!check.fix.empty()) text += "         建议：" + check.fix + "\r\n";
+        const char* mark = check.status == CheckStatus::Ok ? Tr("в порядке") : check.status == CheckStatus::Problem ? Tr("проблема") : Tr("неизвестно");
+        text += "  [" + std::string(mark) + "] " + check.title + (check.detail.empty() ? "" : ": " + check.detail) + "\r\n";
+        if (!check.fix.empty()) text += Tr("         Совет: ") + check.fix + "\r\n";
     }
-    text += "\r\n异常组件:\r\n";
-    if (problems.empty()) text += "  （无）\r\n";
+    text += Tr("\r\nПроблемные части:\r\n");
+    if (problems.empty()) text += Tr("  (нет)\r\n");
     for (const auto& problem : problems) text += "  " + problem.get<std::string>() + "\r\n";
-    if (report) text += "\r\n崩溃转储: " + std::to_string(dumps) + " 个\r\n";
-    text += "\r\n近 30 天 Windows 记录的崩溃/无响应: " + std::to_string(crashes.size()) + " 条\r\n";
+    if (report) text += Tr("\r\nФайлов о сбоях: ") + std::to_string(dumps) + "\r\n";
+    text += Tr("\r\nСбоев и зависаний по данным Windows за 30 дней: ") + std::to_string(crashes.size()) + "\r\n";
     for (std::size_t i = 0; i < crashes.size() && i < (report ? 8u : 3u); ++i) text += "  " + crashes[i] + "\r\n";
     if (!report) {
-        text += "\r\n日志位置: " + input.logDirectory.u8string() + "\r\n";
-        if (!input.note.empty()) text += "\r\n用户描述: " + input.note + "\r\n";
-        text += "\r\n需要更多信息时，请在 Lume 设置 > 问题反馈 中生成诊断报告并发送 zip 文件。\r\n";
+        text += Tr("\r\nЖурналы: ") + input.logDirectory.u8string() + "\r\n";
+        if (!input.note.empty()) text += Tr("\r\nОписание: ") + input.note + "\r\n";
+        text += Tr("\r\nПодробный отчёт: Настройки > Сообщить о проблеме.\r\n");
         return text;
     }
     if (!skipped.empty()) {
-        text += "\r\n因报告大小或条目数量上限（" + std::to_string(MaxReportBytes >> 20) + " MiB / " +
-                std::to_string(MaxReportEntries) + " 项）未包含:\r\n";
+        text += Tr("\r\nНе вошло из-за ограничений размера (всего ") + std::to_string(MaxReportBytes >> 20) + " MiB / " +
+                std::to_string(MaxReportEntries) + "):\r\n";
         for (const auto& name : skipped) text += "  " + name + "\r\n";
-        if (skippedOmitted) text += "  另有 " + std::to_string(skippedOmitted) + " 项未展开（跳过名单最多列出 " +
-                                   std::to_string(MaxSkippedEntries) + " 项）。\r\n";
+        if (skippedOmitted) text += Tr("  Ещё ") + std::to_string(skippedOmitted) + Tr(" не показано (в списке не больше ") +
+                                   std::to_string(MaxSkippedEntries) + ").\r\n";
     }
-    text += "\r\n用户描述:\r\n" + (input.note.empty() ? std::string("（未填写）") : input.note) + "\r\n";
-    text += "\r\n启动台图标拖动卡顿的采集方法:\r\n"
-            "  1. 保持平时的屏幕、缩放、壁纸和组件设置，打开启动台并等打开动画结束。\r\n"
-            "  2. 第一轮按住一个图标在同一格附近移动约 3 秒后松开；第二轮跨多个槽位往返约 5 秒后松开；各重复 2–3 次。\r\n"
-            "  3. 感到卡顿后立即在 设置 > 问题反馈 生成新的诊断报告；可在描述中补充大致时刻及是跟手图标还是其他图标换位卡顿。\r\n"
-            "  logs/launchpad-frames.log 的 launchpad-drag 是每次拖动汇总，launchpad-open 只测打开动画。\r\n"
-            "  拖动数据包含条目数、DPI/刷新率/材质、指针处理、落点计算、预览复制量、动画消息间隔与重绘各阶段耗时。\r\n"
-            "  slow_frame_gaps 是超过 1.6 个刷新周期的 UI 帧消息间隔次数，不是 GPU 实际丢帧数；耗时分项有嵌套，不能直接相加。\r\n"
-            "  每手势仅写一条汇总，无图标路径、名称或原始坐标；日志约 1 MiB 轮转，保留当前与上一份。\r\n"
-            "  processes.json 是导出时单点快照；显存 coverage=unavailable 表示未采集到，不代表占用为零。\r\n";
-    text += "\r\n动态壁纸长时间占用的采集方法:\r\n"
-            "  本版本运行时每分钟记录一次 Lume 拥有的壁纸进程 CPU、内存、显存及播放状态，无需额外开启采集。\r\n"
-            "  持续记录最近 72 小时，轮转文件总量上限 8 MiB；数据多时实际保留时段可能更短。\r\n"
-            "  出现整夜占用升高、游戏退出或息屏恢复后停住时，请在问题反馈中生成报告，并注明异常的大致时间。\r\n"
-            "  wallpaper-resource-summary.txt / .json 汇总记录时段、异常时间、峰值与变化、进程更换和播放器重建线索；CSV 可按时间核对。\r\n"
-            "  显存计数仅作辅助分析，缺测不是零；占用升高或一次计数不能单独判定泄漏。\r\n"
-            "  历史用于归因 Lume 壁纸进程占用，不能单独证明动态壁纸导致全机异常。旧版本未记录的时段不会凭空补出历史。\r\n"
-            "  诊断 ZIP 自动保留最多 5 份、总量不超过 160 MiB，成功生成新包后清理最旧的自有报告；解压目录和其他文件不会清理。\r\n";
-    text += "\r\n文件说明:\r\n"
-            "  system.json      系统、显卡、显示器、外观与任务栏环境\r\n"
-            "  processes.json   Lume 进程树（内存、显存、命令行）\r\n"
-            "  modules.json     各组件当前状态\r\n"
-            "  wallpaper-resources.jsonl / .csv  脱敏的壁纸资源历史与表格\r\n"
-            "  wallpaper-resource-summary.txt / .json  壁纸资源历史摘要与采集覆盖情况\r\n"
-            "  logs/            Lume 运行日志（错误时间线、退出码、内存心跳）\r\n"
-            "  logs/launchpad-frames*.log  启动台打开与图标拖动汇总（新版才有拖动数据）\r\n"
-            "  crashes/         Lume 崩溃转储\r\n"
-            "  windows-events.txt / wer/  Windows 记录的崩溃与无响应\r\n"
-            "  settings/        组件偏好设置（不含账号与位置）\r\n";
+    text += Tr("\r\nОписание:\r\n") + (input.note.empty() ? std::string(Tr("(не заполнено)")) : input.note) + "\r\n";
+    text += Tr("\r\nЧто в файлах:\r\n");
+    text += Tr("  system.json      система, видеокарта, экраны, оформление и панель задач\r\n");
+    text += Tr("  processes.json   процессы программы (память, видеопамять, командная строка)\r\n");
+    text += Tr("  modules.json     состояние каждой функции\r\n");
+    text += Tr("  wallpaper-resources.jsonl / .csv  расход ресурсов на обои\r\n");
+    text += Tr("  wallpaper-resource-summary.txt / .json  краткая сводка по обоям\r\n");
+    text += Tr("  logs/            журналы программы\r\n");
+    text += Tr("  logs/launchpad-frames*.log  плавность меню программ\r\n");
+    text += Tr("  crashes/         файлы о сбоях\r\n");
+    text += Tr("  windows-events.txt / wer/  сбои по данным Windows\r\n");
+    text += Tr("  settings/        настройки виджетов (без аккаунта и местоположения)\r\n");
     return text;
 }
 
 std::string BoundReadme(std::string text) {
     if (text.size() <= MaxReadmeBytes) return text;
-    const std::string tail = "\r\n（说明已按 64 KiB 上限截断；请查看报告内的证据文件。）\r\n";
+    const std::string tail = Tr("\r\n(Описание обрезано до 64 КиБ, остальное смотрите в файлах отчёта.)\r\n");
     auto cut = MaxReadmeBytes - tail.size();
     while (cut && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80) --cut;
     text.resize(cut);text += tail;return text;
@@ -796,7 +780,7 @@ std::string DiagnosticText(const DiagnosticReportInput& input) {
         for (const auto& problem : Problems(input.modules)) problems.push_back(problem);
         return Summary(input, system, problems, 0, CrashEvents().rows, {}, RunSelfChecks(input.installDirectory, input.modules), false);
     } catch (const std::exception& error) {
-        return std::string("Lume ") + input.version + " 诊断信息生成失败: " + error.what();
+        return std::string("Lume ") + input.version + Tr(" Не удалось собрать сведения: ") + error.what();
     }
 }
 
@@ -838,7 +822,7 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
 
         Budget budget;
         const auto add = [&](std::string name, std::string bytes) {
-            if (entries.size() >= MaxReportEntries - 1) { budget.Skip(name + " (条目数量上限)");return; }
+            if (entries.size() >= MaxReportEntries - 1) { budget.Skip(name + Tr(" (достигнут предел записей)"));return; }
             if (bytes.size() > budget.remaining) {
                 budget.Skip(name + " (" + std::to_string(bytes.size() >> 10) + " KB)");return;
             }
@@ -921,7 +905,7 @@ DiagnosticReportResult WriteDiagnosticReport(const DiagnosticReportInput& input)
         SYSTEMTIME time{};
         GetLocalTime(&time);
         wchar_t name[96]{};
-        swprintf_s(name, L"Lume诊断报告-%04u%02u%02u-%02u%02u%02u.zip", time.wYear, time.wMonth, time.wDay, time.wHour,
+        swprintf_s(name, L"uyut-report-%04u%02u%02u-%02u%02u%02u.zip", time.wYear, time.wMonth, time.wDay, time.wHour,
                    time.wMinute, time.wSecond);
         const auto target = folder / name;
         const auto partial = folder / PartialName;

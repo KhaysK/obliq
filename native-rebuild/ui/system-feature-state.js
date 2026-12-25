@@ -1,7 +1,7 @@
 // Host-confirmed Windows feature state. Page requests only mark an operation
 // pending; they never replace confirmed preferences with optimistic values.
 export const initialSystemFeatureState = () => ({
-  icons:{enabled:false,running:false,enableAutoHide:false,autoHideDelay:5,showIconsOnAnyInput:true,
+  icons:{enabled:false,running:false,enableAutoHide:false,autoHideDelay:5,showIconsOnAnyInput:false,
     manuallyHidden:false,desktops:0,autoHidden:0,pendingRestores:0},
   iconsStatus:"loading",iconsError:"",iconsLoadStatus:"fresh",
   taskbar:{enabled:false,running:false,transparentTaskbar:true,autoHideTaskbar:false,hideBehavior:'auto-hide',

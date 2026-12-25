@@ -53,7 +53,6 @@ struct IslandNotification {
 enum class IslandSize { Small, Standard, Large };
 enum class IslandShape { Standard, Capsule };
 enum class IslandClockStyle { Simple, Progress, Digital, Date, Flip, Pixel };
-enum class IslandCalendarStyle { Default, ChineseAlmanac };
 enum class IslandCountdownStyle { Standard, Violet };
 // Active to-do reminders and the full notification history have separate views.
 enum class IslandPage { Music, Reminder, Clipboard, Files, History };
@@ -106,7 +105,6 @@ struct IslandDisplay {
     IslandMaterial material = IslandMaterial::None;
     IslandShape shape = IslandShape::Capsule;
     IslandClockStyle clockStyle = IslandClockStyle::Simple;
-    IslandCalendarStyle calendarStyle = IslandCalendarStyle::Default;
     int countdownDate = 0;       // Days since 1970-01-01; zero means unset.
     bool countdownCountUp = false;
     std::string countdownTitle;
@@ -129,7 +127,7 @@ inline bool operator==(const IslandDisplay& a, const IslandDisplay& b) {
            a.hoverExpand == b.hoverExpand && a.hoverDelayMs == b.hoverDelayMs &&
            a.animationSpeed == b.animationSpeed && a.bounce == b.bounce && a.size == b.size && a.material == b.material &&
            a.autoHide == b.autoHide && a.autoPopupEnabled == b.autoPopupEnabled &&
-           a.shape == b.shape && a.clockStyle == b.clockStyle && a.calendarStyle == b.calendarStyle &&
+           a.shape == b.shape && a.clockStyle == b.clockStyle &&
            a.countdownDate == b.countdownDate && a.countdownTitle == b.countdownTitle &&
            a.countdownCountUp == b.countdownCountUp &&
            a.countdownReminder == b.countdownReminder && a.countdownStyle == b.countdownStyle &&

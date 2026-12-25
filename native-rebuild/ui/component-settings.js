@@ -3,7 +3,6 @@ import {calendarPage,calendarNotice,syncCalendarControls} from './calendar.js';
 import {performancePage,performanceNotice,syncPerformanceControls} from './performance.js';
 import {spectrumPage,spectrumNotice,syncSpectrumControls} from './spectrum.js';
 import {todayTodoPage,todayTodoNotice,syncTodayTodoControls} from './today-todo.js';
-import {almanacPage,almanacNotice,syncAlmanacControls} from './almanac.js';
 import {pomodoroPage,pomodoroNotice,syncPomodoroControls} from './pomodoro.js';
 import {countdownPage,countdownNotice,syncCountdownControls} from './countdown.js';
 import {momentsPage,momentsNotice,syncMomentsControls} from './moments.js';
@@ -23,11 +22,11 @@ function clockNotice(state,options) {
   // Keep timing in settingsNotice and translate only its fixed copy.
   const feedback=settingsNotice(state.status,{...options,error:state.error});
   return {
-    '桌面时钟启动失败，请检查字体和安装文件':t('桌面时钟启动失败，请检查字体和安装文件','Could not start the desktop clock. Check the fonts and installation files.'),
-    '时钟恢复失败，请重新启用组件':t('时钟恢复失败，请重新启用组件','Could not restore the clock. Enable the widget again.'),
-    '保存失败，已恢复此前设置，请重试':t('保存失败，已恢复此前设置，请重试','Could not save. Previous settings restored. Please try again.'),
-    '宿主未连接，设置未保存':t('宿主未连接，设置未保存','Host disconnected. Settings were not saved.'),
-    '已应用并保存':t('已应用并保存','Applied and saved'),
+    'clock-start':t('Не удалось запустить часы. Проверьте шрифты и файлы программы.','Could not start the desktop clock. Check the fonts and installation files.'),
+    'clock-restore':t('Не удалось вернуть часы. Включите виджет снова.','Could not restore the clock. Enable the widget again.'),
+    'save-failed':t('Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.','Could not save. Previous settings restored. Please try again.'),
+    'disconnected':t('Нет связи с программой. Настройки не сохранены.','Host disconnected. Settings were not saved.'),
+    'saved':t('Сохранено','Applied and saved'),
   }[feedback]||feedback;
 }
 
@@ -39,7 +38,6 @@ const pages=[
   {scope:'performance',messages:['performance-state'],render:performancePage,sync:syncPerformanceControls,notice:performanceNotice},
   {scope:'spectrum',messages:['spectrum-state'],render:spectrumPage,sync:syncSpectrumControls,notice:spectrumNotice},
   {scope:'todayTodo',messages:['todayTodo-state'],render:todayTodoPage,sync:syncTodayTodoControls,notice:todayTodoNotice},
-  {scope:'almanac',messages:['almanac-state'],render:almanacPage,sync:syncAlmanacControls,notice:almanacNotice},
   {scope:'pomodoro',messages:['pomodoro-state'],render:pomodoroPage,sync:syncPomodoroControls,notice:pomodoroNotice},
   {scope:'countdown',messages:['countdown-state'],render:countdownPage,sync:syncCountdownControls,notice:countdownNotice},
   {scope:'moments',messages:['moments-state'],render:momentsPage,sync:syncMomentsControls,notice:momentsNotice},

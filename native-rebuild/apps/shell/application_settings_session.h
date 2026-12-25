@@ -66,7 +66,7 @@ public:
     void SetUpdateObserver(UpdateObserver);
     std::optional<std::wstring> HandlePage(const ui::ApplicationSettingsPageCommand&, HWND = nullptr);
     std::wstring State() const;
-    // Restore 前返回配置意图（新用户默认开启），异步恢复后自启值来自系统读回。
+    // Before Restore this is the intended value; afterwards the state read back from Windows.
     application_settings::Preferences Preferences() const;
     application_settings::Preferences::PerformanceSettings PerformanceSettings() const;
     bool BalancedMode() const;

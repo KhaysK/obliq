@@ -18,7 +18,7 @@ Error TaskbarCoreDialogError(std::wstring_view text) {
     // The upstream uses the same restart notice for both a pinned DLL that
     // cannot be replaced and an incompatible COM API. Preserve that distinction
     // in structured diagnostics, and never retry either through a timer.
-    if (text.find(L"已更新。请重启 Windows") != std::wstring_view::npos ||
+    if (text.find(L"\x5DF2\x66F4\x65B0\x3002\x8BF7\x91CD\x542F Windows") != std::wstring_view::npos ||
         text.find(L"has been updated. Please restart Windows") != std::wstring_view::npos)
         return Error::CoreRestartRequired;
     // Only call this for a dialog owned by the verified child. Unknown or

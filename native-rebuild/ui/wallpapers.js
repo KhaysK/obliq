@@ -238,9 +238,11 @@ export function wallpaperPages(page, total) {
 
 export function wallpaperBytes(value) {
   if (!value) return "";
-  if (value >= 1024*1024*1024) return `${(value/(1024*1024*1024)).toFixed(1)} GB`;
-  if (value >= 1024*1024) return `${(value/(1024*1024)).toFixed(1)} MB`;
-  return `${Math.max(1,Math.round(value/1024))} KB`;
+  // Russian writes the fraction with a comma.
+  const number=amount=>t(amount.toFixed(1).replace(".",","),amount.toFixed(1));
+  if (value >= 1024*1024*1024) return `${number(value/(1024*1024*1024))} ${t('ГБ',"GB")}`;
+  if (value >= 1024*1024) return `${number(value/(1024*1024))} ${t('МБ',"MB")}`;
+  return `${Math.max(1,Math.round(value/1024))} ${t('КБ',"KB")}`;
 }
 
 export function wallpaperDownloadActive(state) {
@@ -250,10 +252,10 @@ export function wallpaperDownloadActive(state) {
 
 export function wallpaperNotice(state) {
   const wallpaper=state.wallpaper;
-  if (state.wallpaperStatus === "unavailable") return t("宿主未连接，壁纸操作不可用","Host disconnected. Wallpaper operations are unavailable.");
-  if (wallpaper.loadStatus === "failed") return t("壁纸库读取失败，请重试","Could not load the wallpaper library. Please try again.");
+  if (state.wallpaperStatus === "unavailable") return t('Нет связи с программой. Обои недоступны.',"Host disconnected. Wallpaper operations are unavailable.");
+  if (wallpaper.loadStatus === "failed") return t('Не удалось загрузить обои. Попробуйте ещё раз.',"Could not load the wallpaper library. Please try again.");
   if (wallpaper.error) return wallpaperError(wallpaper.error);
-  if (wallpaper.loadStatus === "recovered") return t("壁纸库已从备份恢复","Wallpaper library restored from backup.");
+  if (wallpaper.loadStatus === "recovered") return t('Список обоев восстановлен из копии.',"Wallpaper library restored from backup.");
   return "";
 }
 
@@ -262,75 +264,74 @@ export function wallpaperEngagementError(error) {
   const code=typeof error==="string" ? error.replace(/^WALLPAPER_/,"") : "";
   switch (code) {
     case "STATS_UNAVAILABLE":
-      return t("统计暂不可用，请稍后重试","Statistics are unavailable. Please try again later.");
+      return t('Статистика недоступна. Попробуйте позже.',"Statistics are unavailable. Please try again later.");
     case "LIKE_FAILED":
-      return t("喜欢操作失败，请稍后重试","Like operation failed. Please try again later.");
+      return t('Не удалось поставить отметку. Попробуйте позже.',"Like operation failed. Please try again later.");
     case "AUTH_REQUIRED":
-      return t("登录 Lume 后可喜欢壁纸","Sign in to Lume to like wallpapers");
+      return t('Войдите, чтобы отмечать понравившиеся обои',"Sign in to like wallpapers");
     case "DOWNLOAD_STATS_FAILED":
-      return t("壁纸已下载，下载数量记录失败","Wallpaper downloaded, but recording the download count failed.");
+      return t('Обои скачаны, но счётчик скачиваний не обновился.',"Wallpaper downloaded, but recording the download count failed.");
     case "DOWNLOAD_STATS_QUOTA":
-      return t("壁纸已下载，下载数量记录受服务端每日额度限制",
-        "Wallpaper downloaded, but recording the download count is limited by the server's daily quota.");
+      return t('Обои скачаны, но счётчик не обновился из-за дневного предела сервера.',"Wallpaper downloaded, but recording the download count is limited by the server's daily quota.");
     default:
-      return t("互动信息暂不可用，请稍后重试","Engagement information is unavailable. Please try again later.");
+      return t('Сведения недоступны. Попробуйте позже.',"Engagement information is unavailable. Please try again later.");
   }
 }
 
 export function wallpaperError(error) {
   if (error==="WALLPAPER_CATALOG_CACHED") return "";
   const category=/^(video|image):/.exec(error);
-  if (category) return `${category[1]==="video"?t("动态壁纸：","Dynamic wallpapers: "):t("静态壁纸：","Static wallpapers: ")}${wallpaperError(error.slice(category[0].length))}`;
+  if (category) return `${category[1]==="video"?t('Живые обои: ',"Dynamic wallpapers: "):t('Обычные обои: ',"Static wallpapers: ")}${wallpaperError(error.slice(category[0].length))}`;
   const messages={
-    "WALLPAPER_DOWNLOAD_QUOTA":t("今日下载额度已用尽","Today's download quota is used up"),
-    "WALLPAPER_DOWNLOAD_QUEUE_FULL":t("等待下载的壁纸太多，请稍后再试","Too many wallpapers are waiting to download. Try again shortly."),
-    "WALLPAPER_DOWNLOAD_AUTHORIZATION":t("下载额度校验失败，请检查网络后重试","Could not verify the download allowance. Check your connection and retry."),
-    "WALLPAPER_CATALOG_OFFLINE":t("暂时无法更新官方目录，正在显示已缓存的壁纸","Cannot update the official catalog. Showing cached wallpapers."),
-    "WALLPAPER_CATALOG_CACHE_SAVE":t("官方目录已更新，但本地缓存保存失败","The official catalog was updated, but its local cache could not be saved."),
-    "WALLPAPER_PLAYER_EXITED":t("壁纸播放器意外退出，请点击“应用”重试",'The wallpaper player exited unexpectedly. Click "Apply" to try again.'),
-    "WALLPAPER_RUNTIME_FAILED":t("壁纸服务异常，请重新启动 Lume","The wallpaper service failed. Restart Lume."),
-    "WALLPAPER_BUSY":t("正在处理壁纸，请稍候","Processing wallpaper. Please wait."),
-    "WALLPAPER_SAVE_FAILED":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
-    "WALLPAPER_FAVORITES_LOAD":t("本地喜欢记录读取失败，请重试","Could not load local likes. Please try again."),
-    "WALLPAPER_FAVORITES_SAVE":t("本地喜欢记录保存失败，请重试","Could not save local likes. Please try again."),
-    "WALLPAPER_CATALOG_CONFLICT":t("官方壁纸信息已更改，请刷新目录后重试","Official wallpaper information has changed. Refresh the catalog and try again."),
-    "WALLPAPER_MEDIA_IN_USE":t("这张壁纸正在使用，请先停止壁纸和预览","This wallpaper is in use. Stop wallpaper playback and its preview first."),
-    "WALLPAPER_FILE_BUSY":t("壁纸文件正在使用，请停止播放后重试","The wallpaper file is in use. Stop playback and try again."),
-    "WALLPAPER_DISPLAY_MISSING":t("所选显示器已断开，请重新选择显示器","The selected display was disconnected. Select a display again."),
-    "WALLPAPER_PLAYER_MISSING":t("播放器不可用，请检查安装文件","Player unavailable. Check the installation files."),
-    "MPV_EXECUTABLE_NOT_FOUND":t("播放器不可用，请检查安装文件","Player unavailable. Check the installation files."),
-    "WALLPAPER_FILE_MISSING":t("文件已丢失，请重新导入或下载","File missing. Import or download it again."),
-    "WALLPAPER_IMPORT_MISSING":t("文件已丢失，请重新选择文件","File missing. Select the file again."),
-    "WALLPAPER_NOT_PLAYING":t("所选显示器尚未播放壁纸","No wallpaper is playing on the selected display."),
-    "WALLPAPER_IMPORT_FORMAT":t("不支持此壁纸格式","This wallpaper format is not supported."),
-    "WALLPAPER_IMPORT_LIMIT":t("一次最多导入 32 个壁纸文件","You can import up to 32 wallpaper files at a time."),
-    "WALLPAPER_CANCELLED":t("操作已取消","Operation cancelled."),
-    "WALLPAPER_MEDIA_SERVER":t("壁纸预览暂时不可用，请重试","Wallpaper preview is temporarily unavailable. Please try again."),
-    "WALLPAPER_MEDIA_CAPABILITY":t("壁纸媒体暂时不可用，请重新应用","Wallpaper media is temporarily unavailable. Apply it again."),
-    "WALLPAPER_SYSTEM_EFFECTS_DISABLED":t("此验证环境未启用桌面壁纸","Desktop wallpapers are disabled in this validation environment."),
-    "player-unavailable":t("播放器不可用，请检查安装文件","Player unavailable. Check the installation files."),
-    "missing-player":t("播放器不可用，请检查安装文件","Player unavailable. Check the installation files."),
-    "player-start":t("壁纸启动失败，请重试","Could not start the wallpaper. Please try again."),
-    "missing":t("文件已丢失，请重新导入","File missing. Please import it again."),
-    "missing-file":t("文件已丢失，请重新导入","File missing. Please import it again."),
-    "download":t("下载失败，请重试","Download failed. Please try again."),
-    "network":t("网络连接失败，请重试","Network connection failed. Please try again."),
-    "save":t("壁纸设置保存失败，请重试","Could not save wallpaper settings. Please try again."),
-    "load":t("壁纸库读取失败，请重试","Could not load the wallpaper library. Please try again."),
-    "busy":t("正在处理壁纸，请稍候","Processing wallpaper. Please wait."),
-    "unsupported":t("不支持此壁纸格式","This wallpaper format is not supported."),
-    "import":t("导入失败，请检查文件后重试","Import failed. Check the file and try again."),
-    "cancelled":t("下载已取消","Download cancelled."),
+    "WALLPAPER_DOWNLOAD_QUOTA":t('Скачивания на сегодня закончились',"Today's download quota is used up"),
+    "WALLPAPER_DOWNLOAD_QUEUE_FULL":t('В очереди слишком много обоев. Попробуйте чуть позже.',"Too many wallpapers are waiting to download. Try again shortly."),
+    "WALLPAPER_DOWNLOAD_AUTHORIZATION":t('Не удалось проверить, сколько скачиваний осталось. Проверьте сеть.',"Could not verify the download allowance. Check your connection and retry."),
+    "WALLPAPER_CATALOG_OFFLINE":t('Не удалось обновить каталог. Показываем сохранённый.',"Cannot update the official catalog. Showing cached wallpapers."),
+    "WALLPAPER_CATALOG_CACHE_SAVE":t('Каталог обновлён, но не сохранён на компьютере.',"The official catalog was updated, but its local cache could not be saved."),
+    "WALLPAPER_PLAYER_EXITED":t('Проигрыватель обоев неожиданно закрылся. Поставьте обои ещё раз.','The wallpaper player exited unexpectedly. Click "Apply" to try again.'),
+    "WALLPAPER_RUNTIME_FAILED":t('Сбой обоев. Перезапустите программу.',"The wallpaper service failed. Restart the program."),
+    "WALLPAPER_BUSY":t('Обрабатываем обои, подождите.',"Processing wallpaper. Please wait."),
+    "WALLPAPER_SAVE_FAILED":t('Не удалось сохранить настройки обоев. Попробуйте ещё раз.',"Could not save wallpaper settings. Please try again."),
+    "WALLPAPER_FAVORITES_LOAD":t('Не удалось загрузить отметки. Попробуйте ещё раз.',"Could not load local likes. Please try again."),
+    "WALLPAPER_FAVORITES_SAVE":t('Не удалось сохранить отметки. Попробуйте ещё раз.',"Could not save local likes. Please try again."),
+    "WALLPAPER_CATALOG_CONFLICT":t('Сведения об обоях изменились. Обновите каталог.',"Official wallpaper information has changed. Refresh the catalog and try again."),
+    "WALLPAPER_MEDIA_IN_USE":t('Эти обои сейчас стоят. Сначала снимите их и закройте предпросмотр.',"This wallpaper is in use. Stop wallpaper playback and its preview first."),
+    "WALLPAPER_FILE_BUSY":t('Файл обоев занят. Остановите обои и попробуйте снова.',"The wallpaper file is in use. Stop playback and try again."),
+    "WALLPAPER_DISPLAY_MISSING":t('Выбранный экран отключился. Выберите экран заново.',"The selected display was disconnected. Select a display again."),
+    "WALLPAPER_PLAYER_MISSING":t('Нет проигрывателя. Проверьте файлы программы.',"Player unavailable. Check the installation files."),
+    "MPV_EXECUTABLE_NOT_FOUND":t('Нет проигрывателя. Проверьте файлы программы.',"Player unavailable. Check the installation files."),
+    "WALLPAPER_FILE_MISSING":t('Файла нет. Добавьте или скачайте его снова.',"File missing. Import or download it again."),
+    "WALLPAPER_IMPORT_MISSING":t('Файла нет. Выберите его снова.',"File missing. Select the file again."),
+    "WALLPAPER_NOT_PLAYING":t('На этом экране обоев нет.',"No wallpaper is playing on the selected display."),
+    "WALLPAPER_IMPORT_FORMAT":t('Такой формат обоев не поддерживается.',"This wallpaper format is not supported."),
+    "WALLPAPER_IMPORT_LIMIT":t('За раз можно добавить до 32 файлов обоев.',"You can import up to 32 wallpaper files at a time."),
+    "WALLPAPER_CANCELLED":t('Отменено.',"Operation cancelled."),
+    "WALLPAPER_MEDIA_SERVER":t('Предпросмотр пока недоступен. Попробуйте ещё раз.',"Wallpaper preview is temporarily unavailable. Please try again."),
+    "WALLPAPER_MEDIA_CAPABILITY":t('Файл обоев временно недоступен. Поставьте их ещё раз.',"Wallpaper media is temporarily unavailable. Apply it again."),
+    "WALLPAPER_SYSTEM_EFFECTS_DISABLED":t('В проверочном режиме обои выключены.',"Desktop wallpapers are disabled in this validation environment."),
+    "player-unavailable":t('Нет проигрывателя. Проверьте файлы программы.',"Player unavailable. Check the installation files."),
+    "missing-player":t('Нет проигрывателя. Проверьте файлы программы.',"Player unavailable. Check the installation files."),
+    "player-start":t('Не удалось запустить обои. Попробуйте ещё раз.',"Could not start the wallpaper. Please try again."),
+    "missing":t('Файла нет. Добавьте его снова.',"File missing. Please import it again."),
+    "missing-file":t('Файла нет. Добавьте его снова.',"File missing. Please import it again."),
+    "download":t('Не удалось скачать. Попробуйте ещё раз.',"Download failed. Please try again."),
+    "network":t('Нет сети. Попробуйте ещё раз.',"Network connection failed. Please try again."),
+    "save":t('Не удалось сохранить настройки обоев. Попробуйте ещё раз.',"Could not save wallpaper settings. Please try again."),
+    "load":t('Не удалось загрузить обои. Попробуйте ещё раз.',"Could not load the wallpaper library. Please try again."),
+    "busy":t('Обрабатываем обои, подождите.',"Processing wallpaper. Please wait."),
+    "unsupported":t('Такой формат обоев не поддерживается.',"This wallpaper format is not supported."),
+    "import":t('Не удалось добавить. Проверьте файл.',"Import failed. Check the file and try again."),
+    "cancelled":t('Скачивание отменено.',"Download cancelled."),
   };
   const code=error?.split(":",1)[0];
   if (messages[code]) return messages[code];
-  if (/^WALLPAPER_HTTP_/.test(error)) return t("官方壁纸暂时无法访问，请稍后重试","Official wallpapers are temporarily unavailable. Please try again later.");
-  if (/^WALLPAPER_(PROTECTION_|PROTECTED_FILE_)/.test(error)) return t("壁纸文件读取失败，请重新下载","Could not read the wallpaper file. Download it again.");
-  if (/^WALLPAPER_IMPORT_/.test(error)) return t("导入失败，请检查文件后重试","Import failed. Check the file and try again.");
-  if (/^WALLPAPER_LIBRARY_/.test(error)) return t("壁纸库操作失败，请重试","Wallpaper library operation failed. Please try again.");
-  if (/^WALLPAPER_(CATALOG_|DOWNLOAD_|CONTENT_)/.test(error)) return t("官方壁纸读取失败，请刷新后重试","Could not load official wallpapers. Refresh and try again.");
-  if (/^MPV_/.test(error)) return t("壁纸播放失败，请重新应用壁纸","Wallpaper playback failed. Apply the wallpaper again.");
-  return messages[error] || (error ? t(`壁纸操作失败：${error}`,`Wallpaper operation failed: ${error}`) : "");
+  if (/^WALLPAPER_HTTP_/.test(error)) return t('Каталог временно недоступен. Попробуйте позже.',"Official wallpapers are temporarily unavailable. Please try again later.");
+  if (/^WALLPAPER_(PROTECTION_|PROTECTED_FILE_)/.test(error)) return t('Не удалось прочитать файл обоев. Скачайте его снова.',"Could not read the wallpaper file. Download it again.");
+  if (/^WALLPAPER_IMPORT_/.test(error)) return t('Не удалось добавить. Проверьте файл.',"Import failed. Check the file and try again.");
+  if (/^WALLPAPER_LIBRARY_/.test(error)) return t('Не получилось. Попробуйте ещё раз.',"Wallpaper library operation failed. Please try again.");
+  if (/^WALLPAPER_(CATALOG_|DOWNLOAD_|CONTENT_)/.test(error)) return t('Не удалось загрузить каталог. Обновите и попробуйте снова.',"Could not load official wallpapers. Refresh and try again.");
+  if (/^MPV_/.test(error)) return t('Обои остановились с ошибкой. Поставьте их ещё раз.',"Wallpaper playback failed. Apply the wallpaper again.");
+  return messages[error] || (error ? t(`Ошибка обоев: ${error}`,`Wallpaper operation failed: ${error}`) : "");
 }
 
 // Playback intent belongs to the page. This controller owns only the current
@@ -414,7 +415,7 @@ export function createWallpaperPreviewController({getVideo,getImage=()=>null,onC
       } catch {
         if (token===generation) {
           stop();
-          if (reportError) onError(t("预览播放失败，请检查网络或媒体文件","Preview playback failed. Check the network or media file."));
+          if (reportError) onError(t('Не удалось показать предпросмотр. Проверьте сеть или файл.',"Preview playback failed. Check the network or media file."));
         }
         return false;
       } finally {

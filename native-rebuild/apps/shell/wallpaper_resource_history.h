@@ -19,7 +19,7 @@ private:
 struct WallpaperResourceHistoryExport {
     std::string records; // Valid, redacted JSONL in chronological order.
     std::string csv;     // UTF-8 BOM, one row per sampled process; no events.
-    std::string summary; // Human-readable Chinese, including missing coverage.
+    std::string summary; // Human-readable text, including missing coverage.
     nlohmann::json summaryState;
 };
 

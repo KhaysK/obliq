@@ -32,7 +32,7 @@ bool OverDesktop(POINT screen);
 bool OverOrganizer(POINT screen);
 // The screen point is over another program's window, or over a Lume window
 // that takes dropped files: an icon organizer, the island while its file tray
-// is on, the 时光 widget, or the Dock's icon layer (window_ids::FileDropProp).
+// is on, the Moments widget, or the Dock's icon layer (window_ids::FileDropProp).
 // Other desktop surfaces (clock, ordinary widgets), the taskbar and the desktop itself do not count.
 bool OverProgram(POINT screen);
 }

@@ -22,17 +22,17 @@ struct OrganizerViewState {
     float scroll=0;
     float unfold=1.f; // Title strip to full panel. Item geometry stays at its final layout.
     bool folding=false; // Keep drawing the expanded contents until the visible pane has closed.
-    // 多选与完整顺序预览；搜索过滤时 visible 优先于 order。
+    // Multi-selection and full order preview; while searching, visible goes before order.
     std::vector<std::size_t> selection;
     std::vector<std::size_t> order;
-    // 标签组：两个及以上标题时，标题栏改为可横向滚动的标签条。
+    // Tab group: with two or more titles the header becomes a scrolling tab strip.
     std::vector<std::wstring> tabs;
     std::size_t activeTab=0;
     std::optional<std::size_t> hoverTab,liftedTab,dropTab;
     // While a lifted tab is over its own strip: the slot (0..tabs) it would take.
     std::optional<std::size_t> tabInsert;
     float tabScroll=0;
-    // 另一个收纳正被拖到本标题栏上（合并），或图标正被拖入本收纳。
+    // Another collection is dragged over this header (merge), or an icon is dragged in.
     bool mergeTarget=false,dropTarget=false;
 };
 struct OrganizerCell {

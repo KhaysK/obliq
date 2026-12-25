@@ -1,4 +1,5 @@
 #include "core/weather/weather_location.h"
+#include "core/localization/localization.h"
 #include "vendor/nlohmann/json.hpp"
 #include <algorithm>
 #include <charconv>
@@ -26,7 +27,7 @@ bool Space(std::uint32_t c) {
 }
 // JSON has already validated UTF-8. Bound names by the original 60 UTF-16
 // units without leaving a split surrogate/UTF-8 sequence at the boundary.
-std::string Name(std::string_view text, bool chineseOnly = false) {
+std::string Name(std::string_view text) {
     std::size_t first = text.size(), last = 0;
     for (std::size_t i = 0; i < text.size();) {
         const auto start = i;
@@ -42,7 +43,6 @@ std::string Name(std::string_view text, bool chineseOnly = false) {
     if (first >= last) return {};
     text = text.substr(first, last - first);
     std::size_t end = 0, units = 0;
-    bool chinese = false;
     while (end < text.size()) {
         const auto start = end;
         auto c = static_cast<std::uint32_t>(static_cast<unsigned char>(text[end++]));
@@ -54,9 +54,7 @@ std::string Name(std::string_view text, bool chineseOnly = false) {
             c = (c << 6) | (static_cast<unsigned char>(text[end++]) & 63);
         units += c > 0xffff ? 2 : 1;
         if (units > 60) { end = start; break; }
-        chinese = chinese || (c >= 0x3400 && c <= 0x9fff);
     }
-    if (chineseOnly && !chinese) return {};
     return std::string(text.substr(0, end));
 }
 std::string Field(const Json& value, const char* key) {
@@ -217,7 +215,7 @@ LocationResult WeatherLocation::Resolve(std::string_view city, const Cancellatio
             auto result = normalize_ ? normalize_(text) : text;
             // The port must not produce an unbounded or invalid display name.
             const Location probe{0, 0, result, "UTC"};
-            return result.empty() || !ValidLocation(probe) ? std::string(u8"当前位置") : result;
+            return result.empty() || !ValidLocation(probe) ? std::string(Tr(u8"Текущее место")) : result;
         };
         const auto finish = [&](Location location, bool device = false) -> std::optional<Location> {
             if (!ValidLocation(location)) return {};
@@ -225,35 +223,39 @@ LocationResult WeatherLocation::Resolve(std::string_view city, const Cancellatio
                 location.timezone = environment_.timezone();
             if (location.timezone.empty() || !local_ || !local_(now, location.timezone))
                 location.timezone = "UTC";
-            auto chinese = Name(location.name, true);
-            if (chinese.empty()) {
+            // Ask for the place name in the selected language; the IP provider's own
+            // English name is the fallback.
+            const std::string language = localization::English() ? "en" : "ru";
+            std::string place;
+            if (!localization::English() || location.name.empty()) {
                 const auto latitudeText = Coordinate(location.latitude);
                 const auto longitudeText = Coordinate(location.longitude);
                 try {
-                    const auto translated = Request(transport_,
+                    const auto reply = Request(transport_,
                         "https://api-bdc.io/data/reverse-geocode-client?latitude=" + latitudeText +
-                        "&longitude=" + longitudeText + "&localityLanguage=zh", cancel);
-                    for (const auto* key : {"locality", "city", "principalSubdivision"}) {
-                        chinese = Name(Field(translated, key), true);
-                        if (!chinese.empty()) break;
+                        "&longitude=" + longitudeText + "&localityLanguage=" + language, cancel);
+                    for (const auto* key : {"city", "locality", "principalSubdivision"}) {
+                        place = Name(Field(reply, key));
+                        if (!place.empty()) break;
                     }
                 } catch (const Cancelled&) { throw; } catch (const std::exception&) {}
-                if (chinese.empty()) {
+                if (place.empty()) {
                     try {
-                        const auto translated = Request(transport_,
+                        const auto reply = Request(transport_,
                             "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + latitudeText +
-                            "&lon=" + longitudeText + "&zoom=10&accept-language=zh-CN", cancel);
-                        const auto address = translated.find("address");
-                        if (address != translated.end() && address->is_object()) {
+                            "&lon=" + longitudeText + "&zoom=10&accept-language=" + language, cancel);
+                        const auto address = reply.find("address");
+                        if (address != reply.end() && address->is_object()) {
                             for (const auto* key : {"city", "town", "county", "municipality", "village", "state"}) {
-                                chinese = Name(Field(*address, key), true);
-                                if (!chinese.empty()) break;
+                                place = Name(Field(*address, key));
+                                if (!place.empty()) break;
                             }
                         }
                     } catch (const Cancelled&) { throw; } catch (const std::exception&) {}
                 }
             }
-            location.name = normalize(chinese.empty() ? std::string(u8"当前位置") : chinese);
+            if (place.empty()) place = Name(location.name);
+            location.name = normalize(place.empty() ? std::string(Tr(u8"Текущее место")) : place);
             return location;
         };
         // Windows can also return IP/default locations. Only precise fresh fixes

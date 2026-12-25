@@ -66,11 +66,6 @@ struct DynamicIslandSessionOptions {
     std::function<std::wstring()> previewWallpaper;
     // Optional display inventory port; production reads the connected Windows monitors.
     std::function<std::vector<platform::windows::IslandMonitor>()> monitors;
-    // Optional isolated voice ports. Production uses a dedicated WAV device;
-    // verification can observe synchronized presentation without audible output.
-    std::function<void(bool)> reminderVoice;
-    std::function<float()> reminderVoiceLevel;
-    std::function<std::optional<unsigned>()> reminderVoicePosition;
 };
 
 class DynamicIslandSession final {

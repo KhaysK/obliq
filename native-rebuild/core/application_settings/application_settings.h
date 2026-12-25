@@ -16,8 +16,13 @@ inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr char ManifestUrl[] = "https://lumedesktop.com/updates.json";
 
+// Russian where Windows itself is in Russian or a neighbouring language of the
+// region, English everywhere else.
+std::string SystemLanguage();
+
 struct Preferences {
-    std::string language = "zh-CN";
+    // "ru" or "en".
+    std::string language = SystemLanguage();
     struct PerformanceSettings {
         std::string fullscreenBehavior = "pause";
         std::string focusBehavior = "ignore";
@@ -49,7 +54,7 @@ struct Preferences {
     int interfaceScale = 75;
     std::vector<std::string> gamePrograms;
     std::string uiTheme = "dark-violet";
-    bool updateReminders = true;
+    bool updateReminders = false;
     PerformanceSettings performanceSettings;
 };
 inline bool IsValidPerformanceSettings(const Preferences::PerformanceSettings& settings) noexcept {
@@ -73,7 +78,7 @@ public:
     virtual FileRead Read() = 0;
     virtual bool WriteAtomically(const std::string& bytes) = 0;
 };
-// 回滚时保留注册表值的类型和完整原始字节。
+// For a rollback: keeps the type and the exact bytes of the registry value.
 struct StartupEntry {
     bool exists = false;
     std::uint32_t type = 0;

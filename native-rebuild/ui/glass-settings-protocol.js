@@ -2,7 +2,7 @@
 // in material_api.h; Acrylic defaults follow acrylic_background.h.
 
 // The components with their own set (glass_scope.h); a page exists for some.
-export const glassComponents=['dock','dynamicIsland','calendar','notes','organizer','radial','music','weather','almanac','performance','todayTodo','clock','pomodoro','countdown','moments'];
+export const glassComponents=['dock','dynamicIsland','calendar','notes','organizer','radial','music','weather','performance','todayTodo','clock','pomodoro','countdown','moments'];
 
 // key: [min, max, step, default]
 export const glassRanges={
@@ -15,14 +15,14 @@ export const glassRanges={
   darkEdgeFactor:[0,100,1,30],darkEdgeWidth:[0,10,0.1,1],darkEdgeRange:[0,100,1,75],darkEdgeFade:[0,100,1,67],
   darkEdgeSoftness:[0,5,0.1,0],darkEdgeLighting:[0,100,1,25],
   shadowFactor:[0,100,0.01,15],shadowExpand:[2,100,0.01,25],shadowX:[-20,20,0.1,0],shadowY:[-20,20,0.1,-10],
-  // 磨砂玻璃 reads only these three.
+  // frosted glass reads only these three.
   frostTint:[0,100,1,70],frostBlur:[0,100,1,60],frostBrightness:[0,100,1,50],
   acrylicOpacity:[0,100,1,66],acrylicBlur:[0,100,1,60],acrylicGrain:[0,100,1,12],
   // The widget's corner radius (DIP); no glass value, it shapes any material.
   cornerRadius:[0,48,1,22],
 };
 // The desktop widgets whose corner radius can be set.
-export const cornerComponents=['dock','calendar','weather','almanac','performance','todayTodo','clock','pomodoro','countdown','moments'];
+export const cornerComponents=['dock','calendar','weather','performance','todayTodo','clock','pomodoro','countdown','moments'];
 export const acrylicKeys=['acrylicColor','acrylicOpacity','acrylicBlur','acrylicGrain'];
 export const glassDefaults=()=>({...Object.fromEntries(Object.entries(glassRanges).map(([key,range])=>[key,range[3]])),blurEdge:true,acrylicColor:0x203942});
 

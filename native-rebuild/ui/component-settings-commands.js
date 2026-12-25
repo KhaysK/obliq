@@ -10,7 +10,7 @@ const selects={
   'countdown-material':['countdown','material'],'countdown-style':['countdown','style'],
   'countdown-preset':['countdown','preset'],'countdown-mode':['countdown','mode'],
   'moments-material':['moments','material'],'moments-style':['moments','style'],'spectrum-style':['spectrum','style'],
-  'todayTodo-material':['todayTodo','material'],'almanac-material':['almanac','material'],
+  'todayTodo-material':['todayTodo','material'],
   'weather-material':['weather','material'],'weather-style':['weather','style'],'weather-city':['weather','city'],
   'organizer-material':['organizer','material'],'minimize-engine':['minimize','engine'],
   'taskbar-hide-behavior':['taskbar','hideBehavior'],'radial-material':['radial','material'],
@@ -25,7 +25,7 @@ const dockRanges={
 import {countdownDays} from './countdown.js';
 const toggles={
   toggle:['clock','enabled','enabled'],
-  ...Object.fromEntries(['calendar','performance','spectrum','todayTodo','almanac','weather','pomodoro','countdown','moments',
+  ...Object.fromEntries(['calendar','performance','spectrum','todayTodo','weather','pomodoro','countdown','moments',
     'organizer','icons','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-toggle`,[scope,'enabled','enabled']])),
   'pomodoro-autoStart':['pomodoro','autoStart','autoStart'],'pomodoro-sound':['pomodoro','sound','sound'],
   'countdown-yearly':['countdown','yearly','yearly'],
@@ -43,7 +43,7 @@ const toggles={
   'taskbar-transparent':['taskbar','transparent','transparentTaskbar'],'taskbar-autoHide':['taskbar','autoHide','autoHideTaskbar'],
   ...Object.fromEntries(['restore','launch','multiMonitor','unhideTaskbar'].map(key=>[`minimize-${key}`,['minimize',key,key]])),
 };
-const resets=new Map(['calendar','performance','spectrum','todayTodo','almanac','weather',
+const resets=new Map(['calendar','performance','spectrum','todayTodo','weather',
   'organizer','icons','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-reset`,scope]));
 
 // Component intent only. The caller owns navigation, lifecycle and the request
@@ -73,7 +73,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
       }
       // A native picker opens over this window; cancelling it changes nothing,
       // so these do not put the page into its saving state.
-      // 时光: the system's file chooser opens over this window; cancelling it changes nothing.
+      // Moments: the system's file chooser opens over this window; cancelling it changes nothing.
       if(action==='moments-add'){send('moments','add');return true;}
       if(action==='moments-clear'){request('moments','clear');return true;}
       const removed=/^moments-remove-(\d+)$/.exec(typeof action==='string'?action:'');
@@ -85,7 +85,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
       }
       if(action==='clock-center'||action==='clock-centerHorizontal'){request('clock',action.slice('clock-'.length));return true;}
       // Which widget of the kind the page shows: nothing is saved by this.
-      const instance=/^(weather|performance|almanac|calendar|clock|spectrum|organizer|pomodoro|countdown|moments|todayTodo)-instance-(\d+)$/.exec(typeof action==='string'?action:'');
+      const instance=/^(weather|performance|calendar|clock|spectrum|organizer|pomodoro|countdown|moments|todayTodo)-instance-(\d+)$/.exec(typeof action==='string'?action:'');
       if(instance){send(instance[1],'instance',Number(instance[2]));return true;}
       if(action==='weather-location-settings'){send('weather','location-settings');return true;}
       if(action==='weather-location-retry'){send('weather','refresh');return true;}
@@ -157,8 +157,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         if(Number.isInteger(value)&&value>=min&&value<=max)request('minimize',key,value);
         else {
           target.value=String(state.minimize[key]);
-          showNotice(t(`${key==='durationMs'?'动画时长':'任务栏显示时长'}需要填写 ${min} 到 ${max} 毫秒的整数`,
-            `${key==='durationMs'?'Animation duration':'Taskbar display duration'} must be an integer between ${min} and ${max} milliseconds.`));
+          showNotice(t(`${key==='durationMs'?'Длительность анимации':'Показ панели задач'}: целое число от ${min} до ${max} мс.`,`${key==='durationMs'?'Animation duration':'Taskbar display duration'} must be an integer between ${min} and ${max} milliseconds.`));
         }
         return true;
       }
@@ -166,7 +165,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         if(Number.isInteger(value)&&value>=3&&value<=60)request('icons','delay',value);
         else {
           target.value=String(state.icons.autoHideDelay);
-          showNotice(t('自动隐藏延迟需要填写 3 到 60 秒的整数','Auto-hide delay must be an integer between 3 and 60 seconds.'));
+          showNotice(t('Задержка: целое число от 3 до 60 секунд.','Auto-hide delay must be an integer between 3 and 60 seconds.'));
         }
         return true;
       }

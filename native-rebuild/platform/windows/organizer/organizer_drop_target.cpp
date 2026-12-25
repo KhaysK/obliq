@@ -143,7 +143,7 @@ DWORD AllowedEffect(DWORD allowed) noexcept {
 }
 
 bool ClientPixels(HWND window, POINTL screen, POINT& result) noexcept {
-    // 取客户区原点的物理屏幕位置后相减，避免不感知 DPI 的窗口坐标往返舍入。
+    // Subtract the physical screen position of the client origin; avoids DPI rounding.
     const auto previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     if (!previous) return false;
     POINT origin{};
@@ -292,7 +292,7 @@ bool ReadFilePayload(IDataObject* data, std::size_t& count, std::vector<std::str
     if (header.pFiles < sizeof(header) || header.pFiles >= bytes) return false;
     const auto* start = static_cast<const unsigned char*>(locked.data) + header.pFiles;
     const auto remaining = bytes - header.pFiles;
-    // DROPFILES 是外部内存，不能用无边界的字符串扫描或直接信任 DragQueryFile。
+    // DROPFILES is foreign memory: never scan it without bounds.
     if (header.fWide) {
         if (header.pFiles % alignof(wchar_t)) return false;
         return ReadList(reinterpret_cast<const wchar_t*>(start), remaining / sizeof(wchar_t), count, paths);
@@ -349,7 +349,7 @@ public:
     }
 
     void Detach() noexcept {
-        // 先断开可重入状态，再撤销注册和清提示；外部 COM 引用可继续安全存活。
+        // Drop re-entrant state first, then unregister and clear the hint.
         const auto ole = ole_;
         const auto window = std::exchange(window_, nullptr);
         const bool wasRegistered = std::exchange(registered_, false);
@@ -447,7 +447,7 @@ public:
             const auto candidate = AllowedEffect(allowed);
             if (candidate && ClientPixels(window_, screen, point_) && ReadPayload(data, count, &paths, callbacks_ && callbacks_->shellLocations)) {
                 const auto callbacks = callbacks_;
-                // 回调可以销毁适配器；成功导入仍返回原本许可的 LINK/COPY。
+                // The callback may destroy the adapter; a successful import still returns LINK/COPY.
                 if (window_ && callbacks && callbacks->drop && callbacks->drop(paths, point_)) selected = candidate;
             }
         } catch (...) { selected = DROPEFFECT_NONE; }
@@ -462,7 +462,7 @@ public:
     }
 
 private:
-    // 回调可能 Detach/销毁 owner，调用期间同时保住对象和当前线程的 OLE lease。
+    // The callback may detach or destroy the owner; keep the object and the OLE lease alive.
     struct CallGuard final {
         explicit CallGuard(DropTarget& value) : target(value), ole(value.ole_) { target.AddRef(); }
         ~CallGuard() { target.Release(); }

@@ -7,7 +7,7 @@
   --widget-panel-inline: clamp(20px, 1.8vw, 32px);
   color-scheme: dark;
   font-family:
-    "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    "Segoe UI", sans-serif;
   font-size: 14px;
   color: rgba(255, 255, 255, 0.85);
   background: transparent;
@@ -1113,7 +1113,7 @@ select {
   backdrop-filter: blur(22px) saturate(1.2);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   color: rgba(255, 255, 255, 0.94);
-  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-family: "Segoe UI", sans-serif;
   letter-spacing: 0;
   overflow: auto;
   overflow-wrap: anywhere;

@@ -15,7 +15,7 @@
   --choice-text: #1d1d1f;
   color: #1d1d1f;
   background: transparent;
-  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
 :root[data-ui-theme="light-blue"] #app {
   color: #1d1d1f;

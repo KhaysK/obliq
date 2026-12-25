@@ -1,21 +1,10 @@
-import {Converter} from './vendor/opencc-js.js';
+// Every visible text is written as t(Russian, English).
+let language = "ru";
 
-let language = "zh-CN";
-const convertTraditional = Converter({from:"cn",to:"tw"});
-const traditionalCache = new Map();
+export const languages = ["ru", "en"];
 
-export function localizeChinese(value, locale = language) {
-  if (locale !== "zh-TW" || typeof value !== "string" || !value) return value;
-  if (traditionalCache.has(value)) return traditionalCache.get(value);
-  const converted = convertTraditional(value);
-  if (traditionalCache.size >= 512) traditionalCache.delete(traditionalCache.keys().next().value);
-  traditionalCache.set(value, converted);
-  return converted;
-}
-
-// Persistence and rendering belong to the caller; only explicit UI copy is translated.
 export function setLanguage(value) {
-  language = value === "en" || value === "zh-TW" ? value : "zh-CN";
+  language = value === "en" ? "en" : "ru";
   return language;
 }
 
@@ -23,6 +12,6 @@ export function getLanguage() {
   return language;
 }
 
-export function t(chinese, english = chinese) {
-  return language === "en" ? english : localizeChinese(chinese);
+export function t(russian, english = russian) {
+  return language === "en" ? english : russian;
 }

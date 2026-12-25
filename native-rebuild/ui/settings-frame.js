@@ -4,13 +4,13 @@ import {lumeIcon} from './lume-icons.js';
 
 // All component settings use the island's sidebar frame; services and commands
 // remain owned by each component. Unfinished island pages stay out of navigation.
-export function settingsFrame({title,description,tab,body,status='',error=false,scope='',backLabel=t('返回组件列表','Back to widgets'),variant='',extraPages=[],navigationPages,pageTitle}) {
+export function settingsFrame({title,description,tab,body,status='',error=false,scope='',backLabel=t('Назад к виджетам','Back to widgets'),variant='',extraPages=[],navigationPages,pageTitle}) {
   const island=variant==='island';
   // Music, quick launch and clock are hidden for now;
   // their routes still render a placeholder if reached directly.
   const pages=navigationPages??(island?[
-    ['home',t('首页','Home')],['todo',t('待办','To-do')],['notifications',t('通知','Notifications')],['tools',t('工具','Tools')],['settings',t('设置','Settings')],['details',t('详情','Details')]
-  ]:[...extraPages,['settings',t('设置','Settings')],['details',t('详情','Details')]]);
+    ['home',t('Главная','Home')],['todo',t('Задачи','To-do')],['notifications',t('Уведомления','Notifications')],['tools',t('Инструменты','Tools')],['settings',t('Настройки','Settings')],['details',t('Подробнее','Details')]
+  ]:[...extraPages,['settings',t('Настройки','Settings')],['details',t('Подробнее','Details')]]);
   const navigation=`<aside class="settings-side-nav" aria-label="${h(title)}">
     <button type="button" class="settings-side-nav__back settings-side-nav__back--titlebar" data-action="back" aria-label="${h(backLabel)}" title="${h(backLabel)}">${titlebarBackIcon}</button>
     <h1 class="settings-side-nav__title">${h(title)}</h1>
@@ -19,7 +19,7 @@ export function settingsFrame({title,description,tab,body,status='',error=false,
         `<button type="button" role="tab" aria-label="${h(label)}" title="${h(label)}" aria-selected="${tab===key}" data-tab="${key}">${lumeIcon(icon,{selected:tab===key})}<span class="settings-side-nav__label">${h(label)}</span></button>`).join('')}
     </nav>
   </aside>`;
-  const regionLabel=navigationPages?` ${pages.find(([key])=>key===tab)?.[1]||''}`:tab==='settings'?t('设置',' settings'):tab==='home'?t('主页',' home'):tab==='todo'?t('待办',' to-dos'):tab==='notifications'?t('通知',' notifications'):t('详情',' details');
+  const regionLabel=navigationPages?` ${pages.find(([key])=>key===tab)?.[1]||''}`:tab==='settings'?t(': настройки',' settings'):tab==='home'?t(': главная',' home'):tab==='todo'?t(': задачи',' to-dos'):tab==='notifications'?t(': уведомления',' notifications'):t(': подробнее',' details');
   // The settings tab of a kind with several widgets starts with their switch;
   // the page controller fills it in from the state.
   const heading=(pageTitle!==undefined||['settings','details'].includes(tab)?`<h1 class="settings-component-title">${h(pageTitle??title)}</h1>`:'')+
@@ -40,16 +40,15 @@ export function syncSettingsColor(root,action,color,disabled=false) {
   button.querySelector('.calendar-color-value').textContent=value.toUpperCase();
   button.querySelector('.calendar-color-swatch').style.backgroundColor=value;
 }
-// The kinds that can have several widgets on the desktop (新建 in a widget's
+// The kinds that can have several widgets on the desktop (New in a widget's
 // right-click menu). Their state carries instance (from 1) and instances.
-export const instanceScopes=['weather','performance','almanac','calendar','clock','spectrum','organizer','pomodoro','countdown','moments','todayTodo'];
-const instanceNumerals=['一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六'];
+export const instanceScopes=['weather','performance','calendar','clock','spectrum','organizer','pomodoro','countdown','moments','todayTodo'];
 // The switch between a kind's widgets; hidden while there is only one.
 export function settingsInstances(scope,item={}) {
   const count=Number.isInteger(item?.instances)?item.instances:1,current=Number.isInteger(item?.instance)?item.instance:1;
   const tabs=count<2?'':Array.from({length:count},(_,index)=>
-    `<button type="button" role="tab" aria-selected="${index+1===current}" data-action="${scope}-instance-${index+1}">${t('组件'+(instanceNumerals[index]??index+1),'Widget '+(index+1))}</button>`).join('');
-  return `<div class="settings-instances glass-settings__tabs" role="tablist" aria-label="${t('组件','Widgets')}" data-settings-instances="${scope}" data-count="${count}" data-current="${current}"${count<2?' hidden':''}>${tabs}</div>`;
+    `<button type="button" role="tab" aria-selected="${index+1===current}" data-action="${scope}-instance-${index+1}">${t('Виджет: '+(index+1),'Widget '+(index+1))}</button>`).join('');
+  return `<div class="settings-instances glass-settings__tabs" role="tablist" aria-label="${t('Виджеты','Widgets')}" data-settings-instances="${scope}" data-count="${count}" data-current="${current}"${count<2?' hidden':''}>${tabs}</div>`;
 }
 export function syncSettingsInstances(root,scope,item) {
   const host=root.querySelector?.(`[data-settings-instances="${scope}"]`);if(!host)return;
@@ -77,7 +76,7 @@ export const validScreenNames=(names,count)=>Array.isArray(names)&&names.length=
   names.every(name=>typeof name==='string'&&name.length<=128);
 
 function screenLabel(id) {
-  return id?`${t('屏幕','Screen')} ${id}`:t('全部屏幕','All screens');
+  return id?`${t('Экран','Screen')} ${id}`:t('Все экраны','All screens');
 }
 function screenTitle(value,id) {
   const name=value.screenNames?.[id-1]?.trim();
@@ -124,8 +123,8 @@ export function settingsReset(action,disabled=false,options={}) {
 }
 
 export function settingsResetButton(action,disabled=false,{currentStyle=false,title,className=''}={}) {
-  title??=currentStyle?t('恢复当前样式的默认设置','Restore defaults for the current style'):t('恢复默认设置','Restore defaults');
-  return `<button type="button" class="reset settings-reset-button ${h(className)}" data-action="${h(action)}" ${disabled?'disabled':''} aria-label="${h(title)}" title="${h(title)}"><span class="settings-reset-button__text">${t('恢复默认','Restore defaults')}</span></button>`;
+  title??=currentStyle?t('Сбросить настройки этого стиля','Restore defaults for the current style'):t('Сбросить настройки','Restore defaults');
+  return `<button type="button" class="reset settings-reset-button ${h(className)}" data-action="${h(action)}" ${disabled?'disabled':''} aria-label="${h(title)}" title="${h(title)}"><span class="settings-reset-button__text">${t('Сбросить настройки','Restore defaults')}</span></button>`;
 }
 
 export function settingsSelect(id,label,value,options,disabled=false) {

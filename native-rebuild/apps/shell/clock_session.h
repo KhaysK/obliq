@@ -14,7 +14,7 @@
 namespace lume::shell {
 // One time widget: its window, its controller and where its settings are
 // kept. The first one saves into the application's settings file; those
-// added with 新建时间 each save into a file of their own (the caller's Save).
+// added with New clock each save into a file of their own (the caller's Save).
 // Shaped like the other widget sessions so that WidgetInstances can hold it.
 class ClockSession final {
 public:
@@ -35,7 +35,7 @@ public:
     std::wstring State() const { return ui::ClockPageState(controller_); }
     // The time widget has no material permission step; kept for the group.
     void SetMaterialSelectionHandler(MaterialSelectionHandler) {}
-    // 新建时间 in the right-click menu.
+    // New clock in the right-click menu.
     void SetCreateHandler(std::function<void()> handler) { create_ = std::move(handler); }
     // Whose glass settings and corner radius this time widget uses (glass_scope.h).
     void SetGlassScope(uint32_t scope) { runtime_.SetGlassScope(scope); }
@@ -49,11 +49,20 @@ public:
         }
         const auto action = ui::ClockActionForPage(command);
         if (!action) return {};
+        const bool wasRunning = controller_.Running();
         controller_.Handle(*action);
+        if (!wasRunning && controller_.Running() && NeverMoved()) controller_.Handle({clock::ActionType::Center});
         return State();
     }
 
 private:
+    // The starting place is a fixed point meant for a large display. On a small
+    // one it would hang over the edge, so a clock nobody has moved is centred.
+    bool NeverMoved() const {
+        const auto& now = controller_.Snapshot();
+        const auto start = clock::DefaultProfiles()[clock::Index(clock::ParseStyle(now.style))];
+        return now.Active().x == start.x && now.Active().y == start.y;
+    }
     // What the widget's own window asks for: its menu, a drag, a resize.
     void Native(clock::Action action) {
         if (stopped_) return;

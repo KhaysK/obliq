@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/countdown_session.h"
 #include "apps/shell/picker_graphics.h"
 #include "apps/shell/widget_shell.h"
@@ -59,7 +60,7 @@ std::wstring Quoted(const std::wstring& text){
     }
     return out+L"\"";
 }
-const std::vector<std::wstring> kStyleNames{L"样式一",L"样式二",L"样式三"};
+const std::vector<std::wstring> kStyleNames{Tr(L"Стиль 1"),Tr(L"Стиль 2"),Tr(L"Стиль 3")};
 }
 struct CountdownSession::Impl{
     Impl(HINSTANCE instance,std::string path,Notify notify,std::function<void()> settings,settings::IFileStore* files):
@@ -67,7 +68,7 @@ struct CountdownSession::Impl{
         filePath(shell.Path().empty()?std::string{}:shell.Path()+".event"),stored(Load(shell.Files(),filePath)){}
     WidgetShellPorts Ports(){
         WidgetShellPorts ports;
-        ports.type="countdown";ports.windowTitle=L"Lume 倒数日";
+        ports.type="countdown";ports.windowTitle=Tr(L"Отсчёт дней");
         ports.enable=ui::PageCommand::CountdownEnable;ports.disable=ui::PageCommand::CountdownDisable;
         ports.liquid=ui::PageCommand::CountdownLiquidGlass;ports.frosted=ui::PageCommand::CountdownFrostedGlass;ports.none=ui::PageCommand::CountdownMaterialNone;ports.acrylic=ui::PageCommand::CountdownAcrylic;
         ports.reset=ui::PageCommand::CountdownReset;
@@ -77,8 +78,8 @@ struct CountdownSession::Impl{
         };
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& prefs,bool canCreate){
             // The event is edited on the settings page.
-            return LumeWidgetMenu::ShowPanel(owner,point,{},L"倒数日样式",kStyleNames,
-                stored.look.style,prefs.frosted,prefs.locked,canCreate?L"新建倒数日":nullptr,prefs.transparent,true,prefs.acrylic);
+            return LumeWidgetMenu::ShowPanel(owner,point,{},Tr(L"Стиль отсчёта"),kStyleNames,
+                stored.look.style,prefs.frosted,prefs.locked,canCreate?Tr(L"Новый отсчёт"):nullptr,prefs.transparent,true,prefs.acrylic);
         };
         ports.command=[this](UINT command){
             if(command>=LumeWidgetMenu::PanelStyleCommand&&command<LumeWidgetMenu::PanelStyleCommand+kCountdownStyles){
@@ -183,7 +184,7 @@ struct CountdownSession::Impl{
             event.countUp=command==C::CountdownCountUpOn;
             if(event.countUp&&event.preset!=countdown::Preset::Custom){
                 // Counting up is of a day of one's own: it starts from today.
-                event.preset=countdown::Preset::Custom;event.title=u8"纪念日";event.date=calendar::DaysSinceUnixEpoch(today());
+                event.preset=countdown::Preset::Custom;event.title=Tr(u8"Годовщина");event.date=calendar::DaysSinceUnixEpoch(today());
             }
         }
         else return shell.HandlePage(command);

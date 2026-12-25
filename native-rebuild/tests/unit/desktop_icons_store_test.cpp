@@ -39,12 +39,16 @@ public:
 int main() {
     Preferences prefs;
     prefs.enabled = true; prefs.autoHideDelay = 60; prefs.manuallyHidden = true; prefs.enableAutoHide = true;
+    prefs.showIconsOnAnyInput = true;
     std::string encoded;
     Check(Encode(prefs, encoded), "encode independent desktop icon settings");
     Preferences decoded;
     Check(Decode(encoded, decoded) && decoded.enabled && decoded.manuallyHidden &&
           decoded.autoHideDelay == 60 && decoded.showIconsOnAnyInput && decoded.enableAutoHide,
           "saved automatic hiding stays enabled independently of the new default");
+    auto older = encoded; older.replace(older.find("\"version\":2"), 11, "\"version\":1");
+    Check(Decode(older, decoded) && !decoded.showIconsOnAnyInput && decoded.enableAutoHide,
+          "settings of the original app lose only the flicker-prone option");
     const auto reject = [&](std::string text) {
         Preferences output; output.autoHideDelay = 33;
         Check(!Decode(text, output) && output.autoHideDelay == 33, "reject without partial mutation");
@@ -52,7 +56,7 @@ int main() {
     reject(encoded + "x");
     reject("{}");
     reject(std::string(MaxPreferencesBytes + 1, ' '));
-    reject("{\"version\":1,\"version\":1" + encoded.substr(encoded.find(",\"enabled\"")));
+    reject("{\"version\":2,\"version\":2" + encoded.substr(encoded.find(",\"enabled\"")));
     auto bad = encoded; bad.insert(1, "\"unrelated\":true,"); reject(bad);
     const auto replaceDelay = [&](const char* value) {
         auto text = encoded; const auto start = text.find("\"autoHideDelay\":60");

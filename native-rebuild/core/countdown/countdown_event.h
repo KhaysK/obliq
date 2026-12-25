@@ -1,6 +1,6 @@
 #pragma once
+#include "core/localization/localization.h"
 #include "core/calendar/calendar_date.h"
-#include "core/calendar/lunar_calendar.h"
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,18 +9,18 @@
 // itself, or a title and a date of the user's own. Pure date arithmetic.
 namespace lume::countdown {
 // Custom is the user's own title and date; the others find their next date.
-enum class Preset { Custom, NewYear, SpringFestival, LabourDay, DragonBoat, MidAutumn, NationalDay, Christmas };
+enum class Preset { Custom, NewYear, WomensDay, LabourDay, Easter, Halloween, Valentine, Christmas };
 inline constexpr int kPresetCount = 8;
 constexpr bool ValidPreset(int value) { return value >= 0 && value < kPresetCount; }
 constexpr std::string_view PresetName(Preset preset) {
     switch (preset) {
         case Preset::Custom: return "custom";
         case Preset::NewYear: return "newYear";
-        case Preset::SpringFestival: return "springFestival";
+        case Preset::WomensDay: return "womensDay";
         case Preset::LabourDay: return "labourDay";
-        case Preset::DragonBoat: return "dragonBoat";
-        case Preset::MidAutumn: return "midAutumn";
-        case Preset::NationalDay: return "nationalDay";
+        case Preset::Easter: return "easter";
+        case Preset::Halloween: return "halloween";
+        case Preset::Valentine: return "valentine";
         case Preset::Christmas: return "christmas";
     }
     return "custom";
@@ -28,29 +28,31 @@ constexpr std::string_view PresetName(Preset preset) {
 constexpr std::optional<Preset> ParsePreset(std::string_view name) {
     for (int value = 0; value < kPresetCount; ++value)
         if (PresetName(static_cast<Preset>(value)) == name) return static_cast<Preset>(value);
+    // Chinese holidays saved by the original app become New Year.
+    if (name == "springFestival" || name == "dragonBoat" || name == "midAutumn" || name == "nationalDay") return Preset::NewYear;
     return std::nullopt;
 }
-constexpr const char* PresetTitle(Preset preset) {
+inline const char* PresetTitle(Preset preset) {
     switch (preset) {
-        case Preset::NewYear: return u8"元旦";
-        case Preset::SpringFestival: return u8"春节";
-        case Preset::LabourDay: return u8"劳动节";
-        case Preset::DragonBoat: return u8"端午节";
-        case Preset::MidAutumn: return u8"中秋节";
-        case Preset::NationalDay: return u8"国庆节";
-        case Preset::Christmas: return u8"圣诞节";
+        case Preset::NewYear: return Tr(u8"Новый год");
+        case Preset::WomensDay: return Tr(u8"8 Марта");
+        case Preset::LabourDay: return Tr(u8"1 Мая");
+        case Preset::Easter: return Tr(u8"Пасха");
+        case Preset::Halloween: return Tr(u8"Хеллоуин");
+        case Preset::Valentine: return Tr(u8"День святого Валентина");
+        case Preset::Christmas: return Tr(u8"Рождество");
         case Preset::Custom: break;
     }
-    return u8"倒数日";
+    return Tr(u8"Отсчёт дней");
 }
 struct Event {
-    // Spring Festival by default: the next one, found again every year.
-    Preset preset = Preset::SpringFestival;
+    // The next New Year by default.
+    Preset preset = Preset::NewYear;
     std::string title;   // Custom only; UTF-8, at most kTitleLimit bytes.
     int date = 0;        // Custom only: days since 1970-01-01, 0 when unset.
     bool yearly = false; // Custom only: the same month and day every year.
     // Custom only: count the days since the date instead (an anniversary,
-    // "已经 N 天"). The date is then taken as it is, never moved to next year.
+    // "N days since"). The date is then taken as it is, never moved to next year.
     bool countUp = false;
 };
 inline constexpr std::size_t kTitleLimit = 120;
@@ -79,12 +81,15 @@ inline std::optional<calendar::Date> Fixed(calendar::Date today, int month, int 
     }
     return calendar::IsValidDate(candidate) ? std::optional<calendar::Date>{candidate} : std::nullopt;
 }
-// The next day (today included) whose lunar date is `lunar`.
-inline std::optional<calendar::Date> Lunar(calendar::Date today, std::string_view lunar) {
-    for (int offset = 0; offset < 400; ++offset) {
-        const auto date = calendar::AddDays(today, offset);
-        if (!date) break;
-        if (calendar::LookupLunar(*date).lunarDate == lunar) return date;
+// Western Easter Sunday (the anonymous Gregorian algorithm).
+inline std::optional<calendar::Date> Easter(calendar::Date today) {
+    for (int year = today.year; year <= today.year + 1; ++year) {
+        const int a = year % 19, b = year / 100, c = year % 100, d = b / 4, e = b % 4;
+        const int f = (b + 8) / 25, g = (b - f + 1) / 3, h = (19 * a + b - d - g + 15) % 30;
+        const int i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451;
+        const int n = h + l - 7 * m + 114;
+        const calendar::Date date{year, n / 31, n % 31 + 1};
+        if (!(date < today)) return date;
     }
     return std::nullopt;
 }
@@ -92,11 +97,11 @@ inline std::optional<calendar::Date> Lunar(calendar::Date today, std::string_vie
 inline std::optional<calendar::Date> Target(const Event& event, calendar::Date today) {
     switch (event.preset) {
         case Preset::NewYear: return detail::Fixed(today, 1, 1);
-        case Preset::SpringFestival: return detail::Lunar(today, u8"正月初一");
+        case Preset::WomensDay: return detail::Fixed(today, 3, 8);
         case Preset::LabourDay: return detail::Fixed(today, 5, 1);
-        case Preset::DragonBoat: return detail::Lunar(today, u8"五月初五");
-        case Preset::MidAutumn: return detail::Lunar(today, u8"八月十五");
-        case Preset::NationalDay: return detail::Fixed(today, 10, 1);
+        case Preset::Easter: return detail::Easter(today);
+        case Preset::Halloween: return detail::Fixed(today, 10, 31);
+        case Preset::Valentine: return detail::Fixed(today, 2, 14);
         case Preset::Christmas: return detail::Fixed(today, 12, 25);
         case Preset::Custom: break;
     }
@@ -107,7 +112,7 @@ inline std::optional<calendar::Date> Target(const Event& event, calendar::Date t
 }
 inline Reading Read(const Event& event, calendar::Date today) {
     Reading reading;
-    reading.title = event.preset == Preset::Custom ? (event.title.empty() ? std::string(u8"倒数日") : event.title) : PresetTitle(event.preset);
+    reading.title = event.preset == Preset::Custom ? (event.title.empty() ? std::string(Tr(u8"Отсчёт дней")) : event.title) : PresetTitle(event.preset);
     const auto target = Target(event, today);
     if (!target || !calendar::IsValidDate(today)) return reading;
     reading.set = true;

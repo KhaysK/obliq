@@ -6,7 +6,7 @@
 
 namespace lume::music {
 
-// Lead-melody pitch track and beat grid of a whole song, for the 音符律动
+// Lead-melody pitch track and beat grid of a whole song, for the melody
 // lyric style. Pitch uses harmonic-summation salience (Salamon & Gómez style)
 // with a continuity Viterbi; beats use an onset envelope, autocorrelation
 // tempo and Ellis' dynamic-programming tracker. Pure computation, no I/O.

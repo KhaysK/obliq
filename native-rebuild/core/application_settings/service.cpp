@@ -110,7 +110,7 @@ bool Service::Save(const Preferences& preferences, bool saveAutostart, bool rest
     auto persisted = preferences;
     if (!saveAutostart) persisted.autostart = autostartIntent_;
     try {
-        // 保存前重读，保护其他进程的新版本配置及首次注册期间出现的显式意图。
+        // Read again before saving, to protect another process's newer settings.
         const auto current = file_.Read();
         if (current.status == ReadStatus::Failed) { Fail("preferences-read"); return false; }
         if (current.status == ReadStatus::Loaded) {
@@ -153,7 +153,7 @@ bool Service::Save(const Preferences& preferences, bool saveAutostart, bool rest
 }
 bool Service::SetLanguage(const std::string& language) {
     if (!Ready()) return false;
-    if (language != "zh-CN" && language != "zh-TW" && language != "en") { Fail("language-invalid"); return false; }
+    if (language != "ru" && language != "en") { Fail("language-invalid"); return false; }
     auto next = state_.preferences;
     next.language = language;
     return Save(next);
@@ -217,7 +217,7 @@ bool Service::RollbackStartup(const StartupEntry& entry, const StartupEntry& exp
         StartupEntry actual;
         if (!startup_.Read(actual)) return false;
         ObserveStartup(actual);
-        // 外部已改变本次写入结果时，不得用旧快照重新覆盖。
+        // If something else changed the file since, do not write the old snapshot over it.
         if (!SameStartupEntry(expected, actual) && !SameStartupEntry(entry, actual)) return false;
         if (SameStartupEntry(entry, actual)) return true;
         const auto kind = ClassifyStartupEntry(actual, executable_);
@@ -300,6 +300,12 @@ void Service::FinishCheck(const ManifestResult& result) {
     state_.busy = false;
     state_.update = result.update;
     operationError_ = result.error;
+    // The upstream feed offers the original app; installing it would replace
+    // this edition, so a found update is reported but never installable.
+    if (result.update.status == "available") {
+        state_.update.status = "incompatible";
+        operationError_ = "update-disabled";
+    }
     compatibleUpdate_ = (result.update.status == "available" && result.error.empty()) ||
                         (result.update.status == "incompatible" && result.error == "update-disabled");
     RefreshError();

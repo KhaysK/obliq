@@ -5,13 +5,13 @@ import {syncSettingsControlBusy} from './settings-frame.js';
 // a compact permutation rank shared with core/dynamic_island/expanded_widgets.h.
 const clockLayoutOffset=1296,fiveLayoutOffset=3697,countdownLayoutOffset=4417,countdownFiveOffset=8513,expandedLayoutMaximum=11032,maximumExpandedWidgets=5;
 export const expandedWidgets=[
-  ['music','音乐','Music','♫','歌曲、封面与播放控制','Track, artwork and playback controls'],
-  ['calendar-weather','日历','Calendar','▦','月历、农历节气与今日天气','Month calendar, holidays and today’s weather'],
-  ['focus','番茄钟','Focus timer','◴','开始一段 25 分钟的专注','Start a 25 minute focus session'],
-  ['system','性能','Performance','▥','CPU、GPU、内存，以及笔记本电量','CPU, GPU and memory, with battery on laptops'],
-  ['todos','待办事项','To-dos','✓','查看和完成今天的待办','View and complete today’s to-dos'],
-  ['clock','时间','Clock','◷','当前日期、星期与24小时制时间','Current local date, weekday and 24-hour time'],
-  ['countdown','倒数日','Countdown','◷','距离目标日期还有多少天','Days remaining until a target date'],
+  ['music','Музыка','Music','♫','Песня, обложка и управление','Track, artwork and playback controls'],
+  ['calendar-weather','Календарь','Calendar','▦','Календарь на месяц и погода','Month calendar, holidays and today’s weather'],
+  ['focus','Помодоро','Focus timer','◴','25 минут работы','Start a 25 minute focus session'],
+  ['system','Система','Performance','▥','Процессор, видеокарта, память и батарея','CPU, GPU and memory, with battery on laptops'],
+  ['todos','Задачи','To-dos','✓','Задачи на сегодня','View and complete today’s to-dos'],
+  ['clock','Часы','Clock','◷','Дата, день недели и время','Current local date, weekday and 24-hour time'],
+  ['countdown','Отсчёт дней','Countdown','◷','Сколько дней до даты','Days remaining until a target date'],
 ];
 export function expandedWidgetIcon(id){
   const item=expandedWidgets[id];
@@ -101,12 +101,12 @@ export function expandedWidgetPicker(state,available=expandedWidgets.map((_,id)=
         ${expandedWidgetIcon(id)}<span class="island-expanded-chip__name">${t(item[1],item[2])}</span><span class="island-widget-enable" aria-hidden="true"><span></span></span>
       </button>
       <span class="island-expanded-chip__order" ${selected&&available.length>1?'':'hidden'}>
-        <button type="button" data-island-expanded-move="${id}" data-direction="-1" aria-label="${t('向前移动','Move earlier')} ${t(item[1],item[2])}">‹</button>
-        <button type="button" data-island-expanded-move="${id}" data-direction="1" aria-label="${t('向后移动','Move later')} ${t(item[1],item[2])}">›</button>
+        <button type="button" data-island-expanded-move="${id}" data-direction="-1" aria-label="${t('Переместить раньше','Move earlier')} ${t(item[1],item[2])}">‹</button>
+        <button type="button" data-island-expanded-move="${id}" data-direction="1" aria-label="${t('Переместить позже','Move later')} ${t(item[1],item[2])}">›</button>
       </span>
     </div>`;
   };
-  return `<section class="island-expanded-picker" data-island-expanded-picker aria-label="${t('展开态组件','Expanded widgets')}">
+  return `<section class="island-expanded-picker" data-island-expanded-picker aria-label="${t('Большие виджеты','Expanded widgets')}">
     <div class="island-expanded-picker__widgets" data-expanded-widgets>${available.map(chip).join('')}</div>
   </section>`;
 }

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "apps/shell/weather_session.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/weather/weather_backend.h"
@@ -57,7 +58,7 @@ struct WeatherSession::Impl {
         instance(instance),path(std::move(path)),notify(std::move(notify)),openSettings(std::move(settings)),
         store(files?*files:localFiles),loaded(store.Load(this->path)),prefs(loaded.value),
         runtimeCity(prefs.city),
-        window(instance,L"Lume 天气",weather::WindowLimits,WithMenu(lume::platform::windows::WithGlassScope(WidgetWindowPorts{
+        window(instance,Tr(L"Погода"),weather::WindowLimits,WithMenu(lume::platform::windows::WithGlassScope(WidgetWindowPorts{
             [this](WidgetCanvas& canvas,float w,float h){DrawWeather(canvas,w,h,reading,runtimeCity,prefs.style);tooltip.Resize(w,h,prefs.style);},
             [this](WidgetAction action,const auto& bounds){Native(action,bounds);},
             [this]{Updated();},
@@ -212,15 +213,6 @@ struct WeatherSession::Impl {
             case PageCommand::WeatherMaterialNone:next.window.acrylic=false;next.window.frosted=false;next.window.transparent=true;break;
             case PageCommand::WeatherReset:next=weather::Preferences{};next.window.enabled=prefs.window.enabled;break;
             case PageCommand::WeatherCityAuto:next.city="auto";break;
-            case PageCommand::WeatherCityBeijing:next.city="beijing";break;
-            case PageCommand::WeatherCityShanghai:next.city="shanghai";break;
-            case PageCommand::WeatherCityGuangzhou:next.city="guangzhou";break;
-            case PageCommand::WeatherCityShenzhen:next.city="shenzhen";break;
-            case PageCommand::WeatherCityHangzhou:next.city="hangzhou";break;
-            case PageCommand::WeatherCityChengdu:next.city="chengdu";break;
-            case PageCommand::WeatherCityWuhan:next.city="wuhan";break;
-            case PageCommand::WeatherCityNanjing:next.city="nanjing";break;
-            case PageCommand::WeatherCityZhengzhou:next.city="zhengzhou";break;
             case PageCommand::WeatherStyle1:next.style=1;break;
             case PageCommand::WeatherStyle2:next.style=2;break;
             case PageCommand::WeatherStyle3:next.style=3;break;
@@ -232,14 +224,10 @@ struct WeatherSession::Impl {
     // The right-click menu also lists the four styles, as the settings page does.
     WidgetWindowPorts WithMenu(WidgetWindowPorts ports){
         ports.menu=[this](HWND owner,POINT point,const widget::Preferences& appearance){
-            return LumeWidgetMenu::ShowWeather(owner,point,prefs.style,appearance.frosted,appearance.locked,create?L"新建天气":nullptr,appearance.transparent,true,appearance.acrylic,prefs.city);
+            return LumeWidgetMenu::ShowWeather(owner,point,prefs.style,appearance.frosted,appearance.locked,create?Tr(L"Новая погода"):nullptr,appearance.transparent,true,appearance.acrylic);
         };
         ports.command=[this](UINT command,const widget::Preferences&){
             if(stopped||applying)return;
-            if(const auto city=LumeWidgetMenu::WeatherLocationFromCommand(command)){
-                auto next=prefs;next.city=*city;
-                const bool ok=Apply(std::move(next));if(ok&&window.Handle())window.Paint();if(notify)notify(State(ok,ok),!ok);return;
-            }
             if(command<LumeWidgetMenu::WeatherStyleCommand||command>LumeWidgetMenu::WeatherStyleCommand+3)return;
             auto next=prefs;next.style=static_cast<int>(command-LumeWidgetMenu::WeatherStyleCommand)+1;
             const bool ok=Apply(std::move(next));if(ok&&window.Handle())window.Paint();if(notify)notify(State(),!ok);

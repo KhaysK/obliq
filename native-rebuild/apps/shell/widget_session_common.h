@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-// Pieces the single-window desktop widget sessions (performance, almanac,
+// Pieces the single-window desktop widget sessions (performance,
 // today's todo) share word for word. Each session still owns its runtime,
 // rollback and error codes, which differ on purpose.
 namespace lume::shell::widget_session {

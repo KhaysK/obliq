@@ -120,7 +120,7 @@
 .clock-preview.pixel > svg { shape-rendering: crispEdges; }
 .clock-preview.simple, .clock-preview.largeDate { width: 440px; height: 152px; }
 .clock-preview.simple > div, .clock-preview.largeDate > div { left: 220px; }
-.clock-preview.simple .clock-date { top: 8px; font: 600 18.667px "Microsoft YaHei UI", sans-serif; opacity: 0.765; }
+.clock-preview.simple .clock-date { top: 8px; font: 600 18.667px "Segoe UI", sans-serif; opacity: 0.765; }
 .clock-preview.simple .clock-time { top: 36px; font: 700 80px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 .clock-preview.largeDate .clock-time { top: 0; font: 700 88px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
 .clock-preview.analogClassic, .clock-preview.digitalCard, .clock-preview.analogMinimal, .clock-preview.analogSquare { width: 170px; height: 170px; border-radius: 38px; background: rgba(255, 255, 255, 0.12); }

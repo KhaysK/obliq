@@ -16,12 +16,12 @@ public:
     ~SpectrumSession();
     bool Restore();
     std::optional<std::wstring> HandlePage(ui::PageCommand);
-    // 新建频谱 in the right-click menu; the entry is shown once this is set.
+    // New spectrum in the right-click menu; the entry is shown once this is set.
     void SetCreateHandler(std::function<void()>);
     // The spectrum has no material; kept so that it fits WidgetInstances.
     void SetMaterialSelectionHandler(MaterialSelectionHandler) {}
     void SetGlassScope(uint32_t) {}
-    // The settings page's 组件颜色 (样式二): a colour picker over owner.
+    // The settings page's widget colour (style 2): a colour picker over owner.
     std::wstring EditColor(HWND owner);
     std::wstring State()const;
     void Shutdown();

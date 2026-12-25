@@ -61,7 +61,7 @@ struct Fixture {
             WNDCLASSEXW wc{}; wc.cbSize = sizeof(wc); wc.hInstance = GetModuleHandleW(nullptr);
             wc.lpfnWndProc = DefWindowProcW; wc.lpszClassName = L"SHELLDLL_DefView";
             RegisterClassExW(&wc);
-            HWND shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Lume 图标会话验证",
+            HWND shell = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"Icon session test",
                 WS_POPUP | WS_VISIBLE, 70, 70, 220, 160, nullptr, nullptr, wc.hInstance, nullptr);
             HWND list = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_VISIBLE, 0, 0, 220, 160,
                 shell, nullptr, wc.hInstance, nullptr);
@@ -110,7 +110,7 @@ int main(int argc, char** argv) {
         Check(session.Restore() && !session.Running() && files.data.empty(), "fresh session stays disabled and does not write");
         auto state = Json(session.State());
         Check(state["enabled"] == false && state["autoHideDelay"] == 5 &&
-              state["enableAutoHide"] == false && state["showIconsOnAnyInput"] == true &&
+              state["enableAutoHide"] == false && state["showIconsOnAnyInput"] == false &&
               state["loadStatus"] == "fresh", "automatic hiding defaults to off in page state");
         Check(!session.HandlePage(ui::PageCommand::WeatherEnable), "unrelated feature command ignored");
         auto reply = session.HandlePage(ui::PageCommand::IconsAutoHideOff);
@@ -150,7 +150,7 @@ int main(int argc, char** argv) {
               "explicit automatic hiding survives application shutdown");
         auto reply = session.HandlePage(ui::PageCommand::IconsReset);
         Check(reply && Json(*reply)["saved"] == true && Json(*reply)["autoHideDelay"] == 5 &&
-              Json(*reply)["enableAutoHide"] == false && Json(*reply)["showIconsOnAnyInput"] == true &&
+              Json(*reply)["enableAutoHide"] == false && Json(*reply)["showIconsOnAnyInput"] == false &&
               Json(*reply)["enabled"] == true, "reset disables automatic hiding but preserves feature enable");
         reply = session.HandlePage(ui::PageCommand::IconsDisable);
         Check(reply && Json(*reply)["saved"] == true && !session.Running() &&

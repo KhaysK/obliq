@@ -1,5 +1,5 @@
 // Notes window page: sidebar list, Markdown editor and preview, following the
-// layout of Floral Notepaper (花笺, github.com/Achilng/floral-notepaper, MIT).
+// layout of Floral Notepaper (github.com/Achilng/floral-notepaper, MIT).
 // Written for Lume without its code: the native host owns the file, this page
 // only edits. The manager uses only the command/message validators below.
 import { t } from "./localization.js";
@@ -100,65 +100,65 @@ const icons = {
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
 const formats = [
-  ["bold", "B", "加粗"], ["italic", "I", "斜体"], ["heading", "H", "标题"], ["rule", "—", "分隔线"],
-  ["bullet", "•", "无序列表"], ["number", "1.", "有序列表"], ["code", "<>", "代码"], ["quote", "❝", "引用"],
-  ["math", "Σ", "行内公式"], ["block", "∫", "公式块"],
+  ["bold", "B", "Жирный"], ["italic", "I", "Курсив"], ["heading", "H", "Заголовок"], ["rule", "—", "Линия"],
+  ["bullet", "•", "Список"], ["number", "1.", "Нумерованный список"], ["code", "<>", "Код"], ["quote", "❝", "Цитата"],
+  ["math", "Σ", "Формула в строке"], ["block", "∫", "Формула отдельно"],
 ];
 
 export function notesPageMarkup() {
   return `<div class="NotesRoot" data-notes-root data-sidebar="open" data-mode="edit">
-  <aside class="NotesSidebar" aria-label="${t("笔记列表", "Notes")}">
-    <label class="NotesSearch">${icon("search")}<input type="search" data-notes-search maxlength="200" placeholder="${t("搜索笔记…", "Search notes…")}" aria-label="${t("搜索笔记", "Search notes")}"></label>
-    <button type="button" class="NotesSideButton" data-notes-action="create">${icon("plus")}<span>${t("新建笔记", "New note")}</span></button>
-    <button type="button" class="NotesSideButton" data-notes-action="import">${icon("import")}<span>${t("导入 Markdown", "Import Markdown")}</span></button>
+  <aside class="NotesSidebar" aria-label="${t('Заметки',"Notes")}">
+    <label class="NotesSearch">${icon("search")}<input type="search" data-notes-search maxlength="200" placeholder="${t('Поиск заметок…',"Search notes…")}" aria-label="${t('Поиск заметок',"Search notes")}"></label>
+    <button type="button" class="NotesSideButton" data-notes-action="create">${icon("plus")}<span>${t('Новая заметка',"New note")}</span></button>
+    <button type="button" class="NotesSideButton" data-notes-action="import">${icon("import")}<span>${t('Импорт Markdown',"Import Markdown")}</span></button>
     <input type="file" data-notes-file accept=".md,.markdown,.txt,text/markdown,text/plain" multiple hidden>
-    <div class="NotesCount"><span data-notes-count></span><button type="button" data-notes-action="create" aria-label="${t("新建笔记", "New note")}" title="${t("新建笔记", "New note")}">${icon("plus")}</button></div>
-    <div class="NotesList" data-notes-list role="listbox" aria-label="${t("笔记", "Notes")}"></div>
+    <div class="NotesCount"><span data-notes-count></span><button type="button" data-notes-action="create" aria-label="${t('Новая заметка',"New note")}" title="${t('Новая заметка',"New note")}">${icon("plus")}</button></div>
+    <div class="NotesList" data-notes-list role="listbox" aria-label="${t('Заметки',"Notes")}"></div>
   </aside>
   <section class="NotesMain">
     <header class="NotesToolbar">
-      <button type="button" class="NotesTool" data-notes-action="sidebar" title="${t("显示或隐藏列表", "Toggle list")}" aria-label="${t("显示或隐藏列表", "Toggle list")}">${icon("sidebar")}</button>
+      <button type="button" class="NotesTool" data-notes-action="sidebar" title="${t('Показать или скрыть список',"Toggle list")}" aria-label="${t('Показать или скрыть список',"Toggle list")}">${icon("sidebar")}</button>
       <span class="NotesDivider"></span>
       <button type="button" class="NotesTool" data-notes-action="pin" data-notes-needs-note aria-pressed="false">${icon("pin")}</button>
-      <button type="button" class="NotesTool" data-notes-action="undo" data-notes-needs-note title="${t("撤销", "Undo")}" aria-label="${t("撤销", "Undo")}">${icon("undo")}</button>
-      <button type="button" class="NotesTool" data-notes-action="redo" data-notes-needs-note title="${t("重做", "Redo")}" aria-label="${t("重做", "Redo")}">${icon("redo")}</button>
-      <button type="button" class="NotesTool NotesTextTool" data-notes-action="save" data-notes-needs-note title="Ctrl+S">${t("保存", "Save")}</button>
+      <button type="button" class="NotesTool" data-notes-action="undo" data-notes-needs-note title="${t('Отменить',"Undo")}" aria-label="${t('Отменить',"Undo")}">${icon("undo")}</button>
+      <button type="button" class="NotesTool" data-notes-action="redo" data-notes-needs-note title="${t('Вернуть',"Redo")}" aria-label="${t('Вернуть',"Redo")}">${icon("redo")}</button>
+      <button type="button" class="NotesTool NotesTextTool" data-notes-action="save" data-notes-needs-note title="Ctrl+S">${t('Сохранить',"Save")}</button>
       <span class="NotesDeleteWrap">
-        <button type="button" class="NotesTool" data-notes-action="delete" data-notes-needs-note title="${t("删除", "Delete")}" aria-label="${t("删除", "Delete")}">${icon("trash")}</button>
-        <span class="NotesConfirm" data-notes-confirm role="dialog" hidden><span>${t("删除这篇笔记？", "Delete this note?")}</span>
-          <button type="button" data-notes-action="confirm-delete" class="is-danger">${t("删除", "Delete")}</button>
-          <button type="button" data-notes-action="cancel-delete">${t("取消", "Cancel")}</button></span>
+        <button type="button" class="NotesTool" data-notes-action="delete" data-notes-needs-note title="${t('Удалить',"Delete")}" aria-label="${t('Удалить',"Delete")}">${icon("trash")}</button>
+        <span class="NotesConfirm" data-notes-confirm role="dialog" hidden><span>${t('Удалить эту заметку?',"Delete this note?")}</span>
+          <button type="button" data-notes-action="confirm-delete" class="is-danger">${t('Удалить',"Delete")}</button>
+          <button type="button" data-notes-action="cancel-delete">${t('Отмена',"Cancel")}</button></span>
       </span>
       <span class="NotesSpacer"></span>
-      <div class="NotesModes" role="group" aria-label="${t("视图", "View")}">
-        <button type="button" data-notes-mode="edit" title="${t("直接编辑排版内容", "Edit formatted text")}">${t("编辑", "Edit")}</button>
-        <button type="button" data-notes-mode="source" title="${t("编辑 Markdown 源码", "Edit Markdown source")}">${t("源码", "Source")}</button>
-        <button type="button" data-notes-mode="split" title="${t("源码和实时预览", "Source and live preview")}">${t("分栏", "Split")}</button>
-        <button type="button" data-notes-mode="preview">${t("预览", "Preview")}</button>
+      <div class="NotesModes" role="group" aria-label="${t('Вид',"View")}">
+        <button type="button" data-notes-mode="edit" title="${t('Правка с оформлением',"Edit formatted text")}">${t('Правка',"Edit")}</button>
+        <button type="button" data-notes-mode="source" title="${t('Правка в Markdown',"Edit Markdown source")}">${t('Исходник',"Source")}</button>
+        <button type="button" data-notes-mode="split" title="${t('Исходник и предпросмотр',"Source and live preview")}">${t('Рядом',"Split")}</button>
+        <button type="button" data-notes-mode="preview">${t('Предпросмотр',"Preview")}</button>
       </div>
     </header>
     <div class="NotesDocument" data-notes-document hidden>
       <div class="NotesHead">
-        <input class="NotesTitle" data-notes-title maxlength="200" placeholder="${t("无标题笔记", "Untitled note")}" aria-label="${t("标题", "Title")}">
+        <input class="NotesTitle" data-notes-title maxlength="200" placeholder="${t('Без названия',"Untitled note")}" aria-label="${t("Заголовок","Heading")}">
         <div class="NotesMeta"><span data-notes-created></span><span class="NotesDot">·</span><span data-notes-chars></span><span class="NotesDot">·</span><span data-notes-saved></span></div>
       </div>
-      <div class="NotesFormat" role="toolbar" aria-label="${t("格式", "Format")}">${formats.map(([key, label, name]) =>
+      <div class="NotesFormat" role="toolbar" aria-label="${t('Оформление',"Format")}">${formats.map(([key, label, name]) =>
         `<button type="button" data-notes-format="${key}" title="${name}" aria-label="${name}">${escapeHtml(label)}</button>`).join("")}</div>
-      <div class="NotesPaneLabels" aria-hidden="true"><span>${t("Markdown 源码", "Markdown source")}</span><span>${t("效果预览", "Live preview")}</span></div>
-      <form class="NotesFormula" data-notes-formula hidden aria-label="${t("编辑公式", "Edit formula")}">
-        <label>${t("公式", "Formula")}<input data-notes-formula-input maxlength="8192" spellcheck="false" autocomplete="off" aria-label="${t("公式内容", "Formula source")}" placeholder="x^2"></label>
-        <button type="submit" data-notes-formula-apply>${t("确定", "Apply")}</button>
-        <button type="button" data-notes-formula-cancel>${t("取消", "Cancel")}</button>
+      <div class="NotesPaneLabels" aria-hidden="true"><span>${t('Текст Markdown',"Markdown source")}</span><span>${t('Предпросмотр',"Live preview")}</span></div>
+      <form class="NotesFormula" data-notes-formula hidden aria-label="${t('Изменить формулу',"Edit formula")}">
+        <label>${t('Формула',"Formula")}<input data-notes-formula-input maxlength="8192" spellcheck="false" autocomplete="off" aria-label="${t('Текст формулы',"Formula source")}" placeholder="x^2"></label>
+        <button type="submit" data-notes-formula-apply>${t('Применить',"Apply")}</button>
+        <button type="button" data-notes-formula-cancel>${t('Отмена',"Cancel")}</button>
       </form>
       <div class="NotesPanes">
-        <div class="NotesRich MarkdownBody" data-notes-rich aria-label="${t("正文", "Body")}"></div>
-        <textarea class="NotesEditor" data-notes-editor spellcheck="false" aria-label="${t("正文", "Body")}" placeholder="${t("开始书写…支持 Markdown", "Start writing… Markdown supported")}"></textarea>
-        <div class="NotesPreview MarkdownBody" data-notes-preview aria-label="${t("预览", "Preview")}"></div>
+        <div class="NotesRich MarkdownBody" data-notes-rich aria-label="${t('Текст',"Body")}"></div>
+        <textarea class="NotesEditor" data-notes-editor spellcheck="false" aria-label="${t('Текст',"Body")}" placeholder="${t('Начните писать… Можно использовать Markdown',"Start writing… Markdown supported")}"></textarea>
+        <div class="NotesPreview MarkdownBody" data-notes-preview aria-label="${t('Предпросмотр',"Preview")}"></div>
       </div>
     </div>
     <div class="NotesBlank" data-notes-blank>
       <p data-notes-blank-text></p>
-      <button type="button" data-notes-action="create">${t("新建笔记", "New note")}</button>
+      <button type="button" data-notes-action="create">${t('Новая заметка',"New note")}</button>
     </div>
     <footer class="NotesStatus"><span data-notes-line>Ln 1</span><span class="NotesBar">|</span><span>Markdown + LaTeX</span>
       <span class="NotesSpacer"></span><span data-notes-notice class="NotesNotice"></span><span>UTF-8</span><span class="NotesBar">|</span><span data-notes-size>0 B</span></footer>
@@ -184,12 +184,12 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
   const conflictPanel = container.ownerDocument.createElement("div");
   conflictPanel.className = "NotesConflict";
   conflictPanel.hidden = true;
-  conflictPanel.innerHTML = `<span>${t("此笔记在另一窗口有新修改", "This note changed in another window")}</span><button type="button" data-notes-conflict="keep">${t("保存我的修改", "Save my changes")}</button><button type="button" data-notes-conflict="load">${t("载入新内容", "Load changes")}</button>`;
+  conflictPanel.innerHTML = `<span>${t('Заметку изменили в другом окне',"This note changed in another window")}</span><button type="button" data-notes-conflict="keep">${t('Сохранить мои изменения',"Save my changes")}</button><button type="button" data-notes-conflict="load">${t('Загрузить чужие изменения',"Load changes")}</button>`;
   $(".NotesMain").append(conflictPanel);
   function showConflict() {
     conflict = true; conflictPanel.hidden = false;
     timers.clearTimeout(saveTimer); saveTimer = 0;
-    setNotice(t("未覆盖另一窗口的内容，请选择保留哪份修改", "No changes overwritten. Choose which version to keep."));
+    setNotice(t('Ничего не потеряно. Выберите, какую версию оставить.',"No changes overwritten. Choose which version to keep."));
   }
   const compact = idPattern.test(stickyId);
   let editing = compact && startEditing;
@@ -198,7 +198,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
     root.dataset.compact = "true";
     const header = document.createElement("header");
     header.className = "NotesStickyHeader";
-    header.innerHTML = `<span>${t("便签", "Note")}</span><button type="button" data-notes-done>${t("完成", "Done")}</button>`;
+    header.innerHTML = `<span>${t('Заметка',"Note")}</span><button type="button" data-notes-done>${t('Готово',"Done")}</button>`;
     $(".NotesMain").prepend(header);
     done = header.querySelector("button");
     done.addEventListener("click", finishEditing);
@@ -210,7 +210,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
   const post = (action, fields = {}) => {
     if (disposed) return false;
     const ok = send?.(action, fields) === true;
-    if (!ok) setNotice(t("便签服务暂不可用", "Notes service unavailable"));
+    if (!ok) setNotice(t('Заметки недоступны',"Notes service unavailable"));
     return ok;
   };
   function setNotice(value) {
@@ -242,37 +242,37 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
     const notes = (state?.notes || []).filter((note) =>
       !query || note.title.toLocaleLowerCase().includes(query) || note.preview.toLocaleLowerCase().includes(query));
     $("[data-notes-count]").textContent = query
-      ? t(`找到 ${notes.length} 篇`, `${notes.length} found`)
-      : t(`${state?.notes.length || 0} 篇笔记`, `${state?.notes.length || 0} notes`);
+      ? t(`Найдено: ${notes.length}`,`${notes.length} found`)
+      : t(`Заметок: ${state?.notes.length || 0}`,`${state?.notes.length || 0} notes`);
     list.innerHTML = notes.map((note) => {
       const active = note.id === current?.id;
       const title = active ? titleInput.value : note.title;
       return `<button type="button" class="NotesItem${active ? " is-active" : ""}" role="option" aria-selected="${active}" data-notes-open="${note.id}">
-        <span class="NotesItemHead"><strong>${escapeHtml(title || t("无标题笔记", "Untitled note"))}</strong><span>${day(note.updatedAt)}</span></span>
-        <span class="NotesItemPreview">${escapeHtml(note.preview || t("空白笔记", "Empty note"))}</span>
-        <span class="NotesItemMeta">${clock(note.updatedAt)}<i>·</i>${t(`${note.chars} 字`, `${note.chars} chars`)}${onDesktop(note.id) ? `<i>·</i>${t("桌面", "Desktop")}` : ""}</span></button>`;
-    }).join("") || `<p class="NotesListEmpty">${query ? t("没有匹配的笔记", "No matching notes") : t("还没有笔记", "No notes yet")}</p>`;
+        <span class="NotesItemHead"><strong>${escapeHtml(title || t('Без названия',"Untitled note"))}</strong><span>${day(note.updatedAt)}</span></span>
+        <span class="NotesItemPreview">${escapeHtml(note.preview || t('Пустая заметка',"Empty note"))}</span>
+        <span class="NotesItemMeta">${clock(note.updatedAt)}<i>·</i>${t(`Символов: ${note.chars}`,`${note.chars} chars`)}${onDesktop(note.id) ? `<i>·</i>${t('На рабочем столе',"Desktop")}` : ""}</span></button>`;
+    }).join("") || `<p class="NotesListEmpty">${query ? t('Ничего не найдено',"No matching notes") : t('Заметок пока нет',"No notes yet")}</p>`;
   }
   function savedText() {
-    if (state?.loadStatus === "failed") return t("读取失败，已停止写入", "Read failed, saving disabled");
-    if (saving) return t("保存中…", "Saving…");
-    if (dirty) return t("未保存", "Unsaved");
-    return t("已保存", "Saved");
+    if (state?.loadStatus === "failed") return t('Ошибка чтения, сохранение выключено',"Read failed, saving disabled");
+    if (saving) return t('Сохраняем…',"Saving…");
+    if (dirty) return t('Не сохранено',"Unsaved");
+    return t('Сохранено',"Saved");
   }
   function renderMeta() {
     if (!current) return;
     $("[data-notes-created]").textContent = `${day(current.createdAt)} ${clock(current.createdAt)}`;
-    $("[data-notes-chars]").textContent = t(`${characterCount(editor.value)} 字`, `${characterCount(editor.value)} chars`);
+    $("[data-notes-chars]").textContent = t(`Символов: ${characterCount(editor.value)}`,`${characterCount(editor.value)} chars`);
     const saved = $("[data-notes-saved]");
     saved.textContent = savedText();
     saved.classList.toggle("is-dirty", dirty || saving !== null);
     const size = bytes(editor.value);
-    $("[data-notes-size]").textContent = size < 1024 ? `${size} B` : `${(size / 1024).toFixed(1)} KB`;
+    $("[data-notes-size]").textContent = size < 1024 ? `${size} ${t("Б","B")}` : `${(size / 1024).toFixed(1)} ${t("КБ","KB")}`;
     renderLine();
   }
   function renderLine() {
     if (root.dataset.mode === "edit" && rich) {
-      $("[data-notes-line]").textContent = t("可视编辑", "Visual editing");
+      $("[data-notes-line]").textContent = t('Обычная правка',"Visual editing");
       return;
     }
     const line = editor.value.slice(0, editor.selectionStart).split("\n").length;
@@ -289,15 +289,15 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
     $("[data-notes-document]").hidden = !has;
     $("[data-notes-blank]").hidden = has;
     $("[data-notes-blank-text]").textContent = state?.loadStatus === "failed"
-      ? t("便签数据读取失败。为保护原文件，暂不允许写入。", "Could not read notes. Saving is disabled to protect the file.")
-      : state?.notes.length ? t("选择左侧的一篇笔记", "Select a note") : t("还没有笔记，写下第一条吧", "No notes yet. Write your first one.");
+      ? t('Не удалось прочитать заметки. Сохранение выключено, чтобы не испортить файл.',"Could not read notes. Saving is disabled to protect the file.")
+      : state?.notes.length ? t('Выберите заметку',"Select a note") : t('Заметок пока нет. Напишите первую.',"No notes yet. Write your first one.");
     root.querySelectorAll("[data-notes-needs-note]").forEach((button) => { button.disabled = !has; });
     root.querySelectorAll("[data-notes-mode]").forEach((button) =>
       button.setAttribute("aria-pressed", String(button.dataset.notesMode === root.dataset.mode)));
     const pinned = has && onDesktop(current.id);
     const pin = $('[data-notes-action="pin"]');
     pin.setAttribute("aria-pressed", String(pinned));
-    pin.title = pinned ? t("取消在桌面显示", "Remove from desktop") : t("在桌面便签中显示", "Show on the desktop note");
+    pin.title = pinned ? t('Убрать с рабочего стола',"Remove from desktop") : t('Показать на рабочем столе',"Show on the desktop note");
     pin.setAttribute("aria-label", pin.title);
     root.querySelectorAll('[data-notes-action="create"],[data-notes-action="import"]').forEach((button) => {
       button.disabled = state?.loadStatus === "failed" || (state?.notes.length || 0) >= MAX_NOTES;
@@ -351,7 +351,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
     const title = titleInput.value.replace(/[\r\n]+/g, " ").trim();
     const body = editor.value;
     if (bytes(body) > MAX_BODY_BYTES || bytes(title) > MAX_TITLE_BYTES) {
-      setNotice(t("笔记过长，无法保存（正文上限约 1 MB）", "Note is too long to save (about 1 MB limit)"));
+      setNotice(t('Заметка слишком большая (предел около 1 МБ)',"Note is too long to save (about 1 MB limit)"));
       afterSave = [];
       return;
     }
@@ -478,21 +478,21 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
         saved(finished);
       }
       else {
-        setNotice(message.error === "limit" ? t("笔记过长，未保存", "Note too long, not saved")
-          : message.error === "load" ? t("便签数据读取失败，已停止写入", "Notes unreadable; saving disabled")
-          : t("保存失败，内容仍保留在编辑器中", "Save failed; your text is kept in the editor"));
+        setNotice(message.error === "limit" ? t('Заметка слишком большая, не сохранена',"Note too long, not saved")
+          : message.error === "load" ? t('Заметки не читаются, сохранение выключено',"Notes unreadable; saving disabled")
+          : t('Не удалось сохранить, текст остался в редакторе',"Save failed; your text is kept in the editor"));
         afterSave = [];
         if (message.error === "conflict") showConflict();
       }
     } else if (saving && message.result === "applied" && message.savedId === saving.id && !message.saved) {
       saving = null;
       afterSave = [];
-      setNotice(t("保存失败，内容仍保留在编辑器中", "Save failed; your text is kept in the editor"));
+      setNotice(t('Не удалось сохранить, текст остался в редакторе',"Save failed; your text is kept in the editor"));
     }
     if (message.result === "applied" && creating && !message.saved && !message.savedId) {
       creating = 0;
       imports = [];
-      if (message.error === "limit") setNotice(t(`最多 ${MAX_NOTES} 篇笔记`, `At most ${MAX_NOTES} notes`));
+      if (message.error === "limit") setNotice(t(`Не больше ${MAX_NOTES} заметок`,`At most ${MAX_NOTES} notes`));
     }
     if (current && !summary(current.id) && !saving) {
       current = null;
@@ -515,7 +515,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
       return;
     }
     const change = formatMarkdown(editor.value, editor.selectionStart, editor.selectionEnd, kind, {
-      bold: t("粗体", "bold"), italic: t("斜体", "italic"), code: "code", block: "\\sum_{i=1}^{n} i",
+      bold: t('жирный',"bold"), italic: t("Курсив","Italic"), code: "code", block: "\\sum_{i=1}^{n} i",
     });
     editor.focus();
     editor.setSelectionRange(change.start, change.end);
@@ -571,7 +571,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
   async function importFiles(files) {
     const items = [];
     for (const item of Array.from(files || []).slice(0, 20)) {
-      if (item.size > MAX_BODY_BYTES) { setNotice(t(`${item.name} 超过 1 MB，已跳过`, `${item.name} is over 1 MB; skipped`)); continue; }
+      if (item.size > MAX_BODY_BYTES) { setNotice(t(`${item.name} больше 1 МБ, пропущен`,`${item.name} is over 1 MB; skipped`)); continue; }
       const body = await item.text();
       const heading = body.match(/^\s*#\s+(.+)$/m);
       const title = (heading ? heading[1] : item.name.replace(/\.(md|markdown|txt)$/i, "")).trim().slice(0, 200);
@@ -657,7 +657,7 @@ export function mountNotesPage(container, { send, timers = globalThis, renderMar
 
   if (createRichEditor) {
     rich = createRichEditor($("[data-notes-rich]"), {
-      placeholder: t("开始书写…", "Start writing…"),
+      placeholder: t('Начните писать…',"Start writing…"),
       onChange(value) {
         if (!current || disposed || retiring) return;
         editor.value = value;

@@ -1,5 +1,5 @@
+#include "core/localization/localization.h"
 #include "apps/shell/dynamic_island_session.h"
-#include "platform/windows/dynamic_island/off_work_voice_captions.h"
 #include "apps/shell/island_notification_preferences.h"
 #include "apps/shell/island_tools_preferences.h"
 #include "core/widget/widget_preferences_store.h"
@@ -10,7 +10,6 @@
 #include "platform/windows/dynamic_island/island_preview.h"
 #include "platform/windows/dynamic_island/notification_receiver.h"
 #include "platform/windows/dynamic_island/remote_message_receiver.h"
-#include "platform/windows/dynamic_island/notification_audio.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "vendor/nlohmann/json.hpp"
@@ -38,24 +37,21 @@ struct SavedReminder {
 };
 struct HistorySourceName {
     std::string_view kind;
-    const wchar_t* chinese;
+    const wchar_t* russian;
     const wchar_t* english;
 };
 constexpr HistorySourceName HistorySources[] = {
-    {"update", L"更新提醒", L"Update"},
-    {"todo", L"待办提醒", L"To-do"},
-    {"pomodoro", L"番茄钟", L"Pomodoro"},
-    {"countdown", L"倒数日", L"Countdown"},
-    {"water", L"喝水", L"Water"},
-    {"stand", L"久坐", L"Stand"},
-    {"sleep", L"睡眠", L"Sleep"},
-    {"off-work", L"下班", L"Off work"},
-    {"off-work-squidward", L"下班", L"Off work"},
-    {"severe", L"恶劣天气", L"Severe weather"},
-    {"rain", L"降雨", L"Rain"},
-    {"temperature", L"降温", L"Temperature drop"},
-    {"qq", L"QQ 通知", L"QQ"},
-    {"wechat", L"微信提醒", L"WeChat"},
+    {"update", L"Обновления", L"Update"},
+    {"todo", L"Задачи", L"To-do"},
+    {"pomodoro", L"Помодоро", L"Pomodoro"},
+    {"countdown", L"Отсчёт дней", L"Countdown"},
+    {"water", L"Вода", L"Water"},
+    {"stand", L"Перерыв", L"Stand"},
+    {"sleep", L"Сон", L"Sleep"},
+    {"off-work", L"Конец работы", L"Off work"},
+    {"severe", L"Непогода", L"Severe weather"},
+    {"rain", L"Дождь", L"Rain"},
+    {"temperature", L"Похолодание", L"Temperature drop"},
 };
 const HistorySourceName* FindHistorySource(std::string_view kind) {
     const auto found = std::find_if(std::begin(HistorySources), std::end(HistorySources),
@@ -76,44 +72,6 @@ std::wstring HistoryText(std::wstring_view text, std::size_t maxLength) {
     if (!text.empty() && text.back() >= 0xD800 && text.back() <= 0xDBFF) text.remove_suffix(1);
     return std::wstring(text);
 }
-struct ReminderVoice {
-    NotificationAudio audio;
-    std::function<void(bool)> playback;
-    std::function<float()> level;
-    std::function<std::optional<unsigned>()> position;
-    mutable unsigned lastPositionMs = 0;
-    unsigned viewers = 0;
-    bool played = false, playing = false;
-    void Present(bool visible) {
-        if (visible) {
-            if (viewers++ == 0 && !played) {
-                played = true;
-                if (playback) { playback(true); playing = true; }
-                else playing = audio.PlayOffWork();
-                diag::Log("island-notifications", playing ? "off-work-voice=start" : "off-work-voice=unavailable");
-            }
-        } else if (viewers && --viewers == 0) Stop();
-    }
-    void Stop() {
-        if (!playing) return;
-        playing = false;
-        if (playback) playback(false);
-        else audio.Stop();
-    }
-    float Level() const { return playing && viewers ? (level ? level() : audio.Level()) : 0.f; }
-    bool Playing() const { return playing && viewers && (playback || audio.Playing()); }
-    std::wstring Caption(bool english) const {
-        if (!played) return {}; // Folding can draw once before its playback lease starts.
-        if (played && (!playing || !viewers || (!playback && !audio.Playing())))
-            lastPositionMs = NotificationAudio::DurationMilliseconds;
-        else if (playing && viewers) {
-            const auto actual = position ? position() : (playback ? std::nullopt : audio.PositionMilliseconds());
-            if (actual) lastPositionMs = std::max(lastPositionMs, std::min(*actual, NotificationAudio::DurationMilliseconds));
-        }
-        return std::wstring(OffWorkVoiceCaption(lastPositionMs, english));
-    }
-    ~ReminderVoice() { Stop(); }
-};
 }
 struct DynamicIslandSession::Impl {
     DynamicIslandSessionOptions options;
@@ -137,10 +95,8 @@ struct DynamicIslandSession::Impl {
     bool notificationsEnabled=false;
     std::string lastRemoteMessageId;
     static constexpr UINT NotificationWakeMessage=WM_APP+0x362;
-    static constexpr UINT_PTR OffWorkTimer=1;
     HWND notificationWakeWindow=nullptr;
     WPARAM notificationWakeCookie=0;
-    std::uint64_t offWorkTimerDue=0;
     widget::Limits limits{260,48,220,44,560,220};
     widget::PreferencesStore store;
     widget::Preferences prefs;
@@ -367,7 +323,7 @@ struct DynamicIslandSession::Impl {
         rows->reserve(reminderHistory.size());
         for (const auto& row : reminderHistory) {
             const auto* source = FindHistorySource(row.kind);
-            if (source) rows->push_back({english ? source->english : source->chinese,
+            if (source) rows->push_back({english ? source->english : source->russian,
                 row.title, row.body, HistoryTime(row.displayedAt), row.kind == "update", row.id, row.kind});
         }
         reminderHistoryView = std::move(rows);
@@ -477,7 +433,6 @@ struct DynamicIslandSession::Impl {
     }
     static const char* SizeName(IslandSize size){return size==IslandSize::Small?"small":size==IslandSize::Large?"large":"standard";}
     static const char* ShapeName(IslandShape shape){return shape==IslandShape::Standard?"standard":"capsule";}
-    static const char* CalendarStyleName(IslandCalendarStyle style){return style==IslandCalendarStyle::ChineseAlmanac?"chinese-almanac":"default";}
     static const char* CountdownStyleName(IslandCountdownStyle style){
         switch(style){
         case IslandCountdownStyle::Violet:return "violet";
@@ -559,9 +514,6 @@ struct DynamicIslandSession::Impl {
             else if(*clockStyle=="flip")display.clockStyle=IslandClockStyle::Flip;
             else if(*clockStyle=="pixel")display.clockStyle=IslandClockStyle::Pixel;
         }
-        const auto calendarStyle=json.find("calendarStyle");
-        if(calendarStyle!=json.end()&&calendarStyle->is_string()&&*calendarStyle=="chinese-almanac")
-            display.calendarStyle=IslandCalendarStyle::ChineseAlmanac;
         const auto countdownStyle=json.find("countdownStyle");
         if(countdownStyle!=json.end()&&countdownStyle->is_string()){
             // Removed layouts from older releases fall back to the standard card.
@@ -600,7 +552,6 @@ struct DynamicIslandSession::Impl {
             {"autoPopupEnabled",next.autoPopupEnabled},
             {"expandedLayout",dynamic_island::EncodeExpandedLayout(next.expandedWidgets)},
             {"material",MaterialName(next.material)},{"shape",ShapeName(next.shape)},{"clockStyle",ClockStyleName(next.clockStyle)},
-            {"calendarStyle",CalendarStyleName(next.calendarStyle)},
             {"countdownStyle",CountdownStyleName(next.countdownStyle)},
             {"countdownDate",next.countdownDate},{"lastCountdownNoticeDay",lastCountdownNoticeDay},
             {"countdownCountUp",next.countdownCountUp},
@@ -817,10 +768,6 @@ struct DynamicIslandSession::Impl {
             if(self&&wparam==self->notificationWakeCookie)self->PollNotifications();
             return 0;
         }
-        if(message==WM_TIMER&&wparam==OffWorkTimer){
-            if(self){KillTimer(hwnd,OffWorkTimer);self->offWorkTimerDue=0;self->PollNotifications();}
-            return 0;
-        }
         if(message==WM_NCDESTROY)SetWindowLongPtrW(hwnd,GWLP_USERDATA,0);
         return DefWindowProcW(hwnd,message,wparam,lparam);
     }
@@ -830,7 +777,6 @@ struct DynamicIslandSession::Impl {
             remoteMessageReceiver.SetWakeTarget(nullptr,0,0);
             if(notificationWakeWindow)DestroyWindow(notificationWakeWindow);
             notificationWakeWindow=nullptr;notificationWakeCookie=0;
-            offWorkTimerDue=0;
             return;
         }
         if(notificationWakeWindow){
@@ -851,29 +797,12 @@ struct DynamicIslandSession::Impl {
         // The regular island tick remains a fallback if the dispatcher cannot
         // be created. The receiver never invokes session code on its worker.
     }
-    void ScheduleOffWorkTimer(){
-        if(!notificationWakeWindow)return;
-        const auto& p=notificationPreferences.Snapshot();
-        if(!notificationsEnabled||!p.offWorkEnabled||p.offWorkStyle!="squidward"||options.notificationContext){
-            KillTimer(notificationWakeWindow,OffWorkTimer);offWorkTimerDue=0;return;
-        }
-        SYSTEMTIME clockTime{};GetLocalTime(&clockTime);
-        constexpr unsigned dayMs=86400000;
-        const unsigned target=((static_cast<unsigned>(p.offWorkTime[0]-'0')*10+static_cast<unsigned>(p.offWorkTime[1]-'0'))*3600+
-            (static_cast<unsigned>(p.offWorkTime[3]-'0')*10+static_cast<unsigned>(p.offWorkTime[4]-'0'))*60+86400-5)%86400*1000;
-        const unsigned current=((clockTime.wHour*60u+clockTime.wMinute)*60u+clockTime.wSecond)*1000u+clockTime.wMilliseconds;
-        unsigned delay=(target+dayMs-current)%dayMs;if(!delay)delay=dayMs;
-        const auto due=Now()+delay;
-        if(offWorkTimerDue&&(due>offWorkTimerDue?due-offWorkTimerDue:offWorkTimerDue-due)<=25)return;
-        if(SetTimer(notificationWakeWindow,OffWorkTimer,delay,nullptr))offWorkTimerDue=due;
-        else offWorkTimerDue=0;
-    }
     void SyncNotifications(bool enabled,bool clear=false){
         notificationsEnabled=enabled;
         const auto& p=notificationPreferences.Snapshot();
         const bool remoteMessages=enabled&&options.remoteMessagesEnabled;
         remoteMessageReceiver.Configure(remoteMessages);
-        SyncNotificationWake(enabled&&(p.messagesQQ||p.messagesWeChat||(p.offWorkEnabled&&p.offWorkStyle=="squidward")||remoteMessages));
+        SyncNotificationWake(enabled&&(p.messagesQQ||p.messagesWeChat||remoteMessages));
         notificationReceiver.Configure({enabled,p.messagesQQ,p.messagesWeChat,p.messagePreview});
         if(clear||!enabled)ClearNotifications();
         if(!enabled){auto configured=p;configured.waterEnabled=configured.standEnabled=configured.sleepEnabled=configured.offWorkEnabled=false;
@@ -898,7 +827,6 @@ struct DynamicIslandSession::Impl {
         if(stopped)return;
         const auto& p=notificationPreferences.Snapshot();
         if(!notificationsEnabled)return;
-        ScheduleOffWorkTimer();
         auto tick=NotificationContext();
         const auto receiverState=notificationReceiver.Snapshot();
         if(((lastReceiverState.qq=="connected"||lastReceiverState.qq=="attention")&&receiverState.qq!="connected"&&receiverState.qq!="attention")||
@@ -907,15 +835,6 @@ struct DynamicIslandSession::Impl {
         for(auto& reminder:reminderScheduler.Tick(p,tick)){
             constexpr const char* reminderIcons[]={"water","stand","sleep","severe","rain","temperature","off-work"};
             IslandNotification notice{std::move(reminder.id),std::move(reminder.title),std::move(reminder.body),{},reminderIcons[static_cast<std::size_t>(reminder.kind)]};
-            if(reminder.kind==IslandReminderKind::OffWork&&reminder.style=="squidward"){
-                auto voice=std::make_shared<ReminderVoice>();voice->playback=options.reminderVoice;voice->level=options.reminderVoiceLevel;
-                voice->position=options.reminderVoicePosition;
-                notice.icon="off-work-squidward";notice.immediate=true;notice.durationMs=18000;
-                notice.presented=[voice](bool visible){voice->Present(visible);};
-                notice.audioLevel=[voice]{return voice->Level();};
-                notice.audioPlaying=[voice]{return voice->Playing();};
-                notice.voiceCaption=[voice,language=english]{return voice->Caption(language);};
-            }
             QueueNotification(std::move(notice));
         }
         for(auto& message:remoteMessageReceiver.Drain()){
@@ -947,8 +866,8 @@ struct DynamicIslandSession::Impl {
             if(message.source=="qq"?!p.messagesQQ:!p.messagesWeChat)continue;
             const auto source=message.source;
             diag::Log("island-notifications","received source="+source);
-            if(message.title.empty())message.title=source=="qq"?(english?L"QQ notification":L"QQ 通知"):(english?L"WeChat alert":L"微信提醒");
-            if(message.body.empty())message.body=source=="qq"?(receiverState.qq=="attention"?(english?L"QQ needs your attention. Click to open.":L"QQ 请求你的注意，轻点打开应用"):(english?L"New notification. Click to open QQ.":L"有新通知，轻点打开 QQ")):(english?L"WeChat needs your attention. Click to open.":L"微信请求你的注意，轻点打开应用");
+            if(message.title.empty())message.title=source=="qq"?(english?L"QQ notification":L"Уведомление QQ"):(english?L"WeChat alert":L"Уведомление WeChat");
+            if(message.body.empty())message.body=source=="qq"?(receiverState.qq=="attention"?(english?L"QQ needs your attention. Click to open.":L"QQ ждёт вашего внимания. Нажмите, чтобы открыть."):(english?L"New notification. Click to open QQ.":L"Новое уведомление. Нажмите, чтобы открыть QQ.")):(english?L"WeChat needs your attention. Click to open.":L"WeChat ждёт вашего внимания. Нажмите, чтобы открыть.");
             QueueNotification({std::move(message.id),std::move(message.title),std::move(message.body),[this,source]{notificationReceiver.OpenApp(source);},source,source});
         }
         const auto now=Now();
@@ -980,8 +899,8 @@ struct DynamicIslandSession::Impl {
         else if(display.countdownReminder&&display.countdownDate>0&&tick.localDay==display.countdownDate&&
                 lastCountdownNoticeDay!=display.countdownDate&&dynamic_island::HasExpandedWidget(display.expandedWidgets,dynamic_island::ExpandedWidget::Countdown)){
             IslandNotification notice{"countdown-"+std::to_string(display.countdownDate),
-                display.countdownTitle.empty()?(english?L"Countdown":L"倒数日"):lume::text::Wide(display.countdownTitle),
-                english?L"Today is the target date.":L"今天是目标日。", {}, "countdown"};
+                display.countdownTitle.empty()?(english?L"Countdown":L"Отсчёт дней"):lume::text::Wide(display.countdownTitle),
+                english?L"Today is the target date.":L"Нужная дата наступила.", {}, "countdown"};
             const bool shown=PresentNotification(std::move(notice));
             if(shown){lastCountdownNoticeDay=display.countdownDate;SaveDisplay(display);}
         }
@@ -1028,7 +947,6 @@ struct DynamicIslandSession::Impl {
             {"topmost",display.topmost},{"hover",display.hoverExpand},{"autoHide",display.autoHide},{"size",SizeName(display.size)},
             {"autoPopupEnabled",display.autoPopupEnabled},
             {"material",MaterialName(display.material)},{"shape",ShapeName(display.shape)},{"clockStyle",ClockStyleName(display.clockStyle)},
-            {"calendarStyle",CalendarStyleName(display.calendarStyle)},
             {"countdownStyle",CountdownStyleName(display.countdownStyle)},
             {"countdownDate",display.countdownDate},
             {"countdownTitle",display.countdownTitle},{"countdownReminder",display.countdownReminder},
@@ -1044,7 +962,7 @@ struct DynamicIslandSession::Impl {
         SYSTEMTIME time{};GetLocalTime(&time);
         wchar_t clock[16]{},date[96]{};
         swprintf_s(clock,L"%02u:%02u",time.wHour,time.wMinute);
-        GetDateFormatEx(english?L"en-US":L"zh-CN",DATE_LONGDATE,&time,nullptr,date,96,nullptr);
+        GetDateFormatEx(english?L"en-GB":L"ru-RU",DATE_LONGDATE,&time,nullptr,date,96,nullptr);
         const IslandPresentation view{model.Playback(),clock,date,model.RemainingSeconds(),model.Focusing(),model.Finished(),english};
         EachWindow([&](auto& target){target.Update(view);});
     }
@@ -1216,7 +1134,6 @@ struct DynamicIslandSession::Impl {
             const auto value=nlohmann::json{{"version",1},{"type","dynamicIsland-preview"},{"mode",expanded?"expanded":"compact"},
                 {"shape",ShapeName(display.shape)},{"material",MaterialName(display.material)},{"size",SizeName(display.size)},
                 {"clockStyle",ClockStyleName(display.clockStyle)},
-                {"calendarStyle",CalendarStyleName(display.calendarStyle)},
                 {"animationSpeed",SpeedName(display.animationSpeed)},{"bounce",BounceName(display.bounce)},
                 {"width",image.empty()?0u:frame.width},{"height",image.empty()?0u:frame.height},{"image",image},
                 {"animating",foreground.animating&&!image.empty()},
@@ -1282,7 +1199,6 @@ struct DynamicIslandSession::Impl {
         case PageCommand::IslandClockSimple:case PageCommand::IslandClockProgress:
         case PageCommand::IslandClockDigital:case PageCommand::IslandClockDate:
         case PageCommand::IslandClockFlip:case PageCommand::IslandClockPixel:
-        case PageCommand::IslandCalendarDefault:case PageCommand::IslandCalendarChineseAlmanac:
         case PageCommand::IslandCountdownStandard:case PageCommand::IslandCountdownViolet:
         case PageCommand::IslandShapeStandard:case PageCommand::IslandShapeCapsule:case PageCommand::IslandResetAppearance:{
             auto value=display;
@@ -1316,8 +1232,6 @@ struct DynamicIslandSession::Impl {
             case PageCommand::IslandClockDate:value.clockStyle=IslandClockStyle::Date;break;
             case PageCommand::IslandClockFlip:value.clockStyle=IslandClockStyle::Flip;break;
             case PageCommand::IslandClockPixel:value.clockStyle=IslandClockStyle::Pixel;break;
-            case PageCommand::IslandCalendarDefault:value.calendarStyle=IslandCalendarStyle::Default;break;
-            case PageCommand::IslandCalendarChineseAlmanac:value.calendarStyle=IslandCalendarStyle::ChineseAlmanac;break;
             case PageCommand::IslandCountdownStandard:value.countdownStyle=IslandCountdownStyle::Standard;break;
             case PageCommand::IslandCountdownViolet:value.countdownStyle=IslandCountdownStyle::Violet;break;
             case PageCommand::IslandResetAppearance:{
@@ -1397,8 +1311,8 @@ void DynamicIslandSession::RecordTodoReminder(const std::wstring& title, const s
 }
 void DynamicIslandSession::RecordPomodoroReminder(pomodoro::Phase phase) {
     const wchar_t* title = phase == pomodoro::Phase::Focus
-        ? (impl_->english ? L"Focus session complete" : L"专注结束")
-        : (impl_->english ? L"Break complete" : L"休息结束");
+        ? (impl_->english ? L"Focus session complete" : L"Работа закончена")
+        : (impl_->english ? L"Break complete" : L"Перерыв закончен");
     const auto record = impl_->RecordWhenShown("pomodoro", title, {});
     if (record) record();
 }
@@ -1410,8 +1324,8 @@ bool DynamicIslandSession::ShowUpdateNotice(const std::string& version) {
     const auto displayVersion = lume::text::Wide(version);
     if (displayVersion.empty()) return false;
     IslandNotification notice{"update-" + version,
-        impl_->english ? L"LumeDesktop update available" : L"LumeDesktop 有新版本",
-        impl_->english ? L"Version " + displayVersion + L" · Click for details" : L"版本 " + displayVersion + L" · 点击查看更新",
+        impl_->english ? L"LumeDesktop update available" : L"Есть обновление",
+        impl_->english ? L"Version " + displayVersion + L" · Click for details" : Tr(L"Версия ") + displayVersion + Tr(L" · Нажмите, чтобы узнать больше"),
         impl_->options.openUpdateSettings, "update", "lume-update"};
     // The scheduling ledger counts only a popup actually shown. If the island
     // is busy with another reminder, the automatic scheduler will try again.

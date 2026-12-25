@@ -34,9 +34,8 @@ library runtime code are redistributed by this change.
 Source: `lucide-react/dist/esm/icons/settings-2.mjs`, version 1.37.0.
 The original four path/circle nodes are unchanged.
 
-添加壁纸卡片的加号来自同版本 `lucide-react/dist/esm/icons/plus.mjs`。
-保留原始两条路径 `M5 12h14` 与 `M12 5v14`，只调整显示尺寸和描边粗细；
-不依赖字体基线，也不引入 React 或 Lucide 运行时。
+The plus sign on the "add wallpaper" card comes from `lucide-react/dist/esm/icons/plus.mjs` of the
+same version. Its two paths `M5 12h14` and `M12 5v14` are unchanged; only size and stroke differ.
 
 ISC License
 
@@ -54,10 +53,9 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-### Plus 的上游 Feather 声明
+### Feather notice for the plus sign
 
-同版本 `lucide-react/LICENSE` 将 `plus` 列为来自 Feather 项目的图标。
-以下保留该图标对应的原始版权与 MIT 许可：
+`lucide-react/LICENSE` lists `plus` as an icon from the Feather project. Its notice:
 
 The MIT License (MIT) (for the icons listed above)
 

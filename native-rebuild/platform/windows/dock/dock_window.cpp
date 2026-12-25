@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/dock/dock_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
@@ -362,7 +363,7 @@ struct DockWindow::Impl {
         // Keep this separate from DesktopShelfProp so pinning leaves its icons in place.
         if (dropTarget.Attach(icons, [this](const OrganizerDropFeedback& feedback) { DragOver(feedback); },
                           [this](const std::vector<std::string>& paths, POINT point) { return DropPaths(paths, point); },
-                           true))  // 回收站, 此电脑 and other shell locations can be pinned too.
+                           true))  // Recycle Bin, This PC and other shell locations can be pinned too.
             SetPropW(icons, lume::window_ids::FileDropProp, reinterpret_cast<HANDLE>(1));
         return true;
     }
@@ -696,7 +697,7 @@ struct DockWindow::Impl {
         Anchor();
         return moving;
     }
-    // The radius chosen on the settings page (圆角), or the bar's own.
+    // The radius chosen on the settings page (corner radius), or the bar's own.
     float BarCornerRadius() const {
         return std::min(widget_corner::Resolve(glass_scope::Dock, static_cast<float>(CornerRadius)), BarHeight / 2.f);
     }
@@ -741,7 +742,7 @@ struct DockWindow::Impl {
             return false;
         }
         PublishSlots();
-        if (look.transparent || look.acrylic || desktopLayer.Covered()) return true;  // "无": no glass under the icons
+        if (look.transparent || look.acrylic || desktopLayer.Covered()) return true;  // "none": no glass under the icons
         LumeMaterialParameters p;
         std::memset(&p, 0, sizeof(p));
         p.size = sizeof(p);
@@ -966,7 +967,7 @@ struct DockWindow::Impl {
             if (!Register(PreviewClass)) return;
             // Accept input: WS_EX_TRANSPARENT would send preview clicks through.
             preview = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
-                PreviewClass, L"Lume Dock 窗口预览", WS_POPUP, 0, 0, 1, 1, icons, nullptr, instance, this);
+                PreviewClass, Tr(L"Предпросмотр окон"), WS_POPUP, 0, 0, 1, 1, icons, nullptr, instance, this);
             if (!preview) return;
             window_layer::Register(preview,window_layer::Kind::Popup,icons);
             previewCanvas = std::make_unique<WidgetCanvas>();
@@ -1008,8 +1009,8 @@ struct DockWindow::Impl {
         const float width = static_cast<float>(columns) * (cardWidth + cardGap) - cardGap;
         const float height = static_cast<float>(rows) * (cardHeight + cardGap) - cardGap;
         if (!previewCanvas->Begin(width, height, monitorDpi)) { HidePreview(); return; }
-        auto galleryTitle = OrganizerWide(items[previewIndex].name) + L" · " + std::to_wstring(previewWindows.size()) + L" 个窗口";
-        if (pages > 1) galleryTitle += L"  (" + std::to_wstring(previewPage + 1) + L"/" + std::to_wstring(pages) + L"，滚轮切换)";
+        auto galleryTitle = OrganizerWide(items[previewIndex].name) + L" · " + std::to_wstring(previewWindows.size()) + Tr(L" окон");
+        if (pages > 1) galleryTitle += L"  (" + std::to_wstring(previewPage + 1) + L"/" + std::to_wstring(pages) + Tr(L", колёсико переключает)");
         SetWindowTextW(preview, galleryTitle.c_str());
         const auto pixels = [unit](WidgetRect r) {
             return RECT{static_cast<LONG>(std::lround(r.x * unit)), static_cast<LONG>(std::lround(r.y * unit)),
@@ -1026,7 +1027,7 @@ struct DockWindow::Impl {
             PreviewCard entry;
             entry.window = window.handle;
             auto titleText = titleLength > 0 ? std::wstring(title, titleLength) : OrganizerWide(window.title);
-            if (titleText.empty()) titleText = L"点击打开窗口";
+            if (titleText.empty()) titleText = Tr(L"Нажмите, чтобы открыть окно");
             entry.bounds = pixels(card);
             previewCanvas->Rounded(card, 11, 0xe4ecef, .96f);
             if (appIcon) previewCanvas->ImageBitmap(appIcon, {card.x + inset, card.y + 13, 16, 16});
@@ -1237,7 +1238,7 @@ struct DockWindow::Impl {
         ghostCanvas = std::make_unique<WidgetCanvas>();
         return true;
     }
-    // The dragged icon under the pointer, with "移除" above it once releasing
+    // The dragged icon under the pointer, with "Remove" above it once releasing
     // would take it off the Dock.
     void PaintGhost() {
         if (dragged >= items.size() || !EnsureGhost()) return;
@@ -1249,8 +1250,8 @@ struct DockWindow::Impl {
         if (const auto bitmap = Icon(item)) ghostCanvas->ImageBitmap(bitmap, r, removing ? .8f : 1.f);
         else ghostCanvas->Rounded(r, size * .22f, 0xffffff, .14f);
         if (organizerDrop || removing) {
-            const std::wstring label = organizerDrop ? L"添加到收纳" :
-                item.kind == dock::Kind::Running ? L"关闭窗口" : L"移除图标";
+            const std::wstring label = organizerDrop ? Tr(L"Добавить в группу") :
+                item.kind == dock::Kind::Running ? Tr(L"Закрыть окно") : Tr(L"Убрать значок");
             SetWindowTextW(ghost, label.c_str());
             const float labelWidth = ghostCanvas->MeasureText(label, 12) + 22;
             const WidgetRect pill{(width - labelWidth) / 2, 0, labelWidth, labelHeight};

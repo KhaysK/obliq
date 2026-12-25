@@ -1,4 +1,5 @@
 #include "core/weather/weather.h"
+#include "core/localization/localization.h"
 #include "core/calendar/calendar_date.h"
 #include <algorithm>
 #include <charconv>
@@ -11,10 +12,12 @@ namespace {
 struct SearchCity {
     std::uint32_t id;
     double latitude, longitude;
-    const char* name;
+    const char* russian;
+    const char* english;
+    const char* timezone;
 };
 constexpr SearchCity searchCities[] = {
-#include "core/weather/china_locations.inc"
+#include "core/weather/world_cities.inc"
 };
 static_assert(std::size(searchCities) <= SearchCityCapacity);
 constexpr bool SortedSearchCities() {
@@ -49,26 +52,8 @@ bool SourceUrl(const Snapshot& value) {
     if (value.sourceUrl.empty()) return true;
     if (value.source == Source::MetNorway)
         return value.sourceUrl == "https://api.met.no/weatherapi/locationforecast/2.0/compact";
-    constexpr std::string_view prefix = "https://www.qweather.com/weather/";
-    if (value.sourceUrl.compare(0, prefix.size(), prefix) != 0 ||
-        value.sourceUrl.size() > 200 || value.sourceUrl.size() <= prefix.size() + 5 ||
-        value.sourceUrl.substr(value.sourceUrl.size() - 5) != ".html") return false;
-    const auto slug = std::string_view(value.sourceUrl).substr(prefix.size(),
-        value.sourceUrl.size() - prefix.size() - 5);
-    return std::all_of(slug.begin(), slug.end(), [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
-    });
+    return false;
 }
-}
-const std::array<City, 9>& Cities() {
-    static const std::array<City, 9> cities{{
-        {"beijing", u8"北京", 39.9042, 116.4074}, {"shanghai", u8"上海", 31.2304, 121.4737},
-        {"guangzhou", u8"广州", 23.1291, 113.2644}, {"shenzhen", u8"深圳", 22.5431, 114.0579},
-        {"hangzhou", u8"杭州", 30.2741, 120.1551}, {"chengdu", u8"成都", 30.5728, 104.0668},
-        {"wuhan", u8"武汉", 30.5928, 114.3055}, {"nanjing", u8"南京", 32.0603, 118.7969},
-        {"zhengzhou", u8"郑州", 34.7599, 113.6459}
-    }};
-    return cities;
 }
 std::optional<std::size_t> SearchCityIndex(std::string_view id) noexcept {
     constexpr std::string_view prefix = "geo-";
@@ -90,16 +75,14 @@ std::optional<std::string> SearchCityId(std::size_t index) {
     return "geo-" + std::to_string(searchCities[index].id);
 }
 bool ValidCity(std::string_view id) {
-    return id == "auto" || SearchCityIndex(id).has_value() ||
-        std::any_of(Cities().begin(), Cities().end(), [id](const auto& city) { return city.id == id; });
+    return id == "auto" || SearchCityIndex(id).has_value();
 }
 std::optional<Location> NamedLocation(std::string_view id) {
     if (const auto index = SearchCityIndex(id)) {
         const auto& city = searchCities[*index];
-        return Location{city.latitude, city.longitude, city.name, "Asia/Shanghai"};
+        return Location{city.latitude, city.longitude,
+            localization::English() ? city.english : city.russian, city.timezone};
     }
-    for (const auto& city : Cities())
-        if (city.id == id) return Location{city.latitude, city.longitude, city.name, "Asia/Shanghai"};
     return {};
 }
 bool ValidLocation(const Location& value) {
@@ -148,15 +131,15 @@ std::optional<std::string> FormatOffset(Millis time, int offsetMinutes) {
 }
 std::string ConditionLabel(int code) {
     static const std::map<int, const char*> labels{
-        {0,u8"晴"},{1,u8"晴间多云"},{2,u8"多云"},{3,u8"阴"},{45,u8"雾"},{48,u8"雾凇"},
-        {51,u8"小毛毛雨"},{53,u8"毛毛雨"},{55,u8"强毛毛雨"},{56,u8"轻冻毛毛雨"},{57,u8"冻毛毛雨"},
-        {61,u8"小雨"},{63,u8"中雨"},{65,u8"大雨"},{66,u8"轻冻雨"},{67,u8"冻雨"},
-        {71,u8"小雪"},{73,u8"中雪"},{75,u8"大雪"},{77,u8"米雪"},{80,u8"小阵雨"},
-        {81,u8"阵雨"},{82,u8"强阵雨"},{85,u8"小阵雪"},{86,u8"强阵雪"},
-        {95,u8"雷雨"},{96,u8"雷雨伴冰雹"},{99,u8"强雷雨伴冰雹"}
+        {0,Tr(u8"Ясно")},{1,Tr(u8"Переменная облачность")},{2,Tr(u8"Облачно")},{3,Tr(u8"Пасмурно")},{45,Tr(u8"Туман")},{48,Tr(u8"Изморозь")},
+        {51,Tr(u8"Слабая морось")},{53,Tr(u8"Морось")},{55,Tr(u8"Сильная морось")},{56,Tr(u8"Слабая ледяная морось")},{57,Tr(u8"Ледяная морось")},
+        {61,Tr(u8"Небольшой дождь")},{63,Tr(u8"Дождь")},{65,Tr(u8"Сильный дождь")},{66,Tr(u8"Слабый ледяной дождь")},{67,Tr(u8"Ледяной дождь")},
+        {71,Tr(u8"Небольшой снег")},{73,Tr(u8"Снег")},{75,Tr(u8"Сильный снег")},{77,Tr(u8"Снежные зёрна")},{80,Tr(u8"Небольшой ливень")},
+        {81,Tr(u8"Ливень")},{82,Tr(u8"Сильный ливень")},{85,Tr(u8"Небольшой снегопад")},{86,Tr(u8"Сильный снегопад")},
+        {95,Tr(u8"Гроза")},{96,Tr(u8"Гроза с градом")},{99,Tr(u8"Сильная гроза с градом")}
     };
     const auto found = labels.find(code);
-    return found == labels.end() ? u8"未知天气" : found->second;
+    return found == labels.end() ? Tr(u8"Нет данных") : found->second;
 }
 bool ValidSnapshot(const Snapshot& value) {
     if(value.approximateLocation&&value.cityId!="auto")return false;

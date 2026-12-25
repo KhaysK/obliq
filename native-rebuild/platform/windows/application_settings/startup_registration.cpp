@@ -44,7 +44,7 @@ public:
                                   KEY_QUERY_VALUE | KEY_SET_VALUE | KEY_WOW64_64KEY, nullptr,
                                   &key.value, nullptr) != ERROR_SUCCESS) return false;
         StartupEntry previous;
-        // 写入和回滚共用归属检查，不能因服务层先前读到旧值就覆盖后来出现的其他程序。
+        // Writing and rolling back share one ownership check; never overwrite another program.
         if (!ReadValue(key.value, previous) || !Owned(previous)) return false;
         if (SameStartupEntry(previous, entry)) { SyncTask(entry); return true; }
         if (!entry.exists) {

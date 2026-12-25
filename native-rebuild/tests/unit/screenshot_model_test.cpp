@@ -5,7 +5,7 @@ using namespace lume::screenshot;
 void Check(bool ok,const char* what){if(!ok){std::cerr<<what<<'\n';std::exit(1);}}
 int main(){
     Annotation options;
-    Check(options.fontFamily==L"Microsoft YaHei UI"&&options.fontSize==0&&!options.bold&&!options.italic&&!options.outline&&options.brushSize==0,"new annotation options preserve defaults");
+    Check(options.fontFamily==L"Segoe UI"&&options.fontSize==0&&!options.bold&&!options.italic&&!options.outline&&options.brushSize==0,"new annotation options preserve defaults");
     options.tool=Tool::Text;options.points={{10,10}};options.text=L"WW\nWW";options.fontSize=60;options.bold=true;options.italic=true;options.outline=true;options.fontFamily=L"Courier New";
     Check(Hit(options,{60,140},0),"explicit font size expands multiline text hit envelope");
     options.fontSize=8;Check(!Hit(options,{60,140},0),"small explicit text size does not use legacy width");

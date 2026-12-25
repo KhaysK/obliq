@@ -13,9 +13,9 @@ struct OrganizerMotionCell {
     bool floating=false;
 };
 struct OrganizerMotionFrame {
-    // index 始终指向本次 Collection；拖动主项排在最后，陪衬最多两个。
+    // index points into this collection; the main dragged item is last, with at most two companions.
     std::vector<OrganizerMotionCell> cells;
-    // 来自预览布局的目标格位，不参与命中或重新计算插入位置。
+    // Target cell from the preview layout; not used for hit testing.
     std::vector<WidgetRect> slots;
     bool external=false;
     std::size_t count=0;
@@ -24,12 +24,12 @@ struct OrganizerMotionFrame {
 };
 class OrganizerMotion {
 public:
-    // 所有坐标均为 DIP；pointer/offset 直接决定主拖动项左上角，不经过弹簧。
+    // All coordinates are DIP; pointer/offset set the dragged item directly, without a spring.
     const OrganizerMotionFrame& Update(const organizer::Collection&,const OrganizerLayout&,
         const std::optional<OrganizerPoint>& pointer,const std::vector<std::string>& dragged,
         std::string_view primary,OrganizerPoint offset,float dt,bool reducedMotion,
         bool external=false,std::size_t externalCount=0);
-    // 仅未收敛的弹簧需要定时器；静止悬停、拖动和外部提示均会停止。
+    // Only unsettled springs need the timer.
     bool Active()const;
     void Reset();
 private:

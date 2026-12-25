@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "StdAfx.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/widget_ui/ui_font.h"
@@ -8,6 +9,8 @@
 
 #include <array>
 #include <commctrl.h>
+
+using lume::Tr;
 
 namespace
 {
@@ -407,7 +410,7 @@ void DrawPicker(PickerState* state, HDC hdc)
 	Gdiplus::SolidBrush background(Gdiplus::Color(255, 255, 255, 255));
 	graphics.FillRectangle(&background, 0.0f, 0.0f,
 		(float)kLogicalWidth, (float)kLogicalHeight);
-	DrawText(graphics, L"\u9009\u62e9\u989c\u8272", 18.0f,
+	DrawText(graphics, Tr(L"Выбор цвета"), 18.0f,
 		Gdiplus::RectF(55.0f, 12.0f, 210.0f, 34.0f), Gdiplus::Color(255, 30, 30, 30));
 	DrawText(graphics, L"\u00d7", 28.0f,
 		Gdiplus::RectF(280.0f, 9.0f, 28.0f, 34.0f), Gdiplus::Color(255, 80, 80, 80));
@@ -416,12 +419,12 @@ void DrawPicker(PickerState* state, HDC hdc)
 	DrawValueSlider(graphics, state);
 	DrawAlphaSlider(graphics, state);
 
-	const WCHAR* labels[] = { L"HEX", L"\u7ea2", L"\u7eff", L"\u84dd", L"\u900f\u660e" };
+	const WCHAR* labels[] = { L"HEX", L"Кр.", L"Зел.", L"Син.", L"Прозр." };
 	const float fieldX[] = { 28.0f, 101.0f, 148.0f, 195.0f, 242.0f };
 	const float fieldW[] = { 66.0f, 40.0f, 40.0f, 40.0f, 50.0f };
 	for (int i = 0; i < 5; ++i)
 	{
-		DrawText(graphics, labels[i], 12.0f,
+		DrawText(graphics, Tr(labels[i]), 12.0f,
 			Gdiplus::RectF(fieldX[i], 432.0f, fieldW[i], 24.0f),
 			Gdiplus::Color(255, 70, 70, 70));
 	}
@@ -437,13 +440,13 @@ void DrawPicker(PickerState* state, HDC hdc)
 		Gdiplus::RectF(148.0f, 572.0f, 72.0f, 34.0f), 4.0f);
 	DrawRoundedRectangle(graphics, &cancelBorder,
 		Gdiplus::RectF(148.0f, 572.0f, 72.0f, 34.0f), 4.0f);
-	DrawText(graphics, L"\u53d6\u6d88", 14.0f,
+	DrawText(graphics, Tr(L"Отмена"), 14.0f,
 		Gdiplus::RectF(148.0f, 572.0f, 72.0f, 34.0f), Gdiplus::Color(255, 50, 50, 50));
 
 	Gdiplus::SolidBrush acceptBrush(Gdiplus::Color(255, 0, 0, 0));
 	FillRoundedRectangle(graphics, &acceptBrush,
 		Gdiplus::RectF(228.0f, 572.0f, 64.0f, 34.0f), 4.0f);
-	DrawText(graphics, L"\u786e\u5b9a", 14.0f,
+	DrawText(graphics, Tr(L"ОК"), 14.0f,
 		Gdiplus::RectF(228.0f, 572.0f, 64.0f, 34.0f), Gdiplus::Color(255, 255, 255, 255));
 
 	lume::platform::windows::RoundedWindowPaint output(hdc,client.right,client.bottom);

@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/pomodoro/pomodoro_view.h"
 #include <algorithm>
 #include <cmath>
@@ -38,7 +39,7 @@ void Glyph(WidgetCanvas& c,PomodoroControl control,bool running,WidgetRect r,std
 }
 bool Fresh(const pomodoro::Snapshot& s){return !s.running&&s.remaining>=s.length;}
 // What pressing the main button does now.
-const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?L"暂停":Fresh(s)?L"开始":L"继续";}
+const wchar_t* ToggleWord(const pomodoro::Snapshot& s){return s.running?Tr(L"Пауза"):Tr(L"Старт");}
 }
 std::wstring PomodoroTime(std::int64_t milliseconds){
     // Rounded up, so a phase starts on its full length and ends on 00:00.
@@ -47,7 +48,7 @@ std::wstring PomodoroTime(std::int64_t milliseconds){
     return text;
 }
 const wchar_t* PomodoroPhaseName(pomodoro::Phase phase){
-    return phase==pomodoro::Phase::Focus?L"专注":phase==pomodoro::Phase::ShortBreak?L"短休息":L"长休息";
+    return phase==pomodoro::Phase::Focus?Tr(L"Работа"):phase==pomodoro::Phase::ShortBreak?Tr(L"Короткий перерыв"):Tr(L"Длинный перерыв");
 }
 std::vector<PomodoroButton> PomodoroButtons(float width,float height,int style){
     const auto f=Fit(width,height,style);
@@ -71,19 +72,19 @@ void DrawPomodoro(WidgetCanvas& c,float width,float height,const pomodoro::Snaps
     switch(style){
     case 1:{
         // The time as large as the strip allows, two small buttons under it.
-        c.Text(phase+L" · 第 "+std::to_wstring(s.round)+L" / "+std::to_wstring(s.rounds)+L" 轮",f.At(20,8,280,16),10.5f*k,rgb,.6f*a,kSemi,WidgetTextAlign::Center);
+        c.Text(phase+L" · "+std::to_wstring(s.round)+L" / "+std::to_wstring(s.rounds)+L"",f.At(20,8,280,16),10.5f*k,rgb,.6f*a,kSemi,WidgetTextAlign::Center);
         c.Text(time,f.At(10,14,300,104),Fitted(c,time,84*k,292*k,kBold),rgb,a,kBold,WidgetTextAlign::Center);
         for(const auto& button:buttons){
             const bool primary=button.control==PomodoroControl::Toggle;
             c.Rounded(button.rect,button.rect.height/2,rgb,((primary?.22f:.1f)+state(button.control)*.08f)*a);
-            c.Text(primary?ToggleWord(s):L"重置",{button.rect.x,button.rect.y+3*k,button.rect.width,button.rect.height-6*k},11*k,rgb,
+            c.Text(primary?ToggleWord(s):Tr(L"Сначала"),{button.rect.x,button.rect.y+3*k,button.rect.width,button.rect.height-6*k},11*k,rgb,
                 (primary?1.f:.8f)*a,kSemi,WidgetTextAlign::Center);
         }
         return;}
     default:{
         // The small square: what to do, the time, and a row of start, the
         // rounds and reset.
-        const std::wstring title=s.running?phase+L"中":Fresh(s)?std::wstring(L"开始")+(focus?L"专注":L"休息"):L"已暂停";
+        const std::wstring title=s.running||Fresh(s)?phase:std::wstring(Tr(L"На паузе"));
         c.Text(title,f.At(8,18,136,18),12*k,rgb,.92f*a,WidgetTextWeight::Normal,WidgetTextAlign::Center);
         c.Text(time,f.At(8,38,136,60),Fitted(c,time,40*k,126*k,kBold),rgb,a,kBold,WidgetTextAlign::Center);
         // A circle per round: filled once its focus session is done.

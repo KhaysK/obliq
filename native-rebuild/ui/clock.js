@@ -2,10 +2,10 @@ import {settingsFrame, settingsSelect, syncSettingsControlBusy, syncSettingsSele
 import {settingsRange,syncSettingsRange} from "./settings-range.js";
 import { t } from "./localization.js";
 import {glassSettingsSection} from "./glass-settings.js";
-const styles=()=>[["welfare",t("样式一","Style 1")],["mond",t("样式二","Style 2")],["insideDream",t("样式三","Style 3")],["simple",t("样式四","Style 4")],["largeDate",t("样式五","Style 5")],["analogClassic",t("时钟·经典","Clock · Classic")],["digitalCard",t("时钟·数字","Clock · Digital")],["analogMinimal",t("时钟·简约","Clock · Minimal")],["analogSquare",t("时钟·方形","Clock · Square")],["cityCard",t("时钟·城市","Clock · City")]];
+const styles=()=>[["welfare",t('Стиль 1',"Style 1")],["mond",t('Стиль 2',"Style 2")],["insideDream",t('Стиль 3',"Style 3")],["simple",t('Стиль 4',"Style 4")],["largeDate",t('Стиль 5',"Style 5")],["analogClassic",t('Часы: классика',"Clock · Classic")],["digitalCard",t('Часы: цифровые',"Clock · Digital")],["analogMinimal",t('Часы: минимум',"Clock · Minimal")],["analogSquare",t('Часы: квадрат',"Clock · Square")],["cityCard",t('Часы: город',"Clock · City")]];
 const cards=["analogClassic","digitalCard","analogMinimal","analogSquare","cityCard"];
-const materials=()=>[["none",t("无材质","No material")],["liquid-glass",t("液态玻璃","Liquid glass")],["frosted-glass",t("磨砂玻璃","Frosted glass")],["acrylic",t("亚克力材质","Acrylic")]];
-const materialRow=state=>`<div class="setting-row"><label for="clock-material">${t("材质设置","Material")}</label>${settingsSelect("clock-material",t("材质设置","Material"),state.clock.material??"none",materials(),state.status==="saving")}</div>`;
+const materials=()=>[["none",t('Без эффекта',"No material")],["liquid-glass",t('Жидкое стекло',"Liquid glass")],["frosted-glass",t('Матовое стекло',"Frosted glass")],["acrylic",t('Акрил',"Acrylic")]];
+const materialRow=state=>`<div class="setting-row"><label for="clock-material">${t('Эффект фона',"Material")}</label>${settingsSelect("clock-material",t('Эффект фона',"Material"),state.clock.material??"none",materials(),state.status==="saving")}</div>`;
 const clockColor=clock=>"#"+(clock.color??0xffffff).toString(16).padStart(6,"0");
 const positionText=clock=>`X ${clock.x??0} · Y ${clock.y??0}`;
 const cardSizeText=clock=>Number.isInteger(clock.width) && Number.isInteger(clock.height) ? `${clock.width} × ${clock.height}` : "";
@@ -14,19 +14,19 @@ function layoutRows(state) {
   const busy=state.status==="saving",clock=state.clock;
   const button=(action,label)=>`<button type="button" class="settings-reset-button clock-position-button" data-action="${action}" ${busy?"disabled":""}><span class="settings-reset-button__label">${label}</span></button>`;
   return settingsGroup(
-    `<div class="setting-row">${settingsRange("clock-scale",t("大小","Size"),clock.scale??100,40,300,"%",busy,"clock","scale")}</div>`+
-    `<div class="setting-row" data-clock-card-size${cards.includes(clock.style)?"":" hidden"}><div>${t("卡片尺寸","Card dimensions")}<p>${t("拖动桌面卡片的左右边调整宽度，上下边调整高度。","Drag the left or right edge to change the width, or the top or bottom edge to change the height.")}</p></div><output data-clock-card-dimensions>${cardSizeText(clock)}</output></div>`+
-    `<div class="setting-row"><label>${t("位置","Position")}</label><div class="clock-position"><span class="clock-position__value" data-clock-position>${positionText(clock)}</span>${button("clock-position",t("输入坐标","Enter coordinates"))}${button("clock-center",t("居中","Center"))}${button("clock-centerHorizontal",t("水平居中","Center horizontally"))}</div></div>`+
-    settingsColor("clock-color",t("组件颜色","Component color"),clockColor(clock),busy),t("大小与位置","Size and position"));
+    `<div class="setting-row">${settingsRange("clock-scale",t('Размер',"Size"),clock.scale??100,40,300,"%",busy,"clock","scale")}</div>`+
+    `<div class="setting-row" data-clock-card-size${cards.includes(clock.style)?"":" hidden"}><div>${t('Размер карточки',"Card dimensions")}<p>${t('Тяните левый или правый край, чтобы изменить ширину, верхний или нижний — высоту.',"Drag the left or right edge to change the width, or the top or bottom edge to change the height.")}</p></div><output data-clock-card-dimensions>${cardSizeText(clock)}</output></div>`+
+    `<div class="setting-row"><label>${t('Место',"Position")}</label><div class="clock-position"><span class="clock-position__value" data-clock-position>${positionText(clock)}</span>${button("clock-position",t('Ввести координаты',"Enter coordinates"))}${button("clock-center",t('По центру',"Center"))}${button("clock-centerHorizontal",t('По центру по ширине',"Center horizontally"))}</div></div>`+
+    settingsColor("clock-color",t('Цвет виджета',"Component color"),clockColor(clock),busy),t('Размер и место',"Size and position"));
 }
 function clockStatus(state) {
-  if(state.status === "error") return state.error === "runtime" ? t("桌面时钟启动失败，请检查字体和安装文件","Could not start the desktop clock. Check the fonts and installation files.") : state.error === "rollback" ? t("时钟恢复失败，请重新启用组件","Could not restore the clock. Enable the widget again.") : t("保存失败，已恢复此前设置，请重试","Could not save. Previous settings restored. Please try again.");
-  return {loading:t("正在读取设置...","Loading settings..."),unavailable:t("桌面宿主未连接，设置未保存","Desktop host disconnected. Settings were not saved.")}[state.status] || "";
+  if(state.status === "error") return state.error === "runtime" ? t('Не удалось запустить часы. Проверьте шрифты и файлы программы.',"Could not start the desktop clock. Check the fonts and installation files.") : state.error === "rollback" ? t('Не удалось вернуть часы. Включите виджет снова.',"Could not restore the clock. Enable the widget again.") : t('Не удалось сохранить. Вернули прежние настройки. Попробуйте ещё раз.',"Could not save. Previous settings restored. Please try again.");
+  return {loading:t('Загружаем настройки...',"Loading settings..."),unavailable:t('Нет связи с программой. Настройки не сохранены.',"Desktop host disconnected. Settings were not saved.")}[state.status] || "";
 }
 export function clockPage(state,tab="settings") {
-  const description=t("在桌面显示时间，提供五种样式和五种卡片时钟。样式一至样式五在 100% 大小时与天气等组件同为 400×190 的长条。样式四、样式五显示时、分、秒，默认白色，可通过组件颜色自行调整：样式四在时间上方显示日期和星期，样式五在大号时间下方显示日期。","Display the time on your desktop in five styles and five card clocks. At 100% size, styles 1–5 are the same 400×190 strip as the weather widget. Styles 4 and 5 include seconds and default to white, with a customizable Widget color: style 4 places the date and weekday above the time, style 5 places the date below a large time display.");
-  const body=tab === "settings" ? `<div class="setting-row"><label for="clock-style">${t("时间样式","Clock style")}</label>${settingsSelect("clock-style",t("时间样式","Clock style"),state.clock.style,styles(),state.status==="saving")}</div>${materialRow(state)}${layoutRows(state)}${glassSettingsSection("clock")}${settingsReset('reset',state.status==="saving",{currentStyle:true})}` : `<div class="settings-details"><h3>${t("功能说明","About this widget")}</h3><p>${description}</p><p>${t("组件可独立启用，桌面位置随拖拽保存。退出 Lume 时，组件会一同关闭。","Enable the widget independently. Its position is saved when dragged. The widget closes when you exit Lume.")}</p></div>`;
-  return settingsFrame({title:t("时间","Clock"),description,tab,body,status:clockStatus(state),error:state.status==="error",scope:"clock"});
+  const description=t('Время на рабочем столе: пять стилей и пять карточек. В стилях 4 и 5 есть секунды, цвет можно поменять. В стиле 4 дата и день недели над временем, в стиле 5 дата под крупным временем.',"Display the time on your desktop in five styles and five card clocks. At 100% size, styles 1–5 are the same 400×190 strip as the weather widget. Styles 4 and 5 include seconds and default to white, with a customizable Widget color: style 4 places the date and weekday above the time, style 5 places the date below a large time display.");
+  const body=tab === "settings" ? `<div class="setting-row"><label for="clock-style">${t('Стиль часов',"Clock style")}</label>${settingsSelect("clock-style",t('Стиль часов',"Clock style"),state.clock.style,styles(),state.status==="saving")}</div>${materialRow(state)}${layoutRows(state)}${glassSettingsSection("clock")}${settingsReset('reset',state.status==="saving",{currentStyle:true})}` : `<div class="settings-details"><h3>${t('О виджете',"About this widget")}</h3><p>${description}</p><p>${t('Виджет включается отдельно. Место запоминается после перетаскивания. При выходе из программы виджет закроется.',"Enable the widget independently. Its position is saved when dragged. The widget closes when you exit Uyut.")}</p></div>`;
+  return settingsFrame({title:t('Часы',"Clock"),description,tab,body,status:clockStatus(state),error:state.status==="error",scope:"clock"});
 }
 export function updateClockPreview(host, style, now = new Date(), appearance = {}) {
   if (!host) return;
@@ -43,8 +43,8 @@ export function updateClockPreview(host, style, now = new Date(), appearance = {
     return;
   }
   if(style === "simple" || style === "largeDate") {
-    const weekday=["周日","周一","周二","周三","周四","周五","周六"][now.getDay()];
-    const dateText=style === "simple" ? `${now.getMonth()+1}月${now.getDate()}日 ${weekday}` :
+    const weekday=["Вс","Пн","Вт","Ср","Чт","Пт","Сб"][now.getDay()];
+    const dateText=style === "simple" ? `${now.getDate()}.${String(now.getMonth()+1).padStart(2,"0")} ${weekday}` :
       `${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,"0")}.${date}`;
     host.innerHTML=`<div class="clock-date">${dateText}</div><div class="clock-time">${time}:${String(now.getSeconds()).padStart(2,"0")}</div>`;
     return;

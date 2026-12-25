@@ -17,8 +17,8 @@ OrganizerPoint IconCenter(const OrganizerLayout& layout,const organizer::Collect
 }
 bool OrganizerMotion::Step(Spring& spring,float target,float dt,bool reducedMotion,float epsilon){
     if(reducedMotion){spring={target,0};return false;}
-    // x'' + 2*zeta*omega*x' + omega^2*(x-target) = 0 的欠阻尼闭式解。
-    // 更换目标不清除速度，连续拖动预览和取消均可在任意一帧中断。
+    // Closed form of the underdamped spring x'' + 2*zeta*omega*x' + omega^2*(x-target) = 0.
+    // A new target keeps the speed, so a preview can be interrupted at any frame.
     constexpr float omega=26.f,zeta=.78f,decay=zeta*omega;
     const float frequency=omega*std::sqrt(1-zeta*zeta);
     const float displacement=spring.value-target;
@@ -75,8 +75,8 @@ const OrganizerMotionFrame& OrganizerMotion::Update(const organizer::Collection&
         if(found==items_.end()){
             ItemMotion initial;initial.x.value=r.x;initial.y.value=r.y;
             initial.width.value=r.width;initial.height.value=r.height;
-            // 仅新加入的 ID 入场；搜索重新显示的旧项目不重播动画。
-            // OLE Leave 可能先清空指针，保留上一帧的外部位置完成这次落下。
+            // Only new ids animate in; items that search shows again do not.
+            // OLE Leave may clear the pointer first; keep the last outside position for the drop.
             if(!reducedMotion&&(external||wasExternal)&&externalPointer_&&knownIds_.count(id)==0&&
                 r.x<layout.viewport.x+layout.viewport.width&&r.x+r.width>layout.viewport.x&&
                 r.y<layout.viewport.y+layout.viewport.height&&r.y+r.height>layout.viewport.y){

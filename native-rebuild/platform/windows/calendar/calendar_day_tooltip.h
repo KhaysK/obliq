@@ -1,4 +1,5 @@
 #pragma once
+#include "core/localization/localization.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/widget_ui/direct_write_tooltip.h"
 #include "core/calendar/calendar_model.h"
@@ -79,13 +80,13 @@ private:
     }
     static std::wstring Description(calendar::Date date){
         if(!calendar::IsValidDate(date))return {};
-        std::wstring result=std::to_wstring(date.year)+L"年"+std::to_wstring(date.month)+L"月"+std::to_wstring(date.day)+L"日";
-        const auto append=[&](std::wstring value){if(!value.empty())result+=L"，"+value;};
-        const auto detail=calendar::LookupLunar(date);
+        std::wstring result=std::to_wstring(date.day)+L"."+(date.month<10?L"0":L"")+std::to_wstring(date.month)+L"."+std::to_wstring(date.year);
+        const auto append=[&](std::wstring value){if(!value.empty())result+=L", "+value;};
+        const auto detail=calendar::DisplayLunar(date);
         append(Wide(detail.lunarDate));
         for(const auto value:detail.festivals)append(Wide(value));
         append(Wide(detail.solarTerm));
-        if(detail.holiday)append(Wide(detail.holiday->name)+(detail.holiday->work?L"补班":L"放假"));
+        if(detail.holiday)append(Wide(detail.holiday->name)+(detail.holiday->work?Tr(L"Рабочий"):Tr(L"Выходной")));
         return result;
     }
     HWND owner_=nullptr,window_=nullptr;

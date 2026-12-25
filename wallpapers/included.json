@@ -1,0 +1,13 @@
+[
+  {"id": "included-aurora", "file": "aurora.mp4", "preview": "previews/aurora.jpg", "kind": "video", "width": 2560, "height": 1440, "ru": "Северное сияние", "en": "Northern Lights"},
+  {"id": "included-mist", "file": "mist.mp4", "preview": "previews/mist.jpg", "kind": "video", "width": 2560, "height": 1440, "ru": "Горы в тумане", "en": "Mountains in the Mist"},
+  {"id": "included-snow", "file": "snow.mp4", "preview": "previews/snow.jpg", "kind": "video", "width": 2560, "height": 1440, "ru": "Дом в снегу", "en": "House in the Snow"},
+  {"id": "included-sea", "file": "sea.mp4", "preview": "previews/sea.jpg", "kind": "video", "width": 2560, "height": 1440, "ru": "Закат на море", "en": "Sunset at Sea"},
+  {"id": "included-silk", "file": "silk.mp4", "preview": "previews/silk.jpg", "kind": "video", "width": 2560, "height": 1440, "ru": "Волны", "en": "Waves"},
+  {"id": "included-mountains", "file": "mountains.jpg", "preview": "previews/mountains.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Закат в горах", "en": "Mountain Sunset"},
+  {"id": "included-milkyway", "file": "milkyway.jpg", "preview": "previews/milkyway.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Млечный Путь", "en": "Milky Way"},
+  {"id": "included-dunes", "file": "dunes.jpg", "preview": "previews/dunes.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Дюны", "en": "Dunes"},
+  {"id": "included-forest", "file": "forest.jpg", "preview": "previews/forest.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Сосны в тумане", "en": "Pines in the Mist"},
+  {"id": "included-waves-dark", "file": "waves-dark.jpg", "preview": "previews/waves-dark.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Тёмные волны", "en": "Dark Waves"},
+  {"id": "included-waves-light", "file": "waves-light.jpg", "preview": "previews/waves-light.jpg", "kind": "image", "width": 3840, "height": 2160, "ru": "Светлые волны", "en": "Light Waves"}
+]

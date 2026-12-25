@@ -1,3 +1,4 @@
+#include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_todo_view.h"
 #include "core/todo/todo_model.h"
 #include <windows.h>
@@ -99,41 +100,41 @@ std::wstring TodoDateText(const todo::LocalDateTime& t,bool date){
 std::wstring TodoScheduleText(const todo::TaskView& task,const todo::ILocalTimePort& port,todo::Millis now){
     if(!task.schedule)return {};
     const auto start=port.ToLocal(task.schedule->startAt),end=port.ToLocal(task.schedule->endAt);
-    if(!start||!end)return L"时间不可用";
+    if(!start||!end)return Tr(L"Время недоступно");
     std::wstring status;
-    if(task.completed)status=L"已完成";
-    else if(now>=task.schedule->endAt)status=L"已结束";
-    else if(now>=task.schedule->startAt)status=L"进行中";
-    else {const auto minutes=(task.schedule->startAt-now+59999)/60000;if(minutes<=60)status=std::to_wstring(minutes)+L" 分钟后开始";}
+    if(task.completed)status=Tr(L"Готово");
+    else if(now>=task.schedule->endAt)status=Tr(L"Закончилось");
+    else if(now>=task.schedule->startAt)status=Tr(L"Идёт сейчас");
+    else {const auto minutes=(task.schedule->startAt-now+59999)/60000;if(minutes<=60)status=std::to_wstring(minutes)+Tr(L" мин до начала");}
     const auto repeat=TodoRepeatText(task.recurrence);
     return TodoDateText(*start,false)+L" - "+TodoDateText(*end,start->date!=end->date)+(status.empty()?L"":L" · "+status)+
         (task.recurrence?L" · "+repeat:L"");
 }
 std::wstring TodoRepeatText(const std::optional<todo::Recurrence>& value){
-    if(!value)return L"不重复";
+    if(!value)return Tr(L"Не повторять");
     const int n=value->interval;
     switch(value->frequency){
-    case todo::Frequency::Daily:return n==1?L"每天":L"每 "+std::to_wstring(n)+L" 天";
-    case todo::Frequency::Weekly:return n==1?L"每周":L"每 "+std::to_wstring(n)+L" 周";
-    case todo::Frequency::Monthly:return n==1?L"每月":L"每 "+std::to_wstring(n)+L" 个月";
-    case todo::Frequency::Weekdays:return n==1?L"工作日":L"每 "+std::to_wstring(n)+L" 个工作日";
+    case todo::Frequency::Daily:return n==1?Tr(L"Каждый день"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" дн.");
+    case todo::Frequency::Weekly:return n==1?Tr(L"Каждую неделю"):Tr(L"Каждые ")+std::to_wstring(n)+L" ";
+    case todo::Frequency::Monthly:return n==1?Tr(L"Каждый месяц"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" мес.");
+    case todo::Frequency::Weekdays:return n==1?Tr(L"По будням"):Tr(L"Каждые ")+std::to_wstring(n)+Tr(L" раб. дн.");
     }
-    return L"重复";
+    return Tr(L"Повтор");
 }
 std::wstring TodoResultText(todo::Error error,todo::Warning warning){
     if(error!=todo::Error::None){switch(error){
-    case todo::Error::InvalidTask:return L"请填写 1～500 字符的标题，备注不超过 10000 字符";
-    case todo::Error::InvalidTime:return L"时间无效、超过范围或位于夏令时跳时，请调整";
-    case todo::Error::InvalidReminder:return L"提前分钟数需为 0～525600 的整数";
-    case todo::Error::StaleScope:return L"数据会话已切换，请重新打开编辑器";
-    case todo::Error::ReadOnly:case todo::Error::NotLoaded:case todo::Error::UnsupportedVersion:return L"日程数据暂不可写，请检查本地文件并重新打开";
-    case todo::Error::NotFound:case todo::Error::Deleted:return L"日程已不存在，请重新打开清单";
-    case todo::Error::LimitExceeded:return L"日程数据已达安全上限，未保存更改";
-    default:return L"保存失败，请重试；输入已保留";
+    case todo::Error::InvalidTask:return Tr(L"Название: от 1 до 500 символов, описание: до 10000");
+    case todo::Error::InvalidTime:return Tr(L"Неверное время, измените его");
+    case todo::Error::InvalidReminder:return Tr(L"Минуты: целое число от 0 до 525600");
+    case todo::Error::StaleScope:return Tr(L"Данные изменились, откройте окно заново");
+    case todo::Error::ReadOnly:case todo::Error::NotLoaded:case todo::Error::UnsupportedVersion:return Tr(L"Дела пока нельзя сохранить. Проверьте файл и откройте заново");
+    case todo::Error::NotFound:case todo::Error::Deleted:return Tr(L"Этого дела больше нет, откройте список заново");
+    case todo::Error::LimitExceeded:return Tr(L"Слишком много дел, изменения не сохранены");
+    default:return Tr(L"Не удалось сохранить, попробуйте ещё раз. Введённое сохранилось");
     }}
-    if(warning==todo::Warning::BackupRecovered)return L"已从本地备份恢复";
-    if(warning==todo::Warning::BackupWriteFailed||warning==todo::Warning::BackupReplaceFailed)return L"本机已保存；备份更新失败";
-    if(warning==todo::Warning::CleanupFailed)return L"临时文件清理失败";
+    if(warning==todo::Warning::BackupRecovered)return Tr(L"Восстановлено из копии");
+    if(warning==todo::Warning::BackupWriteFailed||warning==todo::Warning::BackupReplaceFailed)return Tr(L"Сохранено, но копия не обновилась");
+    if(warning==todo::Warning::CleanupFailed)return Tr(L"Не удалось удалить временный файл");
     return {};
 }
 }

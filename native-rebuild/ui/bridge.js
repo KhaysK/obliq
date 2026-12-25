@@ -8,13 +8,6 @@ import {
   validApplicationSettingsCommand, validApplicationSettingsState,
   validUpdateNotice,
 } from "./settings-account-protocol.js";
-import {validMusicPreferencesCommand,validMusicPreferencesMessage} from './music-preferences.js';
-import {validMusicBackgroundCommand,validMusicBackgroundMessage,validMusicBackgroundCatalogMessage} from './music-background.js';
-import {validMusicProviderAccountCommand,validMusicProviderAccountMessage} from './music-provider-account.js';
-import {validMusicFontCommand,validMusicFontMessage} from './music-font-query.js';
-import {validMusicFontAssetCommand,validMusicFontAssetMessage} from './music-font-asset-query.js';
-import {validMusicOnlineCommand,validMusicOnlineMessage} from './music-online.js';
-import {validMusicLibraryCommand,validMusicLibraryMessage} from './music-library.js';
 import {validMusicDesktopCommand,validMusicDesktopMessage} from './music-desktop.js';
 import {validNotesCommand,validNotesMessage} from './notes.js';
 import {validRadialShortcut,validRadialState} from './radial.js';
@@ -30,8 +23,7 @@ const materials = ["liquid-glass", "frosted-glass", "acrylic", "none"];
 const clockMaterials = ["none", ...materials];
 // The calendar also has an opaque "solid" panel.
 const calendarMaterials = [...materials, "solid"];
-const cities = ["auto","beijing","shanghai","guangzhou","shenzhen","hangzhou","chengdu","wuhan","nanjing","zhengzhou"];
-const validWeatherCity = value => cities.includes(value) || isGeoWeatherCity(value);
+const validWeatherCity = value => value==="auto" || isGeoWeatherCity(value);
 const taskbarErrors = ["","load","save","busy","unsupported","missing-payload","payload-integrity","conflict",
   "discover","read-appearance","apply-appearance","read-auto-hide","apply-auto-hide","core-start",
   "core-exited","core-stop","cancelled","recovery","watch","system-effects-disabled","runtime","read-visibility","apply-visibility","framework-install","core-access-denied",
@@ -42,9 +34,9 @@ const integerIn = (value,min,max) => Number.isSafeInteger(value) && value>=min &
 const hexColor = value => typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
 // Which widget of its kind a state describes, and how many are on the desktop.
 // "1".."count": a widget's style as the page's select sends it.
-const styleIn = (value,count) => typeof value==="string" && /^[1-9]d?$/.test(value) && Number(value)<=count;
+const styleIn = (value,count) => typeof value==="string" && /^[1-9]\d?$/.test(value) && Number(value)<=count;
 const pomodoroStyleCount = 2, countdownStyleCount = 3;
-const countdownPresets = ["custom","newYear","springFestival","labourDay","dragonBoat","midAutumn","nationalDay","christmas"];
+const countdownPresets = ["custom","newYear","womensDay","labourDay","easter","halloween","valentine","christmas"];
 const organizerMaxCollections = 64;
 const organizerMaxTitleLength = 80;
 const organizerCollectionId = value => typeof value === "string" &&
@@ -210,7 +202,7 @@ function validMusicLyrics(m) {
   }
   return true;
 }
-// 音符律动 melody analysis: pitch frames (MIDI × 10, 0 = unvoiced) and beat times.
+// melody melody analysis: pitch frames (MIDI × 10, 0 = unvoiced) and beat times.
 export function validMusicScore(m) {
   // start/end: the audible span in seconds (absent from older hosts).
   const span = (m.start === undefined && m.end === undefined) ||
@@ -374,20 +366,8 @@ export function validHostMessage(m) {
   if (m.type === "account-state") return validAccountState(m);
   if (m.type === "app-settings-state") return validApplicationSettingsState(m);
   if (m.type === "app-update-notice") return validUpdateNotice(m);
-  if (m.type === "music-state") return validMusicSnapshot(m);
-  if (m.type === "music-preferences-state") return validMusicPreferencesMessage(m);
-  if (m.type === "music-background-state") return validMusicBackgroundMessage(m);
-  if (m.type === "music-provider-account-state") return validMusicProviderAccountMessage(m);
-  if (m.type === "music-online-state") return validMusicOnlineMessage(m);
-  if (m.type === "music-library-state") return validMusicLibraryMessage(m);
   if (m.type === "music-desktop-state") return validMusicDesktopMessage(m);
   if (m.type === "notes-state") return validNotesMessage(m);
-  if (m.type === "music-fonts-state") return validMusicFontMessage(m);
-  if (m.type === "music-font-assets-state") return validMusicFontAssetMessage(m);
-  if (m.type === "music-background-catalog") return validMusicBackgroundCatalogMessage(m);
-  if (m.type === "music-lyrics") return validMusicLyrics(m);
-  if (m.type === "music-score") return validMusicScore(m);
-  if (m.type === "music-widget-state") return validMusicWidgetState(m);
   if (m.type === "resource-snapshot") return validResourceSnapshot(m);
   if (m.type === "diagnostics-state") return validDiagnosticsState(m);
   if (m.type === "diagnostic-report-state") return exactKeys(m,["version","type","status"],["action","file","error","checks"]) &&
@@ -414,7 +394,7 @@ export function validHostMessage(m) {
     : m.page==='radial'?exactKeys(m,['version','type','page'],['section'])&&
       (!Object.hasOwn(m,'section')||m.section==='shortcut')
     : m.page==="music"&&m.section==="desktop"?exactKeys(m,["version","type","page","section"])
-    : exactKeys(m,["version","type","page"]) && ["clock","calendar","performance","pomodoro","countdown","moments","spectrum","almanac","todayTodo","weather","organizer","icons","taskbar","minimize","music","dock"].includes(m.page);
+    : exactKeys(m,["version","type","page"]) && ["clock","calendar","performance","pomodoro","countdown","moments","spectrum","todayTodo","weather","organizer","icons","taskbar","minimize","music","dock"].includes(m.page);
   if(m.type==='taskbar-state') {
     return exactKeys(m,['version','type','enabled','running','transparentTaskbar','autoHideTaskbar','hideBehavior',
       'applying','pendingRecovery','taskbars','mode','error','loadStatus','revision'],
@@ -526,7 +506,7 @@ export function validHostMessage(m) {
       countdownPresets.includes(m.preset) && typeof m.title==="string" && m.title.length<=200 && integerIn(m.date,0,2932896) &&
       typeof m.yearly==="boolean" && ["down","up"].includes(m.mode) && Number.isSafeInteger(m.days) && typeof m.set==="boolean";
   }
-  if (["performance-state","almanac-state","todayTodo-state"].includes(m.type)) {
+  if (["performance-state","todayTodo-state"].includes(m.type)) {
     // The performance widget also reports its style and gauge colour, the
     // to-do list its panel colour: both are set from their settings pages.
     const extra=m.type==="performance-state"?["style","color","instance","instances"]:m.type==="todayTodo-state"?["color"]:["instance","instances"];
@@ -619,19 +599,19 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
       return postScoped("music", action, fields, validMusicCommand);
     },
     musicPreferences(action, fields = {}) {
-      return postScoped('music-preferences',action,fields,validMusicPreferencesCommand);
+      return false;
     },
     musicBackground(action, fields = {}) {
-      return postScoped('music-background',action,fields,validMusicBackgroundCommand);
+      return false;
     },
     musicProviderAccount(action, fields = {}) {
-      return postScoped('music-provider-account',action,fields,validMusicProviderAccountCommand);
+      return false;
     },
     musicOnline(action, fields = {}) {
-      return postScoped('music-online',action,fields,validMusicOnlineCommand);
+      return false;
     },
     musicLibrary(action, fields = {}) {
-      return postScoped('music-library',action,fields,validMusicLibraryCommand);
+      return false;
     },
     musicDesktop(action, fields = {}) {
       return postScoped('music-desktop',action,fields,validMusicDesktopCommand);
@@ -640,10 +620,10 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
       return postScoped('notes',action,fields,validNotesCommand);
     },
     musicFonts(action, fields = {}) {
-      return postScoped('music-fonts',action,fields,validMusicFontCommand);
+      return false;
     },
     musicFontAssets(action, fields = {}) {
-      return postScoped('music-font-assets',action,fields,validMusicFontAssetCommand);
+      return false;
     },
     musicDropFiles(files) {
       if (!Array.isArray(files) || !files.length || files.length > 32 ||
@@ -713,7 +693,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
             (action==='expandedLayout' && validExpandedLayout(value)) ||
             (action==='countdownDate' && integerIn(value,0,2932896)) ||
             (action==='clockStyle' && ['simple','progress','digital','date','flip','pixel'].includes(value)) ||
-            (action==='calendarStyle' && ['default','chinese-almanac'].includes(value)) ||
+            
             (action==='countdownStyle' && ['standard','violet'].includes(value)) ||
             (action==='animationSpeed' && ['slow','normal','fast'].includes(value)) ||
             (action==='bounce' && ['subtle','normal','bouncy'].includes(value)) ||
@@ -752,7 +732,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
           (parts.length===3 && ((['enabled','autoHide','restoreOnInput'].includes(action)&&typeof value==='boolean') ||
            (action==='delay'&&Number.isInteger(value)&&value>=3&&value<=60))))) ||
         (kind === "clock" && action === "reset" && parts.length === 2) ||
-        (["performance","almanac","todayTodo","weather","organizer","pomodoro","countdown","moments"].includes(kind) && action === "reset" && parts.length === 2) ||
+        (["performance","todayTodo","weather","organizer","pomodoro","countdown","moments"].includes(kind) && action === "reset" && parts.length === 2) ||
         (kind === "moments" && ((parts.length === 2 && ["add","clear"].includes(action)) || (parts.length === 3 &&
           ((action === "style" && ["1","2"].includes(value)) || (action === "interval" && integerIn(value,3,600)) ||
            (action === "remove" && integerIn(value,1,60)) || (["enabled","shuffle"].includes(action) && typeof value === "boolean") ||
@@ -767,12 +747,12 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
            (["enabled","yearly"].includes(action) && typeof value === "boolean") || (action === "material" && materials.includes(value)))))) ||
         (kind === "performance" && action === "resource-snapshot" && parts.length === 2) ||
         (kind === "performance" && action === "style" && parts.length === 3 && ["1","2","3"].includes(value)) ||
-        (["weather","performance","almanac","calendar","clock","spectrum","organizer","pomodoro","countdown","moments","todayTodo"].includes(kind) &&
+        (["weather","performance","calendar","clock","spectrum","organizer","pomodoro","countdown","moments","todayTodo"].includes(kind) &&
           action === "instance" && parts.length === 3 && integerIn(value,1,kind==="organizer"?organizerMaxCollections:kind==="todayTodo"?32:16)) ||
         (["performance","spectrum","todayTodo","clock"].includes(kind) && action === "color" && parts.length === 2) ||
         (kind === "clock" && parts.length === 2 && ["position","center","centerHorizontal"].includes(action)) ||
         (kind === "clock" && action === "scale" && parts.length === 3 && integerIn(value,40,300)) ||
-        (["weather","almanac","performance","todayTodo","calendar","moments","pomodoro","countdown"].includes(kind) &&
+        (["weather","performance","todayTodo","calendar","moments","pomodoro","countdown"].includes(kind) &&
           action === "scale" && parts.length === 3 && integerIn(value,50,300)) ||
         (kind === "spectrum" && ((parts.length===2 && action==="reset") ||
           (parts.length===3 && ((action==="enabled" && typeof value==="boolean") ||
@@ -786,7 +766,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
         (kind === "organizer" && action === "rename" && parts.length === 2) ||
         (kind === "organizer" && action === "iconScale" && parts.length === 3 && integerIn(value,50,120)) ||
         (kind === "organizer" && action === "iconSpacing" && parts.length === 3 && integerIn(value,0,24)) ||
-        (["performance","almanac","todayTodo","weather","organizer"].includes(kind) && parts.length === 3 &&
+        (["performance","todayTodo","weather","organizer"].includes(kind) && parts.length === 3 &&
           ((action === "enabled" && typeof value === "boolean") ||
            (kind === "organizer" && ["showNames","collectNew"].includes(action) && typeof value === "boolean") ||
            (action === "material" && (materials.includes(value)||(kind==="todayTodo"&&value==="solid"))))) ||

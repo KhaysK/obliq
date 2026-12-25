@@ -23,7 +23,6 @@ std::string GetPomodoroPreferencesPath();
 std::string GetCountdownPreferencesPath();
 std::string GetMomentsPreferencesPath();
 std::string GetSpectrumPreferencesPath();
-std::string GetAlmanacPreferencesPath();
 std::string GetTodayTodoPreferencesPath();
 std::string GetWeatherPreferencesPath();
 std::string GetOrganizerPreferencesPath();
