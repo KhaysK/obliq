@@ -1211,9 +1211,9 @@ struct WallpaperSession::Impl {
     void AddSiteDownloads() {
         if(networkBusy||siteDownloads.empty())return;
         const auto count=(std::min)(siteDownloads.size(),MaxImportFiles);
-        std::vector<std::string> files(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
+        std::vector<std::string> arrived(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
         siteDownloads.erase(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
-        ImportFiles(std::move(files),operationCancellation);
+        ImportFiles(std::move(arrived),operationCancellation);
     }
     void ImportFiles(std::vector<std::string> imported,std::uint64_t requestCancellation) {
         if (imported.empty()) return;

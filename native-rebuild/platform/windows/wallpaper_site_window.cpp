@@ -247,10 +247,10 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
                 if(FAILED(result)||!made){self->Fail();return S_OK;}
                 self->environment.CopyFrom(made);
                 const auto controllerReady=On<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,HRESULT,ICoreWebView2Controller*>(
-                    [self](HRESULT hr,ICoreWebView2Controller* controller) {
-                        if(self->closing){if(controller)controller->Close();}
-                        else if(FAILED(hr)||!controller)self->Fail();
-                        else self->Attach(controller);
+                    [self](HRESULT hr,ICoreWebView2Controller* opened) {
+                        if(self->closing){if(opened)opened->Close();}
+                        else if(FAILED(hr)||!opened)self->Fail();
+                        else self->Attach(opened);
                         return S_OK;
                     });
                 if(FAILED(made->CreateCoreWebView2Controller(self->hwnd,controllerReady.Get())))self->Fail();
