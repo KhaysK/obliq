@@ -73,8 +73,7 @@ $dock = $hand::FindWindowW('LumeNativeDesktopDockBar', [NullString]::Value); $r 
 if ($hand::GetWindowRect($dock, [ref]$r)) {
   "Dock: $($r.L) $($r.T) $($r.R) $($r.B)"
   # A window's picture, dragged off the Dock.
-  $places = { Get-Process notepad, mspaint -ErrorAction SilentlyContinue | ForEach-Object { $q = New-Object Uyut.Hand+RECT; $null = $hand::GetWindowRect($_.MainWindowHandle, [ref]$q); "$($_.Id): $($q.L) $($q.T) $($q.R) $($q.B)" } }
-  $old = & $places; $seen = $false
+  $seen = $false
   for ($x = $r.L + 24; $x -lt $r.R -and -not $seen; $x += 24) { $null = $hand::SetCursorPos($x, ($r.T + $r.B) / 2); $hand::mouse_event(1, 1, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1300; $seen = (Shown 'LumeNativeDockPreview') }
   Need 'the Dock shows pictures of windows' $seen; Shot dock-kartinki
   $v = New-Object Uyut.Hand+RECT
@@ -84,8 +83,8 @@ if ($hand::GetWindowRect($dock, [ref]$r)) {
     foreach ($step in 1..12) { $null = $hand::SetCursorPos($x + (640 - $x) * $step / 12, $y + (300 - $y) * $step / 12); $hand::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
     Start-Sleep 1; Need 'the picture follows the mouse' (Shown 'UyutWindowCarrier'); Shot dock-peretaskivanie
     $hand::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot dock-posle
-    $new = & $places; "Windows before: $($old -join ' | ')"; "Windows after:  $($new -join ' | ')"
-    Need 'the window went where the picture was let go' ("$old" -ne "$new" -and -not (Shown 'UyutWindowCarrier'))
+    $front = New-Object Uyut.Hand+RECT; $null = $hand::GetWindowRect($hand::GetForegroundWindow(), [ref]$front); "Window after: $($front.L) $($front.T) $($front.R) $($front.B)"
+    Need 'the window went where the picture was let go' ($front.L -lt 640 -and $front.R -gt 640 -and $front.T -ge 0 -and $front.T -lt 300 -and $front.B -gt 300 -and $front.B -lt 740 -and -not (Shown 'UyutWindowCarrier'))
   }
   (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; $null = $hand::GetWindowRect($dock, [ref]$r)
   Click ($r.R - 50) (($r.T + $r.B) / 2); Start-Sleep 4; Need 'control center opens' (Shown 'LumeControlCenter'); Shot centr-upravleniya

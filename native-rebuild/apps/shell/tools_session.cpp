@@ -217,7 +217,9 @@ struct ToolsSession::Impl {
         if (pending.empty()) KillTimer(window, NoticeTimer);
     }
     static IslandNotification Notice(std::string id, std::wstring title, std::wstring body, IslandGlyph glyph, unsigned ms) {
-        IslandNotification notice{id, std::move(title), std::move(body), {}}; notice.coalesceKey = id.substr(0, 32); notice.glyph = glyph; notice.durationMs = ms; notice.answer = true; return notice;
+        IslandNotification notice{id, std::move(title), std::move(body), {}}; notice.coalesceKey = id.substr(0, 32); notice.glyph = glyph; notice.durationMs = ms; notice.answer = true;
+        // Shown at once; what was there comes back after it. A ringing timer must not hide the screenshot just taken.
+        notice.immediate = glyph != IslandGlyph::Limits; return notice;
     }
     void ShowSignals() {
         if (!options.signals) return;

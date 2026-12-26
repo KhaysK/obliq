@@ -2256,7 +2256,9 @@ struct IslandWindow::Impl {
             // ordinary content to resume afterwards, without replaying a voice.
             if (notice) {
                 PresentNotice(false);
-                if (!notice->presented && queued.size() < static_cast<std::size_t>(MaxReminders))
+                // A tool's short answer has done its work; it does not come back.
+                const bool brief = notice->answer && notice->durationMs <= 20000;
+                if (!notice->presented && !brief && queued.size() < static_cast<std::size_t>(MaxReminders))
                     queued.push_front(*notice);
                 notice.reset();
             }
