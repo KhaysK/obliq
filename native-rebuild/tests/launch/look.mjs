@@ -194,7 +194,7 @@ if (step === 'widgets') {
   console.log('Weather:', await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='weather-state'){w.removeEventListener('message',f);done(JSON.stringify(m).slice(0,600))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().send('weather','refresh'));setTimeout(()=>done('no answer'),8000)})`));
 }
 if (step === 'pages') {
-  const names = ['panel','icons','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];
+  const names = ['icons','panel','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];
   for (const name of names) {
     await run(`document.querySelector('[data-view="desktopBeauty"]')?.click()`); await pause(500);
     if (!await run(`return !!document.querySelector('[data-open="${name}"]')`)) { await run(`document.querySelector('[data-open="widgets"]')?.click()`); await pause(500); }
