@@ -24,6 +24,7 @@
 #include "apps/shell/organizer_session.h"
 #include "apps/shell/desktop_icons_session.h"
 #include "apps/shell/taskbar_session.h"
+#include "apps/shell/panel_session.h"
 #include "apps/shell/minimize_animation_session.h"
 #include "apps/shell/music_preferences_session.h"
 #include "apps/shell/music_library_coordinator.h"
@@ -388,6 +389,25 @@ struct DesktopApplication::State {
         value.weatherActive=[this](bool active){islandWeatherConsumer=active;SyncWeatherConsumers();};
         return value;
     }
+    PanelSessionOptions PanelOptions() {
+        PanelSessionOptions value;
+        value.path=options.panelPreferencesPath;value.program=options.panelProgram;value.data=options.panelData;
+        value.setAside=[this]{
+            const PanelReplaces what{dock.Snapshot().enabled,dynamicIsland.Snapshot().enabled,taskbar.Preferences().enabled};
+            if(what.dock)Dispatch(ui::PageCommand::DockDisable);
+            if(what.island)Dispatch(ui::PageCommand::IslandDisable);
+            if(what.taskbar)Dispatch(ui::PageCommand::TaskbarDisable);
+            return what;
+        };
+        value.putBack=[this](const PanelReplaces& what){
+            if(what.dock)Dispatch(ui::PageCommand::DockEnable);
+            if(what.island)Dispatch(ui::PageCommand::IslandEnable);
+            if(what.taskbar)Dispatch(ui::PageCommand::TaskbarEnable);
+        };
+        value.taskbarSettled=[this]{return taskbar.Settled();};
+        value.english=[this]{return applicationSettings.Preferences().language=="en";};
+        return value;
+    }
     void CalendarWeatherChanged() {
         bool active=false;
         calendar.ForEach([&](CalendarSession& session){active=active||session.WeatherRequested();});
@@ -521,7 +541,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English())lume::platform::windows::widget_placement::RedrawTexts();dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();panel.LanguageChanged();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -683,6 +703,13 @@ struct DesktopApplication::State {
         dock.SetMaterialSelectionHandler(selectMaterial);
         dynamicIsland.SetMaterialSelectionHandler(selectMaterial);
         radial.SetMaterialSelectionHandler(selectMaterial);
+        window.ConfigureIdle([this]{
+            // Without anything on the desktop, closing the window would end the
+            // program, and without a tray icon there would be no way back.
+            if(exiting||!diagnosticTray||(!this->options.startHidden&&!lifecycle.HasWork()))return;
+            platform::windows::diag::Log("manager","closed after a minute minimized");
+            CloseManager();
+        });
         window.ConfigureVisibility([this](bool visible){
             dynamicIsland.SetToolsVisible(visible&&ready&&!exiting);
             if(!visible)materialPermission.Cancel();
@@ -973,6 +1000,7 @@ struct DesktopApplication::State {
             const bool english=applicationSettings.Preferences().language=="en";localization::SetEnglish(english);
             dynamicIsland.SetEnglish(english);TodoSheetWindow::SetEnglish(english);ControlCenterWindow::SetEnglish(english);dynamicIsland.Restore();
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
+        lifecycle.Add({"panel",35,start(panel),stop(panel),[this]{return panel.Enabled();}});
         lifecycle.Add({"music-desktop",70,[this]{if(!options.musicDesktop.path.empty()){musicDesktop.Restore();RestoreMusicDesktopExtras();}},
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
         lifecycle.Add({"notes",60,[this]{if(options.notesVisible)notes.Restore();},stop(notes),[this]{return notes.Active();}});
@@ -1308,6 +1336,7 @@ struct DesktopApplication::State {
         Post(glassSettings.State());
         Post(desktopIcons.State());
         Post(taskbar.State());
+        Post(panel.State());
         if(options.minimizeVisible)Post(minimize.State());
         const auto wallpaperState=wallpaper.State();
         window.ShowSteamFolder(wallpaper.SteamFolder());
@@ -1390,6 +1419,7 @@ struct DesktopApplication::State {
             Wake();
         }
         else if(const auto iconsMessage=desktopIcons.HandlePage(command)){Post(*iconsMessage);Wake();}
+        else if(const auto panelMessage=panel.HandlePage(command)){Post(*panelMessage);Wake();}
         else if(const auto next=ui::TaskbarPreferencesForPage(command,taskbar.Preferences())) {
             taskbar.Apply(*next);Post(taskbar.State());Wake();
         }
@@ -1521,6 +1551,7 @@ struct DesktopApplication::State {
     TodoBoard todoBoard{todos.get(),[this](const std::string& id,calendar::Date day){OpenIslandTodoEditor(id,day);}};
     DesktopIconsSession desktopIcons;
     TaskbarSession taskbar;
+    PanelSession panel{instance,PanelOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
     MinimizeAnimationSession minimize;
     ApplicationSettingsSession applicationSettings;
     WallpaperSession wallpaper;
@@ -1673,6 +1704,11 @@ int RunDesktopApplication(HINSTANCE instance){
         options.wallpaperOptions.includedDirectory=(std::filesystem::path(executable).parent_path()/L"included-wallpapers").u8string();
     }
     options.taskbarPaths.allowSystemEffects=true;
+    options.panelPreferencesPath=lume::platform::windows::GetPanelPreferencesPath();
+    if(const auto root=std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath());!root.empty())
+        options.panelData=(root/L"Panel").wstring();
+    if(!options.taskbarPaths.payloadRoot.empty())
+        options.panelProgram=(std::filesystem::path(options.taskbarPaths.payloadRoot).parent_path()/L"panel"/L"uyut-panel.exe").wstring();
     options.minimizePreferencesPath=lume::platform::windows::GetMinimizePreferencesPath();
     const auto dataRoot=lume::platform::windows::GetUserDataRootPath();
     if(!dataRoot.empty()) {

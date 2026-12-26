@@ -45,6 +45,8 @@ struct DesktopApplicationOptions {
     DockSessionOptions dock;
     std::string desktopIconsPreferencesPath;
     platform::windows::TaskbarPaths taskbarPaths;
+    std::string panelPreferencesPath;
+    std::wstring panelProgram,panelData;
     std::string minimizePreferencesPath;
     std::string diagnosticsPath;
     WallpaperSessionOptions wallpaperOptions;

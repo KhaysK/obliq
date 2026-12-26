@@ -26,7 +26,7 @@ import {countdownDays} from './countdown.js';
 const toggles={
   toggle:['clock','enabled','enabled'],
   ...Object.fromEntries(['calendar','performance','spectrum','todayTodo','weather','pomodoro','countdown','moments',
-    'organizer','icons','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-toggle`,[scope,'enabled','enabled']])),
+    'organizer','icons','panel','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-toggle`,[scope,'enabled','enabled']])),
   'pomodoro-autoStart':['pomodoro','autoStart','autoStart'],'pomodoro-sound':['pomodoro','sound','sound'],
   'countdown-yearly':['countdown','yearly','yearly'],
   'moments-shuffle':['moments','shuffle','shuffle'],
@@ -67,6 +67,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         const [scope,key,property]=toggles[action];request(scope,key,!state[scope][property]);return true;
       }
       if(resets.has(action)){const scope=resets.get(action);request(scope,'reset');resetGlass?.(scope);return true;}
+      if(action==='panel-settings'){send('panel','settings');return true;}
       if(action==='reset'){request('clock','reset');resetGlass?.('clock');return true;}
       if(action==='calendar-panelColor'||action==='calendar-textColor'||action==='calendar-highlightColor'){
         request('calendar',action.slice('calendar-'.length));return true;

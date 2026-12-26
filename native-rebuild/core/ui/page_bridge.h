@@ -64,6 +64,7 @@ enum class PageCommand {
     // Canonical integer delay commands map into this bounded contiguous range.
     IconsDelayFirst,
     IconsDelayLast = IconsDelayFirst + 57,
+    PanelEnable, PanelDisable, PanelSettings,
     TaskbarEnable, TaskbarDisable, TaskbarTransparentOn, TaskbarTransparentOff,
     TaskbarAutoHideOn, TaskbarAutoHideOff, TaskbarHideFully, TaskbarHideAuto, TaskbarReset,
     MinimizeEnable, MinimizeDisable, MinimizeRestoreOn, MinimizeRestoreOff,

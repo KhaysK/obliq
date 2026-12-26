@@ -47,6 +47,7 @@ constexpr UINT kMusicDropMessage = WM_APP + 28;
 constexpr UINT_PTR kStartupTimeout = 1;
 constexpr UINT_PTR kCleanupTimeout = 2;
 constexpr UINT_PTR kIntegrityPoll = 3;
+constexpr UINT_PTR kIdleTimeout = 4;
 constexpr UINT kMaxDroppedFiles = 32;
 constexpr auto kWebView3Id = L"{A0D6DF20-3B92-416D-AA0C-437A9C727857}";
 constexpr auto kController2Id = L"{c979903e-d4ca-4228-92eb-47ee3fa96eab}";
@@ -212,6 +213,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     MusicDropHandler musicDropHandler;
     ApplicationCommandHandler applicationHandler;
     VisibilityHandler visibilityHandler;
+    std::function<void()> idleHandler;
     std::wstring wallpaperMediaDirectory;
     std::wstring steamFolder;
     std::wstring musicFontDirectory;
@@ -750,6 +752,8 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
     case WM_SIZE:
         if (state->resizingInterface) { state->Layout(); return 0; }
         state->UpdateVisibility(wparam==SIZE_MINIMIZED);
+        if(wparam==SIZE_MINIMIZED&&state->idleHandler)SetTimer(hwnd,kIdleTimeout,60000,nullptr);
+        else KillTimer(hwnd,kIdleTimeout);
         state->Layout(); return 0;
     case WM_DPICHANGED: {
         auto* rect = reinterpret_cast<RECT*>(lparam);
@@ -816,6 +820,11 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
         return 0;
     case WM_TIMER:
         if(wparam==kIntegrityPoll)state->CompleteIntegrity();
+        else if(wparam==kIdleTimeout) {
+            KillTimer(hwnd,kIdleTimeout);
+            const auto idle=state->idleHandler;
+            if(!state->closing&&IsIconic(hwnd)&&idle)idle();
+        }
         else if(wparam==kCleanupTimeout){KillTimer(hwnd,kCleanupTimeout);state->ApplyLifecycleActions(state->lifecycle.OnCleanupTimeout());}
         else if (wparam == kStartupTimeout && !state->ready) state->Fail(Tr(L"Интерфейс загружался слишком долго"), HRESULT_FROM_WIN32(ERROR_TIMEOUT));
         return 0;
@@ -861,6 +870,7 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
     state_->musicFontAssetLookup=musicFontAssetLookup_;
     state_->applicationHandler=applicationHandler_;
     state_->visibilityHandler=visibilityHandler_;
+    state_->idleHandler=idleHandler_;
     if(verification) {
         state_->verificationReadyScript=verificationReadyScript;
         if(verificationRasterDpi) {
