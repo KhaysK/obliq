@@ -67,4 +67,4 @@ The wallpaper catalogue and the account work through the server of Lume's author
 
 ## Licence
 
-[AGPL-3.0](LICENSE), the same as the original program. Parts by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The Lume name, logo and icon are not covered by the licence: replace them before publishing the program for other people.
+[AGPL-3.0](LICENSE), the same as the original program. Parts by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The Lume name, logo and icon belong to the author of Lume and are not covered by the licence. This program has an icon of its own, temporary for now.
