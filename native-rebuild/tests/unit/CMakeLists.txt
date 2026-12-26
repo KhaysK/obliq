@@ -34,6 +34,7 @@ foreach(name IN ITEMS
     site_file_name_test
     steam_workshop_test
     todo_repository_test
+    tools_text_test
     wallpaper_page_protocol_test
     wallpaper_preferences_test
     wallpaper_service_test
