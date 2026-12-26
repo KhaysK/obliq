@@ -224,6 +224,10 @@ bool TaskbarSession::HasWork() const {
     const auto snapshot = impl_->runtime.Snapshot();
     return snapshot.applying || snapshot.worker || snapshot.state.pendingRecovery || snapshot.state.running;
 }
+bool TaskbarSession::Settled() const {
+    const auto snapshot=impl_->runtime.Snapshot();
+    return !snapshot.applying&&!snapshot.state.running&&!snapshot.state.pendingRecovery;
+}
 bool TaskbarSession::HasRecovery() const { return impl_->runtime.Snapshot().state.pendingRecovery; }
 bool TaskbarSession::Shutdown() { return impl_->Shutdown(); }
 }  // namespace lume::shell

@@ -1,4 +1,5 @@
 #include "platform/windows/reminder/reminder_attention.h"
+#include "platform/windows/shell_surface.h"
 #include <shellapi.h>
 #include <cwchar>
 
@@ -27,7 +28,7 @@ ReminderAttention QueryReminderAttention() {
         (std::wcscmp(name, L"Progman") == 0 || std::wcscmp(name, L"WorkerW") == 0);
     result.desktopOrLume = desktop || pid == GetCurrentProcessId();
     // The desktop itself covers a monitor; it is not a fullscreen application.
-    result.fullscreen = !desktop && bounds.left <= monitor.rcMonitor.left && bounds.top <= monitor.rcMonitor.top &&
+    result.fullscreen = !desktop && !shell_surface::ShellSurface(foreground) && bounds.left <= monitor.rcMonitor.left && bounds.top <= monitor.rcMonitor.top &&
         bounds.right >= monitor.rcMonitor.right && bounds.bottom >= monitor.rcMonitor.bottom;
     return result;
 }

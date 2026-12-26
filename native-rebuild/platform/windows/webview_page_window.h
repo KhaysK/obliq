@@ -42,6 +42,9 @@ public:
     void SetGameCovered(bool covered);
     void Post(const std::wstring& message);
     void Present();
+    // Called once the window has stayed minimized for a minute: the page keeps
+    // about 135 MB, so the owner may close it and open it anew when needed.
+    void ConfigureIdle(std::function<void()> handler) { idleHandler_ = std::move(handler); }
     HWND Handle() const;
 private:
     struct State;
@@ -56,6 +59,7 @@ private:
     MusicFontAssetLookup musicFontAssetLookup_;
     ApplicationCommandHandler applicationHandler_;
     VisibilityHandler visibilityHandler_;
+    std::function<void()> idleHandler_;
     UINT wakeMessage_ = 0;
     int interfaceScale_ = 75;
     std::function<void()> wakeHandler_;

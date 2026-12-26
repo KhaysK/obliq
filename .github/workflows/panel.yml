@@ -1,0 +1,44 @@
+# Быстрая проверка одной панели: тесты, картинки всех окон и пробный запуск.
+name: Проверка панели
+on:
+  push:
+    branches: [proverka-paneli]
+concurrency:
+  group: panel
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  panel:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            panel/target
+          key: panel-${{ hashFiles('panel/Cargo.lock') }}
+      - name: Сборка
+        working-directory: panel
+        run: |
+          rustup update stable --no-self-update; rustup default stable
+          cargo build --profile fast --locked -p smooth-shell
+      - name: Картинки окон
+        shell: pwsh
+        run: native-rebuild/tests/launch/panel.ps1 panel/target/fast/uyut-panel.exe pics
+      - name: Тесты
+        if: always()
+        working-directory: panel
+        run: cargo test --workspace --locked --no-fail-fast
+      - name: Картинки в Releases
+        if: always()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view proverka *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create proverka --prerelease --title "Снимки проверок" --notes "Картинки для разработки, программа лежит в другом выпуске." }
+          Compress-Archive pics/* panel-pics.zip -Force
+          gh release upload proverka panel-pics.zip --clobber

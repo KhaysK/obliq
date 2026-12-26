@@ -87,6 +87,29 @@ Start-Sleep 5
 Shot stol-vidzhety
 Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
 Start-Sleep 5
+# The panel: on, seen, off again. The Dock and the island leave and come back with it.
+Look panel-on
+if (-not (Get-Process uyut-panel -ErrorAction SilentlyContinue)) { $bad += 'panel is not running' }
+Desktop stol-panel
+# Win+D has to work without the taskbar of Windows too.
+$d = Add-Type -PassThru -Name D -Namespace K -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);'
+foreach ($k in @(0x1B,0), @(0x1B,2), @(0x5B,0), @(0x44,0), @(0x44,2), @(0x5B,2)) { $d::keybd_event($k[0], 0, $k[1], [UIntPtr]::Zero); Start-Sleep -Milliseconds 150 }
+Start-Sleep 4; Shot stol-panel-win-d
+Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
+Look panel-off
+Start-Sleep 3
+if (Get-Process uyut-panel -ErrorAction SilentlyContinue | Where-Object { $_.WorkingSet64 -gt 20MB }) { $bad += 'panel is still running' }
+if (Test-Path "$Program/Data/Panel/taskbar.txt") { $bad += 'the taskbar was not given back' }
+Desktop stol-bez-paneli
+# A minute minimized: the settings window closes and frees its memory, the program stays.
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 75
+Memory 'a minute minimized'
+$pages = (Invoke-RestMethod http://127.0.0.1:9222/json -ErrorAction SilentlyContinue) | ForEach-Object url
+"Open pages: $($pages -join ' ')"
+if ($pages -match 'index\.html') { $bad += 'the settings window is still open after a minute' }
+if ($p.HasExited) { $bad += 'program closed with its window' }
+Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
+Start-Sleep 12
 Look english
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 4
@@ -94,5 +117,5 @@ Shot stol-english
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }
 Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 25 }
-Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools, uyut-panel -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($bad) { throw "Not passed: $($bad -join ', ')" }

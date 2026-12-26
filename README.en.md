@@ -14,6 +14,19 @@ Based on [Lume Desktop 1.1.7](https://github.com/HLoongDev/Lumedesktop) (commit 
 
 The player for live wallpapers is included.
 
+## The panel
+
+Switch it on under "Desktop styles"; it takes the place of the taskbar. Made from the open program [Smooth](https://github.com/fursonek/smooth).
+
+- **Win+S:** search for apps, Steam games, files and settings; it also does sums and starts "timer 10".
+- **Alt+Tab:** live windows with a search. **Win+V:** what you copied.
+- **A screenshot** waits on the island, ready to be dragged into a chat.
+- **The clock:** music, to-dos, notifications, calendar. "Dentist at 3 pm tomorrow" becomes an event.
+- **The volume:** one slider for each app, monitor brightness, colour picker, power mode.
+- **Islands:** limits of Claude Code and Codex, screen time, GitHub activity, processor, memory.
+
+While the panel is on, the Dock, Uyut's own island and taskbar transparency are off; they come back with it switched off. If the panel ever fails, the Windows taskbar comes back by itself.
+
 ## Included wallpapers
 
 They are in "My wallpapers". Live: Northern Lights, Mountains in the Mist, Sunset at Sea, House in the Snow, Waves. Still, 4K: Mountain Sunset, Milky Way, Dunes, Pines in the Mist, Dark Waves, Light Waves. All of them were made for this project.

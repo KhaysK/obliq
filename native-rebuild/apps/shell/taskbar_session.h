@@ -20,6 +20,8 @@ public:
     bool Running() const;
     bool HasWork() const;
     bool HasRecovery() const;
+    // Off and undone: the taskbar is as Windows made it.
+    bool Settled() const;
     bool Shutdown();
 private:
     struct Impl;
