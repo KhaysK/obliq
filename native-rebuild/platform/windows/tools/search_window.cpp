@@ -1,4 +1,5 @@
 #include "platform/windows/tools/search_window.h"
+#include "platform/windows/shell_location.h"
 #include <algorithm>
 
 namespace lume::platform::windows::tools {
@@ -64,7 +65,9 @@ void SearchWindow::Fill(bool keep) {
     if (!before.empty()) for (std::size_t i = 0; i < found_.size(); ++i) if (found_[i].value + found_[i].title == before) { selected_ = i; break; }
     selected_ = found_.empty() ? 0 : std::min(selected_, found_.size() - 1);
     std::vector<std::wstring> paths;
-    for (const auto& row : found_) if (!row.icon.empty() && std::find(paths.begin(), paths.end(), row.icon) == paths.end()) paths.push_back(row.icon);
+    // One address the loader does not take would hold back all the others.
+    const auto readable = [](const std::wstring& path) { return IsInstalledApp(path) || (path.size() > 3 && path[1] == L':' && path[2] == L'\\'); };
+    for (const auto& row : found_) if (readable(row.icon) && std::find(paths.begin(), paths.end(), row.icon) == paths.end()) paths.push_back(row.icon);
     if (const HWND target = Handle()) icons_.SetPaths(paths, [target] { PostMessageW(target, Icons, 0, 0); }, OrganizerIconPixelsForDpi(Dpi()));
 }
 std::optional<LRESULT> SearchWindow::Message(UINT message, WPARAM, LPARAM) {

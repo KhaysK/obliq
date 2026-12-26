@@ -334,6 +334,7 @@ struct IslandWindow::Impl {
         std::uint32_t tint = 0;
         std::shared_ptr<const WidgetBitmap> picture{};
         std::wstring dragFile{};
+        bool answer = false;
     };
     std::optional<Notice> notice;
     IslandSignals signals;
@@ -2192,13 +2193,15 @@ struct IslandWindow::Impl {
         default:return "system-unavailable";
         }
     }
-    bool NotificationsAllowed() const {
+    // An answer to what the person has just done here is not an interruption:
+    // quiet hours of Windows do not hold it back.
+    bool NotificationsAllowed(bool answer = false) const {
         const auto* reason=NotificationBlockReason();
         if(notificationDisplayStatus!=reason){
             notificationDisplayStatus=reason;
             diag::Log("island-notifications",std::string("display-gate=")+reason);
         }
-        return notificationDisplayStatus=="ready";
+        return notificationDisplayStatus=="ready"||(answer&&notificationDisplayStatus=="quiet-time");
     }
     void SyncNoticeLayer() {
         const bool next = copyFeedback || (notice && notice->transient);
@@ -2241,13 +2244,13 @@ struct IslandWindow::Impl {
         Pulse();
     }
     bool ShowNotification(const IslandNotification& value) {
-        if (!NotificationsAllowed() || value.id.empty() || value.id.size() > 256 || value.title.empty()) return false;
+        if (!NotificationsAllowed(value.answer) || value.id.empty() || value.id.size() > 256 || value.title.empty()) return false;
         if (value.requireImmediate && notice) return false;
         if(value.coalesceKey.size()>32)return false;
         Notice next{value.id, value.body.substr(0, 512), value.title.substr(0, 128), true, value.activate,
             GetTickCount64() + 60000, notificationIcons.Load(value.icon),value.coalesceKey,
             std::clamp(value.durationMs, 1000u, 60000u), value.presented, false, value.audioLevel, value.audioPlaying,
-            value.voiceCaption, value.shown, value.icon == "update", value.glyph, value.tint, value.picture, value.dragFile};
+            value.voiceCaption, value.shown, value.icon == "update", value.glyph, value.tint, value.picture, value.dragFile, value.answer};
         if (value.immediate && (!notice || notice->id != next.id)) {
             // Timed voice reminders show at their scheduled instant. Preserve
             // ordinary content to resume afterwards, without replaying a voice.
@@ -2320,7 +2323,7 @@ struct IslandWindow::Impl {
         if (hwnd) KillTimer(hwnd, NoticeTimer);
         if (all) queued.clear();
         while (!queued.empty() && queued.front().transient &&
-               (queued.front().expiresAt <= GetTickCount64() || !NotificationsAllowed())) queued.pop_front();
+               (queued.front().expiresAt <= GetTickCount64() || !NotificationsAllowed(queued.front().answer))) queued.pop_front();
         if (!queued.empty() && hwnd && !suppressed) {
             notice = queued.front();
             queued.pop_front();
@@ -2767,7 +2770,7 @@ struct IslandWindow::Impl {
     void CheckForeground() {
         const bool hasNotifications = (notice && notice->transient) ||
             std::any_of(queued.begin(), queued.end(), [](const Notice& item) { return item.transient; });
-        if (hasNotifications && !NotificationsAllowed()) ClearNotifications();
+        if (hasNotifications && !NotificationsAllowed(notice && notice->transient && notice->answer)) ClearNotifications();
         const bool next = FullscreenInFront();
         if (next == suppressed) return;
         suppressed = next;
@@ -2819,6 +2822,7 @@ struct IslandWindow::Impl {
         SyncFileIcons();
         canvas = std::make_unique<WidgetCanvas>();
         RefreshTools(false);
+        SetPropW(hwnd, lume::window_ids::DesktopIslandProp, reinterpret_cast<HANDLE>(1));
         if (!display.topmost) SetPropW(hwnd, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
         if (!SetTimer(hwnd, TickTimer, 1000, nullptr)) { Stop(); return false; }
         SyncPerformance();
@@ -3650,7 +3654,7 @@ struct IslandWindow::Impl {
         case WM_NCDESTROY:
             ForgetAcrylicWindow(hwnd);
             if (!self->display.topmost) desktop_level::Forget(hwnd);
-            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp);
+            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp); RemovePropW(hwnd, lume::window_ids::DesktopIslandProp);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             if (self->hwnd == hwnd) self->hwnd = nullptr;
             break;

@@ -27,4 +27,10 @@ inline bool IsDockShellTarget(std::wstring_view path) {
     const auto* location = DockShellLocation(path);
     return location && path == location;
 }
+// A program of the Start menu, by its own id: shell:AppsFolder\\id.
+inline constexpr std::wstring_view InstalledApps = L"shell:AppsFolder\\";
+inline bool IsInstalledApp(std::wstring_view path) {
+    return path.size() > InstalledApps.size() && path.size() < 1024 && path.substr(0, InstalledApps.size()) == InstalledApps &&
+        path.find(L'\0') == std::wstring_view::npos && path.find(L"..") == std::wstring_view::npos;
+}
 }

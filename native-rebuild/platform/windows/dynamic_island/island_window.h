@@ -51,6 +51,9 @@ struct IslandNotification {
     std::function<void()> shown{};
     // Callers with their own retry policy may decline queueing behind another notice.
     bool requireImmediate = false;
+    // Answers what the person just did (a screenshot, a copied colour, their
+    // own timer), so Windows' quiet hours do not hide it.
+    bool answer = false;
     IslandGlyph glyph = IslandGlyph::None;
     std::uint32_t tint = 0;      // Of the glyph's disc; zero keeps the usual one.
     // A picture instead of the icon, and the file that can be dragged out of

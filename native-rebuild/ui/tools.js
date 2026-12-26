@@ -71,7 +71,7 @@ export function toolsPage(state,tab='settings') {
     settingsGroup(
       `<div class="setting-row"><label>${t('Экранное время','Screen time')}<small class="tools-hint">${t('Сколько вы сидите в каждой программе. Данные остаются на компьютере','Time in each app. The data stays on this computer')}</small></label>${toggle(p.screenTime,t('Экранное время','Screen time'),'tools-set-screenTime',disabled)}</div>`+
       `<div class="setting-row"><label>${t('Активность на GitHub','GitHub activity')}</label>${toggle(p.githubWidget,t('Активность на GitHub','GitHub activity'),'tools-set-githubWidget',disabled)}</div>`+
-      `<div class="setting-row"><label for="tools-github">${t('Имя на GitHub','GitHub name')}</label><input id="tools-github" class="settings-date" type="text" maxlength="39" spellcheck="false" autocomplete="off" data-tools-github value="${h(p.github)}" ${disabled?'disabled':''}></div>`,
+      `<div class="setting-row"><label for="tools-github">${t('Имя на GitHub','GitHub name')}</label><input id="tools-github" class="tools-text" type="text" maxlength="39" spellcheck="false" autocomplete="off" data-tools-github value="${h(p.github)}" ${disabled?'disabled':''}></div>`,
       t('Виджеты на рабочий стол','Desktop widgets')):
     `<div class="settings-details"><h3>${t('Что можно набрать в поиске','What to type in the search')}</h3>
      <p>${t('«15% от 8400», «таймер 10 чай», «стоматолог завтра в 15:00», «ютуб музыка для работы», «вики Дербент», «спящий режим». Раскладку можно не переключать: «ntktuhfv» найдёт Телеграм.','“15% of 8400”, “timer 10 tea”, “dentist tomorrow 3 pm”, “yt music for work”, “wiki Derbent”, “sleep”. The other keyboard layout works too.')}</p>

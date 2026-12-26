@@ -41,7 +41,7 @@ private:
     void Fill(bool keep);
     void Choose(std::size_t, bool other);
     bool English() const { return ports_.english && ports_.english(); }
-    SearchPorts ports_; std::unique_ptr<SearchWorker> worker_; OrganizerIconCache icons_;
+    SearchPorts ports_; std::unique_ptr<SearchWorker> worker_; OrganizerIconCache icons_{{}, true};
     lume::tools::LineEdit edit_; std::vector<lume::tools::Found> found_;
     std::vector<lume::tools::SearchWindow> windows_; const std::map<std::wstring, int>* used_ = nullptr;
     std::size_t selected_ = 0, first_ = 0, visible_ = 8; bool caret_ = true;

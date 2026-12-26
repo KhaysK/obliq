@@ -71,7 +71,7 @@ inline bool InDesktopLayer(HWND window) {
 }
 inline bool AtBottom(HWND window) { return GetPropW(window, lume::window_ids::DesktopBottomProp) != nullptr; }
 // Fixed bands inside the desktop layer, bottom to top: decorations that only
-// show (the spectrum), ordinary widgets, the icon organizer, the Dock. A click
+// show (the spectrum), ordinary widgets, the icon organizer, the Dock with the island. A click
 // reorders windows within a band only, so a widget never covers the icons or
 // the Dock it happens to overlap. Surfaces share their owner's band.
 enum class Band { Bottom = 0, Widget = 1, Shelf = 2, Dock = 3 };
@@ -79,7 +79,8 @@ inline Band BandOf(HWND window) {
     if (const HWND owner = SurfaceOwner(window)) window = owner;
     if (AtBottom(window)) return Band::Bottom;
     if (lume::window_ids::IsClass(window, lume::window_ids::DockIconsClass) ||
-        lume::window_ids::IsClass(window, lume::window_ids::DockBarClass)) return Band::Dock;
+        lume::window_ids::IsClass(window, lume::window_ids::DockBarClass) ||
+        GetPropW(window, lume::window_ids::DesktopIslandProp)) return Band::Dock;
     if (GetPropW(window, lume::window_ids::DesktopShelfProp)) return Band::Shelf;
     return Band::Widget;
 }
