@@ -5,9 +5,11 @@
 #include "core/tools/line_edit.h"
 #include "core/tools/match.h"
 #include "core/tools/quick_event.h"
+#include "core/tools/search_results.h"
 #include "core/tools/sign_in_code.h"
 #include "core/tools/toast_text.h"
 #include "core/tools/tools_preferences.h"
+#include "core/tools/window_order.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -153,4 +155,31 @@ static void Preferences() {
     CHECK(DecodeTools(EncodeTools(p)) == p); p.enabled = false; CHECK(!p.On(Tool::Search));
     CHECK(DecodeTools("{\"search\":1,\"engine\":\"x\",\"codes\":false}").on[1] == false); CHECK(DecodeTools("nope") == ToolsPreferences{});
 }
-int main() { Toasts(); Editing(); Preferences(); Codes(); Sums(); Events(); Matching(); Limits(); Keys(); Activity(); }
+static void Searching() {
+    const std::vector<SearchApp> apps{{L"tg!App", L"Телеграм", L""}, {L"code", L"Visual Studio Code", L"C:\\c.exe"}, {L"steam:10", L"Counter-Strike", L"C:\\i.ico"}, {L"calc", L"Калькулятор", L""}};
+    const std::vector<SearchWindow> windows{{7, L"Отчёт за декабрь — Word", L"C:\\w.exe"}};
+    const std::vector<SearchFile> files{{L"C:\\d\\отчёт.docx", L"отчёт.docx", false}};
+    const std::map<std::wstring, int> used{{L"calc", 3}, {L"code", 9}, {L"gone", 5}};
+    SearchInput in; in.today = {2026, 12, 26}; in.apps = &apps; in.windows = &windows; in.files = &files; in.used = &used;
+    const auto find = [&](const wchar_t* q) { in.query = q; return Search(in); };
+    CHECK(find(L"").empty() && find(L"  ").empty());
+    CHECK(find(L"тел")[0].value == L"tg!App"); CHECK(find(L"ntktuhfv")[0].value == L"tg!App"); CHECK(find(L"vsc")[0].value == L"code");
+    CHECK(find(L"тел").back().kind == FoundKind::Address && find(L"тел").back().detail == L"Искать в интернете: Яндекс");
+    CHECK(find(L"2+2")[0].value == L"4"); CHECK(find(L"counter")[0].detail == L"Игра" && find(L"counter")[0].icon == L"C:\\i.ico");
+    auto timer = find(L"таймер 1 ч 30 чай"); CHECK(timer[0].kind == FoundKind::Timer && timer[0].number == 5400 && timer[0].detail == L"чай" && timer[0].title == L"Таймер на 1 ч 30 мин");
+    CHECK(find(L"таймер чай")[0].kind != FoundKind::Timer);
+    auto event = find(L"стоматолог завтра в 15:00"); CHECK(event[0].kind == FoundKind::Event && event[0].detail == L"завтра, 15:00" && event[0].event.title == L"стоматолог");
+    CHECK(find(L"кино в пятницу")[0].detail == L"пт, 1 января");
+    auto report = find(L"отчет"); CHECK(report[0].number == 7 && report[1].kind == FoundKind::File);
+    CHECK(find(L"звук")[0].value == L"ms-settings:sound"); CHECK(find(L"выкл")[0].value == L"shutdown"); CHECK(find(L"yt lofi")[0].kind == FoundKind::Address);
+    const auto start = SearchStart(in); CHECK(start.size() == 2 && start[0].value == L"code");
+}
+static void Windows() {
+    const std::vector<NamedWindow> w{{L"Почта — Chrome", L"Google Chrome"}, {L"main.cpp", L"Visual Studio Code"}, {L"Телеграм", L"Telegram"}};
+    CHECK((OrderWindows(w, L"") == std::vector<std::size_t>{0, 1, 2})); CHECK((OrderWindows(w, L"vsc") == std::vector<std::size_t>{1}));
+    CHECK((OrderWindows(w, L"ntk") == std::vector<std::size_t>{2})); CHECK(OrderWindows(w, L"zzz").empty());
+    const auto one = LayCards(1, 1000, 700, 232, 186, 12); CHECK(one.columns == 1 && one.rows == 1);
+    const auto five = LayCards(5, 1000, 700, 232, 186, 12); CHECK(five.columns == 3 && five.rows == 2);
+    const auto many = LayCards(99, 1000, 700, 232, 186, 12); CHECK(many.columns == 4 && many.rows == 3); CHECK(LayCards(3, 10, 10, 232, 186, 12).Page() == 1);
+}
+int main() { Windows(); Searching(); Toasts(); Editing(); Preferences(); Codes(); Sums(); Events(); Matching(); Limits(); Keys(); Activity(); }

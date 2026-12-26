@@ -88,6 +88,11 @@ public:
     void Update(dynamic_island::Media);
     void UpdateExternal(dynamic_island::Media);
     void SetEnglish(bool);
+    // What the tools have to say. False while the island cannot show it.
+    bool ShowTool(const platform::windows::IslandNotification&);
+    void SetSignals(platform::windows::IslandSignals);
+    // Puts a file into the tray, in place of `replaced` when that is still there.
+    void StageFile(const std::wstring& path, const std::wstring& replaced);
     void RefreshTodos();
     // Re-reads the weather component for compact widgets.
     void RefreshWeather();

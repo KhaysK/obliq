@@ -1,6 +1,7 @@
 import {islandStyleWidgets} from './island-styles.js';
 import {isGeoWeatherCity} from './weather-location.js';
 import {validIslandToolsCommand,validIslandToolsState} from './island-tools-protocol.js';
+import {validToolsCommand,validToolsState} from './tools.js';
 import {validGlassSettingsCommand,validGlassSettingsState} from './glass-settings-protocol.js';
 import {validTodoBoardCommand,validTodoBoardState} from "./todo-board.js";
 import {
@@ -357,6 +358,7 @@ function validResourceSnapshot(m) {
 }
 export function validHostMessage(m) {
   if(m?.type==='island-tools-state')return validIslandToolsState(m);
+  if(m?.type==='tools-state')return validToolsState(m);
   if(m?.type==='glass-settings-state')return validGlassSettingsState(m);
   if(m?.type==='island-notifications-state')return validIslandNotificationState(m);
   if (!m || m.version !== 1) return false;
@@ -396,7 +398,7 @@ export function validHostMessage(m) {
     : m.page==='radial'?exactKeys(m,['version','type','page'],['section'])&&
       (!Object.hasOwn(m,'section')||m.section==='shortcut')
     : m.page==="music"&&m.section==="desktop"?exactKeys(m,["version","type","page","section"])
-    : exactKeys(m,["version","type","page"]) && ["clock","calendar","performance","pomodoro","countdown","moments","spectrum","todayTodo","weather","organizer","icons","panel","taskbar","minimize","music","dock"].includes(m.page);
+    : exactKeys(m,["version","type","page"]) && ["clock","calendar","performance","pomodoro","countdown","moments","spectrum","todayTodo","weather","organizer","icons","tools","taskbar","minimize","music","dock"].includes(m.page);
   if(m.type==='taskbar-state') {
     return exactKeys(m,['version','type','enabled','running','transparentTaskbar','autoHideTaskbar','hideBehavior',
       'applying','pendingRecovery','taskbars','mode','error','loadStatus','revision'],
@@ -428,9 +430,6 @@ export function validHostMessage(m) {
       minimizeErrors.includes(m.error) && ['snapshot','applied'].includes(m.result) &&
       (!m.saved || (m.result==='applied' && m.loadStatus==='loaded' && m.error==='' && m.enabled===m.running));
   }
-  if(m.type==='panel-state')
-    return exactKeys(m,['version','type','enabled','running','starting','error']) &&
-      ['enabled','running','starting'].every(key=>typeof m[key]==='boolean') && ['','missing','start','save','closed','runtime'].includes(m.error);
   if(m.type==='icons-state') {
     return exactKeys(m,['version','type','enabled','running','enableAutoHide','autoHideDelay','showIconsOnAnyInput',
       'manuallyHidden','desktops','autoHidden','pendingRestores','loadStatus','error','result','saved']) &&
@@ -575,6 +574,9 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
     },
     islandTools(action,fields={}) {
       return postScoped('island-tools',action,fields,validIslandToolsCommand);
+    },
+    tools(action,fields={}) {
+      return postScoped('tools',action,fields,validToolsCommand);
     },
     // Every component's own liquid glass settings.
     glassSettings(action,fields={}) {
@@ -725,8 +727,7 @@ export function createBridge(webview = globalThis.window?.chrome?.webview) {
             (action==='bottomOffset' && integerIn(value,0,160)) ||
             (action==='iconSpacing' && integerIn(value,4,24)) ||
             (action==='material' && [...materials,'none'].includes(value)))))) ||
-        (kind === 'panel' && ((parts.length===2 && action==='settings') ||
-          (parts.length===3 && action==='enabled' && typeof value==='boolean'))) ||
+        (kind === 'tools' && parts.length===3 && action==='enabled' && typeof value==='boolean') ||
         (kind === 'taskbar' && ((parts.length===2 && action==='reset') ||
           (parts.length===3 && ((['enabled','transparent','autoHide'].includes(action) && typeof value==='boolean') ||
             (action==='hideBehavior' && ['auto-hide','fully-hidden'].includes(value)))))) ||

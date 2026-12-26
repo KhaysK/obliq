@@ -88,6 +88,10 @@ public:
     static constexpr float Reach = 2.8f;
     static constexpr std::size_t None = static_cast<std::size_t>(-1);
     DockWindow(HINSTANCE, DockWindowPorts);
+    // Two tools with switches of their own, for every Dock: the picture of a
+    // window can be dragged to where the window should go, and the glass takes
+    // a tint from the wallpaper around it. UI thread.
+    static void SetTools(bool dragWindows, bool tint);
     ~DockWindow();
     // Updates the items; animations continue from their current positions.
     bool Show(std::vector<dock::Item>, bool frosted);

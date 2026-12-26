@@ -289,7 +289,7 @@ details[open] > summary.settings-group__head::after { transform: rotate(45deg); 
 .settings--sidebar:not(.settings--island) .setting-row .setting-range-entry .setting-number { width: 58px; }
 .settings--sidebar .settings-body .settings-reset-card { position: absolute; top: 20px; right: 24px; z-index: 4; width: auto; max-width: none; margin: 0; padding: 0; border: 0; background: transparent; }
 .settings--sidebar .settings-reset-button { display: inline-flex; align-items: center; justify-content: center; flex: none; width: auto; min-width: 80px; height: 30px; min-height: 30px; padding: 0 13px; border: 1px solid #ffffff38; border-radius: 999px; background: transparent; color: #cbd2de; font: inherit; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; box-shadow: none; transition: background .16s,border-color .16s,color .16s; }
-.panel-keys { color: #cbd2de; font-size: 12px; white-space: nowrap; }
+.tools-hint { display: block; margin-top: 3px; color: #9aa3b2; font-size: 12px; font-weight: 400; line-height: 1.35; }
 .settings-reset-button__text { white-space: nowrap; }
 .settings--sidebar .settings-reset-button:hover:not(:disabled) { background: #ffffff0a; border-color: #ffffff60; color: #f5f6fa; }
 .settings--sidebar .settings-reset-button:focus-visible { outline-color: var(--beauty-accent); }

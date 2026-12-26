@@ -32,6 +32,10 @@ class ControlCenterWindow final {
     bool IsOpen() const noexcept;
     HWND Handle() const noexcept;
     static void SetEnglish(bool english);
+    // The tools at the bottom of the panel, each with a switch in the settings.
+    // Applies the next time the panel opens.
+    struct Extras { bool mixer=false,power=false;std::function<void()> pickColor; };
+    static void SetExtras(Extras extras);
   private:
     bool Create(HINSTANCE instance, HWND owner, RECT anchor, Material material, bool show, dock::Edge edge = dock::Edge::Bottom);
     struct Impl;

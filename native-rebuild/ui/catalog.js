@@ -2,12 +2,6 @@ import { t } from "./localization.js";
 
 export const modules = [
   {
-    id: "panel",
-    title: "Панель",
-    description: "Поиск, окна, громкость программ, лимиты ИИ и остров вместо панели задач",
-    toggle: true,
-  },
-  {
     id: "taskbar",
     title: "Панель задач",
     description: "Прозрачная панель задач",
@@ -36,6 +30,12 @@ export const modules = [
     id: "dynamicIsland",
     title: "Остров",
     description: "Музыка: что играет и управление",
+    toggle: true,
+  },
+  {
+    id: "tools",
+    title: "Инструменты",
+    description: "Поиск по Win+S, Alt+Tab, снимки и коды на острове, лимиты ИИ",
     toggle: true,
   },
   {
@@ -101,7 +101,7 @@ export const widgets = [
 
 const englishItems = {
   todayTodo:["To-do list","Manage today’s tasks on your desktop: complete, edit or delete them."],
-  panel: ["Panel", "Search, windows, volume of each app, AI limits and an island instead of the taskbar"],
+  tools: ["Tools", "Search with Win+S, Alt+Tab, screenshots and codes on the island, AI limits"],
   taskbar: ["Taskbar appearance", "Transparent taskbar"],
   icons: ["Icon hiding", "Double-click the desktop to hide icons"],
   minimize: ["macOS minimize animation", "Smooth window minimizing"],

@@ -9,7 +9,7 @@ import {momentsPage,momentsNotice,syncMomentsControls} from './moments.js';
 import {weatherPage,weatherNotice,syncWeatherControls} from './weather.js';
 import {organizerPage,organizerNotice,syncOrganizerControls} from './organizer.js';
 import {desktopIconsPage,desktopIconsNotice,syncDesktopIconsControls} from './desktop-icons.js';
-import {panelPage,panelNotice,syncPanelControls} from './panel.js';
+import {toolsPage,toolsNotice,syncToolsControls} from './tools.js';
 import {taskbarPage,taskbarNotice,syncTaskbarControls} from './taskbar.js';
 import {minimizePage,minimizeNotice,syncMinimizeControls} from './minimize.js';
 import {dockPage,dockNotice,syncDockControls} from './dock.js';
@@ -45,7 +45,7 @@ const pages=[
   {scope:'weather',messages:['weather-state'],render:weatherPage,sync:syncWeatherControls,notice:weatherNotice},
   {scope:'organizer',messages:['organizer-state'],render:organizerPage,sync:syncOrganizerControls,notice:organizerNotice},
   {scope:'icons',messages:['icons-state'],render:desktopIconsPage,sync:syncDesktopIconsControls,notice:desktopIconsNotice},
-  {scope:'panel',messages:['panel-state'],render:panelPage,sync:syncPanelControls,notice:panelNotice},
+  {scope:'tools',messages:['tools-state'],render:toolsPage,sync:syncToolsControls,notice:toolsNotice},
   {scope:'taskbar',messages:['taskbar-state'],render:taskbarPage,sync:syncTaskbarControls,notice:taskbarNotice},
   {scope:'minimize',messages:['minimize-state'],render:minimizePage,sync:syncMinimizeControls,notice:minimizeNotice},
   {scope:'dock',messages:['dock-state'],render:dockPage,sync:syncDockControls,notice:dockNotice},

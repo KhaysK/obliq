@@ -101,7 +101,7 @@ const views = [
   "weather",
   "organizer",
   "icons",
-  "panel",
+  "tools",
   "taskbar",
   "minimize",
   "radial",

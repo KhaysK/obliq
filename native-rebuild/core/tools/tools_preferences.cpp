@@ -1,4 +1,5 @@
 #include "core/tools/tools_preferences.h"
+#include "core/tools/activity.h"
 #include "vendor/nlohmann/json.hpp"
 
 namespace lume::tools {
@@ -14,6 +15,7 @@ std::string EncodeTools(const ToolsPreferences& value) {
     nlohmann::ordered_json json{{"version", 1}, {"enabled", value.enabled}};
     for (std::size_t i = 0; i < ToolCount; ++i) json[ToolNames[i]] = value.on[i];
     json["engine"] = EngineName(value.engine);
+    json["github"] = value.github;
     return json.dump(2);
 }
 ToolsPreferences DecodeTools(std::string_view text) {
@@ -26,6 +28,7 @@ ToolsPreferences DecodeTools(std::string_view text) {
     flag("enabled", out.enabled);
     for (std::size_t i = 0; i < ToolCount; ++i) flag(ToolNames[i], out.on[i]);
     if (const auto at = json.find("engine"); at != json.end() && at->is_string()) ParseEngine(at->get<std::string>(), out.engine);
+    if (const auto at = json.find("github"); at != json.end() && at->is_string() && ValidGitHubName(at->get<std::string>())) out.github = at->get<std::string>();
     return out;
 }
 }

@@ -57,3 +57,21 @@ test('global disconnect settles feature requests while retaining confirmed setti
   assert.equal(disconnected.history,state.history);
   assert.equal(state.taskbarStatus,'saving','the input state remains unchanged');
 });
+
+import {initialTools,toolKeys,toolsAction,toolsPage,validToolsCommand,validToolsState} from '../tools.js';
+test('tools: the state of the program is checked, commands follow the switches',()=>{
+  const {on,...rest}=initialTools();
+  const message={version:1,type:'tools-state',...rest,on:{...on,search:true},enabled:true,running:true,error:''};
+  assert.equal(validToolsState(message),true);
+  for(const wrong of [{...message,extra:1},{...message,on:{}},{...message,engine:'x'},{...message,github:'a b'},{...message,error:'?'}])assert.equal(validToolsState(wrong),false);
+  const state=reduceSystemFeatureState(initialSystemFeatureState(),{type:'host',message});
+  assert.equal(state.toolsStatus,'idle');assert.equal(state.tools.on.search,true);
+  const sent=[];const send=(action,fields)=>sent.push([action,fields]);
+  assert.equal(toolsAction('tools-set-search',state,send),true);assert.equal(toolsAction('tools-claude',state,send),true);
+  assert.equal(toolsAction('tools-toggle',state,send),false);assert.equal(toolsAction('dock-toggle',state,send),false);
+  assert.deepEqual(sent,[['set',{key:'search',value:false}],['claude',{value:true}]]);
+  for(const [action,fields] of sent)assert.equal(validToolsCommand(action,fields),true);
+  assert.equal(validToolsCommand('set',{key:'github',value:'a/b'}),false);assert.equal(validToolsCommand('set',{key:'evil',value:true}),false);
+  for(const tab of ['settings','details'])assert.match(toolsPage(state,tab),/data-settings-scope="tools"/);
+  for(const key of toolKeys)assert.match(toolsPage(state),new RegExp(`tools-set-${key}`));
+});

@@ -24,7 +24,7 @@
 #include <string>
 
 namespace lume::shell {
-enum class ManagerPage { Home,Clock,Calendar,Performance,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments,About };
+enum class ManagerPage { Home,Clock,Calendar,Performance,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments,About,Tools };
 struct DesktopApplicationOptions {
     // Explicit paths are required. Production resolves them in RunDesktopApplication;
     // same-process verification supplies paths below its own build-artifacts folder.
@@ -45,8 +45,8 @@ struct DesktopApplicationOptions {
     DockSessionOptions dock;
     std::string desktopIconsPreferencesPath;
     platform::windows::TaskbarPaths taskbarPaths;
-    std::string panelPreferencesPath;
-    std::wstring panelProgram,panelData;
+    std::string toolsPreferencesPath,screenTimePreferencesPath,gitHubPreferencesPath;
+    std::wstring toolsData;
     std::string minimizePreferencesPath;
     std::string diagnosticsPath;
     WallpaperSessionOptions wallpaperOptions;

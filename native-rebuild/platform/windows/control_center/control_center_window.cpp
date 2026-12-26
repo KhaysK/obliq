@@ -3,10 +3,13 @@
 #include "platform/windows/dock/dock_popup_bounds.h"
 #include "platform/windows/control_center/system_controls.h"
 #include "platform/windows/control_center/network_controls.h"
+#include "platform/windows/control_center/program_controls.h"
 #include "platform/windows/control_center/panel_worker.h"
 #include "platform/windows/material/material_api.h"
 #include "platform/windows/material/widget_material_runtime.h"
+#include "platform/windows/organizer/organizer_icons.h"
 #include "platform/windows/widget_ui/layered_surface.h"
+#include "platform/windows/widget_ui/style.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/calendar/calendar_todo_ui.h"
 #include "platform/windows/rounded_window_surface.h"
@@ -28,11 +31,12 @@ namespace {
 using Json = nlohmann::json;
 constexpr wchar_t kClass[]=L"LumeControlCenter", kPasswordClass[]=L"LumeControlCenterPassword";
 constexpr UINT kState=WM_APP+0x6f6, kAction=WM_APP+0x6f8,kDismiss=WM_APP+0x6f9;
-constexpr UINT kBluetoothState=WM_APP+0x6fb;
+constexpr UINT kBluetoothState=WM_APP+0x6fb,kIcons=WM_APP+0x6fc;
 constexpr UINT_PTR kRefreshTimer=1,kContactTimer=2,kMaterialStartTimer=3;
-constexpr int kWidth=372,kHeight=380,kGap=12;
-constexpr float kCornerRadius=22.f;
+constexpr int kWidth=372,kHeight=380,kExtrasHeight=42,kGap=12;
+float CornerRadius(){return style::Current().window;}
 std::atomic<bool> english{false};
+ControlCenterWindow::Extras& SharedExtras(){static ControlCenterWindow::Extras value;return value;} // UI thread only.
 std::atomic<ULONGLONG> lastDismiss{0};
 std::string Utf8(std::wstring_view value){return lume::text::Utf8(value);}
 std::wstring Wide(std::string_view value){return lume::text::Wide(value);}
@@ -95,9 +99,12 @@ struct Worker {
             else if (job.key == "output" && v.is_string()) cc::SetOutput(Wide(v.get<std::string>()));
             else if (job.key == "display" && v.is_string()) display = Wide(v.get<std::string>());
             else if (job.key == "brightness" && v.is_number_integer()) cc::SetBrightness(display, v.get<int>());
+            else if (job.key == "program-volume" && v.is_object()) cc::SetProgramVolume(Wide(v.value("id", std::string{})), v.value("level", 100));
+            else if (job.key == "program-mute" && v.is_object()) cc::SetProgramMute(Wide(v.value("id", std::string{})), v.value("muted", false));
+            else if (job.key == "power" && v.is_string()) cc::SetPowerMode(v == "saver" ? cc::PowerMode::Saver : v == "performance" ? cc::PowerMode::Performance : cc::PowerMode::Balanced);
             else if (job.key == "view" && v.is_string()) {
                 view = v.get<std::string>();
-                if (view != "wifi" && view != "bluetooth") view.clear();
+                if (view != "wifi" && view != "bluetooth" && view != "programs") view.clear();
                 if (view == "wifi") cc::ScanNetworks();
             }
             else if (job.key == "scan") cc::ScanNetworks();
@@ -120,6 +127,15 @@ struct Worker {
             char accent[8]{};
             std::snprintf(accent, sizeof(accent), "#%06x", static_cast<unsigned>(cc::AccentColor() & 0xffffff));
             encoded["accent"] = accent;
+            const auto power = cc::ReadPowerMode();
+            encoded["power"] = {{"available", power != cc::PowerMode::None},
+                {"mode", power == cc::PowerMode::Saver ? "saver" : power == cc::PowerMode::Performance ? "performance" : "balanced"}};
+            if (view == "programs") {
+                auto rows = nlohmann::json::array();
+                for (const auto& row : cc::ProgramVolumes())
+                    rows.push_back({{"id", Utf8(row.program)}, {"name", Utf8(row.name)}, {"volume", row.volume}, {"muted", row.muted}, {"playing", row.playing}});
+                encoded["programs"] = std::move(rows);
+            }
             if (joinStatus == "started") {
                 if (cc::ConnectedTo(joining)) joinStatus = "connected";
                 else if (GetTickCount64() > joinDeadline) { cc::ForgetCreatedProfile(joining);joinStatus = "failed"; }
@@ -207,6 +223,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
     bool closing=false,shown=false,fresh=false,haveState=false,en=false,solidFallback=false;
     int pressed=-1,focus=-1,scroll=0,pickerScroll=0;
     std::string page,picker,dragging,passwordSsid;
+    Json programRow;Extras extras;OrganizerIconCache icons;
     ULONGLONG lastFullRead=0;
     float opacity=1;
     POINT cursor{};
@@ -284,6 +301,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
     }
     bool On(const std::string& key){const auto group=Group(key.c_str());return Value(key,group.value("on",false)).get<bool>();}
     std::uint32_t Accent()const{
+        if(const auto own=style::Current().accent)return own;
         const auto text=state.value("accent",std::string{});
         if(text.size()==7&&text[0]=='#'){unsigned color=0;if(std::sscanf(text.c_str()+1,"%x",&color)==1)return color&0xffffff;}
         return 0x0067c0;
@@ -293,7 +311,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
     void Push(std::string key,Json value){
         if(!shown||!workerGeneration)return;
         if(bluetoothWorker&&(key=="pair"||key=="retry-devices")){ReadBluetooth(std::move(key),std::move(value));return;}
-        if(key=="volume"||key=="brightness"||key=="mute"||key=="wifi"||key=="bluetooth"||key=="hotspot"||key=="airplane")
+        if(key=="volume"||key=="brightness"||key=="mute"||key=="wifi"||key=="bluetooth"||key=="hotspot"||key=="airplane"||key=="power")
             pending[key]={value,GetTickCount64()+2500};
         if(key=="bluetooth")StopBluetooth();
         worker->Push(workerGeneration,{std::move(key),std::move(value)});
@@ -306,7 +324,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         InflateRect(&area,-margin,-margin);
         const auto inside=SpaceInsideDock(area,anchor,edge,MulDiv(kGap,dpi,96));
         const LONG width=std::min<LONG>(MulDiv(kWidth,dpi,96),area.right-area.left);
-        const LONG height=std::min<LONG>(MulDiv(kHeight,dpi,96),area.bottom-area.top);
+        const LONG height=std::min<LONG>(MulDiv(kHeight+(ExtrasShown()?kExtrasHeight:0),dpi,96),area.bottom-area.top);
         const bool fits=inside.right-inside.left>=width&&inside.bottom-inside.top>=height;
         const auto origin=DockPopupOrigin(fits?inside:area,anchor,edge,width,height);
         SetWindowPos(window,HWND_TOPMOST,origin.x,origin.y,width,height,SWP_NOACTIVATE);
@@ -316,7 +334,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         LumeMaterialParameters parameters{};parameters.size=sizeof(parameters);parameters.owner=window;
         parameters.frosted=look==Material::Frosted;parameters.opticalProfile=look==Material::Frosted?1u:3u;
         parameters.studioScope=lume::platform::windows::glass_scope::Dock; // Opened from the Dock: one glass with it.
-        parameters.opacityEnabled=1;parameters.opacity=opacity;parameters.lightForeground=1;parameters.cornerRadius=kCornerRadius;
+        parameters.opacityEnabled=1;parameters.opacity=opacity;parameters.lightForeground=1;parameters.cornerRadius=CornerRadius();
         RECT rect{};GetClientRect(window,&rect);
         parameters.contentEnabled=1;parameters.contentWidth=rect.right*96.f/Dpi();parameters.contentHeight=rect.bottom*96.f/Dpi();
         parameters.contentPixels=lastFrame.pixels.data();parameters.contentPixelWidth=lastFrame.width;parameters.contentPixelHeight=lastFrame.height;parameters.contentGeneration=contentGeneration;
@@ -336,47 +354,54 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             while(low<high){const auto middle=(low+high+1)/2;if(canvas->MeasureText(display.substr(0,middle)+ellipsis,size,bold)<=rect.width)low=middle;else high=middle-1;}
             if(low&&display[low-1]>=0xd800&&display[low-1]<=0xdbff)--low;display=display.substr(0,low)+ellipsis;
         }
-        if(UseGlass()&&look==Material::Liquid){auto shadow=rect;shadow.y+=1;canvas->Text(display,shadow,size,0x000000,alpha*.5f,bold,align);}
-        canvas->Text(display,rect,size,0xffffff,alpha,bold,align);
+        const auto& s=style::Current();
+        if(s.textShadow&&UseGlass()&&look==Material::Liquid){auto shadow=rect;shadow.y+=1;canvas->Text(display,shadow,size,0x000000,alpha*.5f,bold,align);}
+        canvas->Text(display,rect,size,s.text,alpha,bold,align);
     }
-    void Panel(WidgetRect rect,float radius,float alpha=.075f){canvas->Rounded(rect,radius,UseGlass()&&look==Material::Liquid?0x121418:0xffffff,UseGlass()&&look==Material::Liquid?.34f:alpha);}
+    void Panel(WidgetRect rect,float radius,float alpha=.075f){const auto& s=style::Current();const bool veil=UseGlass()&&look==Material::Liquid;canvas->Rounded(rect,radius,veil?s.veil:s.ink,veil?s.veilAlpha:alpha*(s.row/.075f));}
     void Glyph(const std::string& key,float x,float y,float alpha=1,int level=4){
-        auto& c=*canvas;const auto line=[&](float a,float b,float d,float e,float thickness=1.6f){c.Line(x+a,y+b,x+d,y+e,0xffffff,alpha,thickness);};
+        auto& c=*canvas;const auto ink=style::Current().text;const auto line=[&](float a,float b,float d,float e,float thickness=1.6f){c.Line(x+a,y+b,x+d,y+e,ink,alpha,thickness);};
         if(key=="wifi"){
-            for(int i=0;i<3;++i)c.AnnularSector(x+10,y+16,static_cast<float>(3+i*4),static_cast<float>(4.6+i*4),-45,90,0xffffff,alpha*(level>=i+2?1.f:.28f));
-            c.Ellipse({x+8.4f,y+14.4f,3.2f,3.2f},0xffffff,alpha);
+            for(int i=0;i<3;++i)c.AnnularSector(x+10,y+16,static_cast<float>(3+i*4),static_cast<float>(4.6+i*4),-45,90,ink,alpha*(level>=i+2?1.f:.28f));
+            c.Ellipse({x+8.4f,y+14.4f,3.2f,3.2f},ink,alpha);
         }else if(key=="bluetooth"){line(9,1,9,19);line(9,1,16,7);line(16,7,4,17);line(4,3,16,13);line(16,13,9,19);}
-        else if(key=="hotspot"){c.Ellipse({x+8,y+8,4,4},0xffffff,alpha);c.AnnularSector(x+10,y+10,5,6.5f,20,140,0xffffff,alpha);c.AnnularSector(x+10,y+10,5,6.5f,200,140,0xffffff,alpha);c.AnnularSector(x+10,y+10,9,10.5f,20,140,0xffffff,alpha);c.AnnularSector(x+10,y+10,9,10.5f,200,140,0xffffff,alpha);}
-        else if(key=="airplane"){c.Polygon({x+9,y+1,x+11,y+1,x+12,y+8,x+19,y+12,x+19,y+14,x+11,y+12,x+11,y+17,x+14,y+19,x+14,y+20,x+10,y+19,x+6,y+20,x+6,y+19,x+9,y+17,x+9,y+12,x+1,y+14,x+1,y+12,x+8,y+8},0xffffff,alpha);}
-        else if(key=="sun"){c.AnnularSector(x+10,y+10,3,4.5f,0,360,0xffffff,alpha);for(int i=0;i<8;++i){const float angle=i*3.14159265f/4;c.Line(x+10+7*std::cos(angle),y+10+7*std::sin(angle),x+10+10*std::cos(angle),y+10+10*std::sin(angle),0xffffff,alpha,1.5f);}}
-        else if(key=="volume"||key=="muted"){c.Polygon({x+2,y+7,x+6,y+7,x+11,y+3,x+11,y+17,x+6,y+13,x+2,y+13},0xffffff,alpha);if(key=="muted"){line(14,7,19,13);line(19,7,14,13);}else{c.AnnularSector(x+9,y+10,5,6.5f,45,90,0xffffff,alpha);c.AnnularSector(x+9,y+10,9,10.5f,45,90,0xffffff,alpha);}}
+        else if(key=="hotspot"){c.Ellipse({x+8,y+8,4,4},ink,alpha);c.AnnularSector(x+10,y+10,5,6.5f,20,140,ink,alpha);c.AnnularSector(x+10,y+10,5,6.5f,200,140,ink,alpha);c.AnnularSector(x+10,y+10,9,10.5f,20,140,ink,alpha);c.AnnularSector(x+10,y+10,9,10.5f,200,140,ink,alpha);}
+        else if(key=="airplane"){c.Polygon({x+9,y+1,x+11,y+1,x+12,y+8,x+19,y+12,x+19,y+14,x+11,y+12,x+11,y+17,x+14,y+19,x+14,y+20,x+10,y+19,x+6,y+20,x+6,y+19,x+9,y+17,x+9,y+12,x+1,y+14,x+1,y+12,x+8,y+8},ink,alpha);}
+        else if(key=="sun"){c.AnnularSector(x+10,y+10,3,4.5f,0,360,ink,alpha);for(int i=0;i<8;++i){const float angle=i*3.14159265f/4;c.Line(x+10+7*std::cos(angle),y+10+7*std::sin(angle),x+10+10*std::cos(angle),y+10+10*std::sin(angle),ink,alpha,1.5f);}}
+        else if(key=="volume"||key=="muted"){c.Polygon({x+2,y+7,x+6,y+7,x+11,y+3,x+11,y+17,x+6,y+13,x+2,y+13},ink,alpha);if(key=="muted"){line(14,7,19,13);line(19,7,14,13);}else{c.AnnularSector(x+9,y+10,5,6.5f,45,90,ink,alpha);c.AnnularSector(x+9,y+10,9,10.5f,45,90,ink,alpha);}}
         else if(key=="back"){line(13,3,6,10);line(6,10,13,17);}
         else if(key=="right"){line(7,4,13,10);line(13,10,7,16);}
-        else if(key=="settings"){c.AnnularSector(x+10,y+10,6,8,0,360,0xffffff,alpha);c.AnnularSector(x+10,y+10,2,3.5f,0,360,0xffffff,alpha);for(int i=0;i<8;++i){const float a=i*3.14159265f/4;c.Line(x+10+7*std::cos(a),y+10+7*std::sin(a),x+10+10*std::cos(a),y+10+10*std::sin(a),0xffffff,alpha,3);}}
+        else if(key=="settings"){c.AnnularSector(x+10,y+10,6,8,0,360,ink,alpha);c.AnnularSector(x+10,y+10,2,3.5f,0,360,ink,alpha);for(int i=0;i<8;++i){const float a=i*3.14159265f/4;c.Line(x+10+7*std::cos(a),y+10+7*std::sin(a),x+10+10*std::cos(a),y+10+10*std::sin(a),ink,alpha,3);}}
     }
     void Button(WidgetRect rect,const std::wstring& text,std::string key,Json value={},bool enabled=true){
-        Panel(rect,10,enabled?.08f:.03f);Text(text,{rect.x+8,rect.y,rect.width-16,rect.height},12,enabled?1.f:.4f,false,WidgetTextAlign::Center);
+        Panel(rect,style::Current().control,enabled?.08f:.03f);Text(text,{rect.x+8,rect.y,rect.width-16,rect.height},12,enabled?1.f:.4f,false,WidgetTextAlign::Center);
         Hit(rect,std::move(key),std::move(value),enabled);
     }
     void Tile(float x,float y,const std::string& key,const std::wstring& title,const std::wstring& subtitle,bool detail){
         const bool available=Available(key.c_str()),on=On(key);const float alpha=available?1.f:.45f;
-        if(on&&available)canvas->Rounded({x,y,165,72},18,Accent());else Panel({x,y,165,72},18);
-        canvas->Ellipse({x+12,y+19,34,34},0xffffff,.10f*alpha);Glyph(key,x+19,y+26,alpha);
+        if(on&&available)canvas->Rounded({x,y,165,72},style::Current().tile,Accent());else Panel({x,y,165,72},style::Current().tile);
+        canvas->Ellipse({x+12,y+19,34,34},style::Current().ink,.10f*alpha);Glyph(key,x+19,y+26,alpha);
         Text(title,{x+56,y+14,detail?70.f:100.f,24},13.5f,alpha,true);
         Text(subtitle,{x+56,y+41,detail?70.f:100.f,18},11.5f,alpha*.68f);
         Hit({x,y,detail?127.f:165.f,72},key,!on,available);
-        if(detail){canvas->Line(x+127,y+1,x+127,y+71,0xffffff,.1f);Glyph("right",x+136,y+26,1.f);
+        if(detail){canvas->Line(x+127,y+1,x+127,y+71,style::Current().ink,style::Current().divider);Glyph("right",x+136,y+26,1.f);
             Hit({x+127,y,38,72},"page",key);}
+    }
+    // Every slider here runs from x=64 for 225 units: SetSlider counts on it.
+    void Track(float y,int value,float alpha){
+        const auto& s=style::Current();
+        canvas->Rounded({64,y,225,6},3,s.ink,s.track*alpha);canvas->Rounded({64,y,225*value/100.f,6},3,Accent(),alpha);
+        canvas->Ellipse({55+225*value/100.f,y-6,18,18},s.text,alpha<1?.6f:1);
     }
     void Slider(float y,const char* key,const char* group,const std::string& glyph){
         const auto info=Group(group);const bool available=fresh&&info.value("available",false);
-        Panel({16,y,340,40},14,available?.06f:.04f);
+        Panel({16,y,340,40},style::Current().item,available?.06f:.04f);
         const bool muted=std::string(key)=="volume"&&Value("mute",info.value("muted",false)).get<bool>();
         Glyph(muted?"muted":glyph,28,y+10,available?1.f:.45f);
         if(!available){Text(std::string(key)=="volume"?T(L"Нет устройства вывода звука",L"No audio output"):T(L"Яркость экрана не регулируется",L"Brightness unavailable"),{62,y,280,40},12,.45f);return;}
         const int value=std::clamp(Value(key,info.value(std::string(key)=="volume"?"volume":"level",0)).get<int>(),0,100);
-        canvas->Rounded({64,y+17,225,6},3,0xffffff,.18f);canvas->Rounded({64,y+17,225*value/100.f,6},3,Accent());
-        canvas->Ellipse({55+225*value/100.f,y+11,18,18},0xffffff);Text(std::to_wstring(value)+L"%",{300,y,44,40},12,.7f,false,WidgetTextAlign::Right);
+        Track(y+17,value,1);
+Text(std::to_wstring(value)+L"%",{300,y,44,40},12,.7f,false,WidgetTextAlign::Right);
         Hit({55,y+3,243,34},std::string("slider:")+key,{},available);
         if(std::string(key)=="volume")Hit({20,y+4,32,32},"mute",!muted);
     }
@@ -405,10 +430,19 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             const auto choices=group.value(list,Json::array());std::wstring name;
             for(const auto& item:choices)if(item.value("id",std::string{})==group.value(key,std::string{}))name=Wide(item.value("name",std::string{}));
             Button({16+i*175.f,330,165,34},name.empty()?(i?T(L"Экран",L"Display"):T(L"Вывод звука",L"Audio output")):name,"picker",key,!choices.empty()&&fresh);}
+        if(ExtrasShown()){
+            // The tools: as many as are switched on share the row.
+            const int count=(extras.mixer?1:0)+(extras.power?1:0)+(extras.pickColor?1:0);const float gap=10,width=(340-gap*static_cast<float>(count-1))/static_cast<float>(count);float x=16;
+            const auto tool=[&](const std::wstring& title,std::string key,Json value,bool enabled){Button({x,372,width,34},title,std::move(key),std::move(value),enabled);x+=width+gap;};
+            if(extras.mixer)tool(count==3?T(L"Программы",L"Apps"):T(L"Громкость программ",L"Volume of each app"),"page","programs",fresh&&Group("audio").value("available",false));
+            if(extras.power)tool(PowerName(PowerNow()),"picker","power",fresh&&Group("power").value("available",false));
+            if(extras.pickColor)tool(count==3?T(L"Пипетка",L"Colour"):T(L"Цвет с экрана",L"Pick a colour"),"pick-color",{},true);
+        }
         if(!picker.empty()){
-            const auto group=Group(picker=="output"?"audio":"brightness");const auto choices=group.value(picker=="output"?"outputs":"displays",Json::array());
-            const auto count=std::min<std::size_t>(choices.size(),8);pickerScroll=std::clamp(pickerScroll,0,std::max(0,static_cast<int>(choices.size())-8));const float y=326-static_cast<float>(count)*36;
-            canvas->Rounded({20,y-4,332,static_cast<float>(count)*36+8},14,0x2a2a30);
+            const auto group=Group(picker=="output"?"audio":"brightness");
+            const auto choices=picker=="power"?PowerChoices():group.value(picker=="output"?"outputs":"displays",Json::array());
+            const auto count=std::min<std::size_t>(choices.size(),8);pickerScroll=std::clamp(pickerScroll,0,std::max(0,static_cast<int>(choices.size())-8));const float y=(picker=="power"?368.f:326.f)-static_cast<float>(count)*36;
+            canvas->Rounded({20,y-4,332,static_cast<float>(count)*36+8},style::Current().item,style::Current().popup);
             for(std::size_t i=0;i<count;++i){const auto& choice=choices[i+static_cast<std::size_t>(pickerScroll)];Button({24,y+i*36.f,324,34},Wide(choice.value("name",std::string{})),picker,choice.value("id",std::string{}));}
         }
     }
@@ -451,8 +485,46 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             else if(row.value("canPair",false))Button({270,y+6,76,32},T(L"Сопряжение",L"Pair"),"pair",row.value("id",std::string{}));
         }
     }
+    bool ExtrasShown()const{return extras.mixer||extras.power||extras.pickColor;}
+    std::string PowerNow(){return Value("power",Group("power").value("mode",std::string("balanced"))).get<std::string>();}
+    std::wstring PowerName(const std::string& id)const{
+        return id=="saver"?T(L"Экономия",L"Power saver"):id=="performance"?T(L"Мощность",L"Performance"):T(L"Баланс",L"Balanced");
+    }
+    Json PowerChoices()const{
+        auto out=Json::array();
+        out.push_back({{"id","saver"},{"name",Utf8(T(L"Экономия: тише и дольше от батареи",L"Power saver: quieter, longer on battery"))}});
+        out.push_back({{"id","balanced"},{"name",Utf8(T(L"Баланс",L"Balanced"))}});
+        out.push_back({{"id","performance"},{"name",Utf8(T(L"Мощность: для игр и тяжёлых программ",L"Performance: for games and heavy apps"))}});
+        return out;
+    }
+    void Programs(float height){
+        Glyph("back",20,22);Hit({16,16,32,32},"back");
+        Text(T(L"Громкость программ",L"Volume of each app"),{60,16,280,32},16,1,true);
+        const auto rows=state.value("programs",Json::array());
+        const float footer=height-44;
+        Button({16,footer,340,34},settingsFailed?T(L"Не удалось открыть параметры. Повторить",L"Couldn't open settings. Retry"):T(L"Параметры звука Windows",L"Windows sound settings"),"settings","sound");
+        const int total=static_cast<int>(rows.size()),visible=std::max(1,static_cast<int>((footer-54)/62));scroll=std::clamp(scroll,0,std::max(0,total-visible));
+        if(!state.contains("programs")||rows.empty()){
+            Text(state.contains("programs")?T(L"Сейчас ни одна программа не издаёт звук",L"No app is using sound now"):T(L"Читаем…",L"Loading…"),{16,54,340,std::max(20.f,footer-54)},13,.65f,false,WidgetTextAlign::Center);return;
+        }
+        std::vector<std::wstring> paths;
+        for(const auto& row:rows)if(const auto id=row.value("id",std::string{});!id.empty())paths.push_back(Wide(id));
+        const HWND target=window;icons.SetPaths(paths,[target]{PostMessageW(target,kIcons,0,0);},32);
+        for(int i=0;i<visible&&i+scroll<total;++i){
+            const auto& row=rows[static_cast<std::size_t>(i+scroll)];const float y=54+i*62.f;const auto id=row.value("id",std::string{});
+            const bool muted=Value("program-mute:"+id,row.value("muted",false)).get<bool>();
+            const int value=std::clamp(Value("program-volume:"+id,row.value("volume",100)).get<int>(),0,100);
+            Panel({16,y,340,56},style::Current().item,row.value("playing",false)?.1f:.06f);
+            if(const auto icon=id.empty()?nullptr:icons.Find(Wide(id)))canvas->ImageBitmap(icon,{27,y+16,24,24},muted?.4f:1);else Glyph(muted?"muted":"volume",29,y+18);
+            Text(id.empty()?T(L"Звуки Windows",L"Windows sounds"):Wide(row.value("name",std::string{})),{64,y+5,225,22},13,1,true);
+            Track(y+36,value,muted?.4f:1);
+            Text(muted?T(L"без звука",L"muted"):std::to_wstring(value)+L"%",{292,y+5,54,22},11.5f,.65f,false,WidgetTextAlign::Right);
+            Hit({55,y+27,243,27},"slider:program",row);
+            Hit({18,y+4,40,48},"program-mute",Json{{"id",id},{"muted",!muted}});
+        }
+    }
     void ChangePage(std::string target){
-        StopBluetooth();
+        StopBluetooth();if(target=="programs")state.erase("programs");
         page=std::move(target);picker.clear();scroll=0;settingsFailed=false;
         pressed=focus=-1;pressedTarget.reset();Push("view",page);ReadBluetooth();
     }
@@ -460,10 +532,10 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         if(!window||closing||!shown||!canvas)return false;
         RECT client{};GetClientRect(window,&client);const float width=client.right*96.f/Dpi(),height=client.bottom*96.f/Dpi();
         if(!canvas->Begin(width,height,Dpi()))return false;
-        if(look==Material::Acrylic) PaintAcrylic(*canvas,window,glass_scope::Dock,{0,0,width,height},kCornerRadius);
-        else canvas->Rounded({0,0,width,height},kCornerRadius,UseGlass()?0x000000:0x1e1e22,UseGlass()?.004f:1.f);
-        hits.clear();if(page.empty())Main();else Details(height);
-        if(focus>=0&&static_cast<std::size_t>(focus)<hits.size()){const auto r=hits[static_cast<std::size_t>(focus)].rect;canvas->Line(r.x,r.y+r.height-2,r.x+r.width,r.y+r.height-2,0x8ea5ff,1,2);}
+        if(look==Material::Acrylic) PaintAcrylic(*canvas,window,glass_scope::Dock,{0,0,width,height},CornerRadius());
+        else canvas->Rounded({0,0,width,height},CornerRadius(),UseGlass()?0x000000:style::Current().panel,UseGlass()?.004f:1.f);
+        hits.clear();if(page.empty())Main();else if(page=="programs")Programs(height);else Details(height);
+        if(focus>=0&&static_cast<std::size_t>(focus)<hits.size()){const auto r=hits[static_cast<std::size_t>(focus)].rect;canvas->Line(r.x,r.y+r.height-2,r.x+r.width,r.y+r.height-2,style::Current().focus,1,2);}
         WidgetBitmap bitmap;if(!canvas->Finish(bitmap))return false;lastFrame=std::move(bitmap);
         if(UseGlass()){
             // The material presents glass and controls in the same frame. The
@@ -489,9 +561,15 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         const bool ready=status.frameReady&&status.frames;
         if(status.failed||(expired&&!ready))Fallback();else if(ready)KillTimer(window,kMaterialStartTimer);
     }
+    void SetProgram(int value){
+        if(!programRow.is_object())return;
+        const auto id=programRow.value("id",std::string{});pending["program-volume:"+id]={value,GetTickCount64()+2500};
+        if(value>0)pending["program-mute:"+id]={false,GetTickCount64()+2500};
+        Push("program-volume",{{"id",id},{"level",value}});
+    }
     void SetSlider(const std::string& key,float x){
         const auto value=std::clamp(static_cast<int>(std::lround((x-64)*100/225)),0,100);
-        Push(key,value);Render();
+        if(key=="program")SetProgram(value);else Push(key,value);Render();
     }
     void ClosePassword(){
         const auto old=passwordWindow;passwordWindow=nullptr;passwordEdit=nullptr;passwordSsid.clear();
@@ -561,7 +639,10 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         else if(key=="network"){
             const auto& row=hit.value;const auto ssid=row.value("ssid",std::string{});
             if(row.value("secured",false)&&!row.value("known",false))Password(ssid);else Push("connect",{{"ssid",ssid}});
-        }else {Push(key,key=="disconnect"?Json{}:hit.value);if(key=="output"||key=="display")picker.clear();}
+        }
+        else if(key=="pick-color"){const auto pick=extras.pickColor;Close();if(pick)pick();return;}
+        else if(key=="program-mute"){pending["program-mute:"+hit.value.value("id",std::string{})]={hit.value.value("muted",false),GetTickCount64()+2500};Push(key,hit.value);}
+        else {Push(key,key=="disconnect"?Json{}:hit.value);if(key=="output"||key=="display"||key=="power")picker.clear();}
         Render();
     }
     void Close(){
@@ -570,11 +651,11 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         if(workerGeneration)worker->Unbind(std::exchange(workerGeneration,0));
         StopBluetooth();
         if(GetCapture()==window)ReleaseCapture();dragging.clear();pressedTarget.reset();
-        material.Detach();canvas.reset();surface.Release();lastFrame={};inputMask={};hits.clear();pending.clear();fresh=haveState;
+        icons.Suspend();material.Detach();canvas.reset();surface.Release();lastFrame={};inputMask={};hits.clear();pending.clear();fresh=haveState;
     }
     bool Show(){
         settingsFailed=false;
-        if(!window||closing)return false;shown=true;solidFallback=false;en=english.load();page.clear();picker.clear();scroll=0;pressed=focus=-1;fresh=haveState;
+        if(!window||closing)return false;shown=true;solidFallback=false;en=english.load();extras=SharedExtras();page.clear();picker.clear();scroll=0;pressed=focus=-1;fresh=haveState;
         BindWorker();canvas=std::make_unique<WidgetCanvas>();opacity=1.f;Place();
         if(!Render()){Close();return false;}
         const auto target=window;ShowWindow(target,SW_SHOW);if(closing||!IsWindow(target))return false;SetForegroundWindow(target);
@@ -597,7 +678,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         case WM_ERASEBKGND:return 1;
         case WM_PRINTCLIENT:if(!self->lastFrame.pixels.empty()){const auto& frame=self->lastFrame;BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=static_cast<LONG>(frame.width);info.bmiHeader.biHeight=-static_cast<LONG>(frame.height);info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;SetDIBitsToDevice(reinterpret_cast<HDC>(wp),0,0,frame.width,frame.height,0,0,0,frame.height,frame.pixels.data(),&info,DIB_RGB_COLORS);}return 0;
         case WM_LBUTTONDOWN:{const auto p=point();self->pressed=self->HitAt(static_cast<float>(p.x),static_cast<float>(p.y));self->focus=self->pressed;
-            self->pressedTarget.reset();if(self->pressed>=0){const auto hit=self->hits[static_cast<std::size_t>(self->pressed)];self->pressedTarget=hit;if(hit.enabled&&hit.key.rfind("slider:",0)==0){self->dragging=hit.key.substr(7);SetCapture(hwnd);self->SetSlider(self->dragging,static_cast<float>(p.x));}}return 0;}
+            self->pressedTarget.reset();if(self->pressed>=0){const auto hit=self->hits[static_cast<std::size_t>(self->pressed)];self->pressedTarget=hit;if(hit.enabled&&hit.key.rfind("slider:",0)==0){self->dragging=hit.key.substr(7);self->programRow=hit.value;SetCapture(hwnd);self->SetSlider(self->dragging,static_cast<float>(p.x));}}return 0;}
         case WM_MOUSEMOVE:if(!self->dragging.empty()){self->SetSlider(self->dragging,static_cast<float>(point().x));}return 0;
         case WM_LBUTTONUP:{if(!self->dragging.empty()){self->SetSlider(self->dragging,static_cast<float>(point().x));self->dragging.clear();ReleaseCapture();self->pressed=-1;return 0;}
             const auto p=point();const auto hit=self->HitAt(static_cast<float>(p.x),static_cast<float>(p.y));const auto previous=std::exchange(self->pressed,-1);
@@ -612,7 +693,9 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
                 for(int i=0;i<count;++i){self->focus=self->focus<0?(previous?count-1:0):(self->focus+(previous?count-1:1))%count;
                     if(self->hits[static_cast<std::size_t>(self->focus)].enabled)break;}self->Render();}
             else if((wp==VK_LEFT||wp==VK_RIGHT||wp==VK_UP||wp==VK_DOWN||wp==VK_HOME||wp==VK_END)&&self->focus>=0&&static_cast<std::size_t>(self->focus)<self->hits.size()){
-                const auto hit=self->hits[static_cast<std::size_t>(self->focus)];if(hit.enabled&&hit.key.rfind("slider:",0)==0){const auto key=hit.key.substr(7);const auto info=self->Group(key=="volume"?"audio":"brightness");
+                const auto hit=self->hits[static_cast<std::size_t>(self->focus)];if(hit.enabled&&hit.key.rfind("slider:",0)==0){const auto key=hit.key.substr(7);if(key=="program"){self->programRow=hit.value;const auto id=hit.value.value("id",std::string{});
+                        const int now=self->Value("program-volume:"+id,hit.value.value("volume",100)).get<int>();self->SetProgram(wp==VK_HOME?0:wp==VK_END?100:std::clamp(now+((wp==VK_RIGHT||wp==VK_UP)?2:-2),0,100));self->Render();return 0;}
+                    const auto info=self->Group(key=="volume"?"audio":"brightness");
                     const int current=self->Value(key,info.value(key=="volume"?"volume":"level",0)).get<int>();
                     self->Push(key,wp==VK_HOME?0:wp==VK_END?100:std::clamp(current+((wp==VK_RIGHT||wp==VK_UP)?1:-1),0,100));self->Render();}}
             else if((wp==VK_RETURN||wp==VK_SPACE)&&self->focus>=0&&static_cast<std::size_t>(self->focus)<self->hits.size()){const auto action=self->hits[static_cast<std::size_t>(self->focus)];self->Activate(action);}return 0;
@@ -629,6 +712,7 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             else if(wp==kMaterialStartTimer&&self->shown)self->CheckMaterial(true);return 0;
         case LumeAcrylicChangedMessage:if(self->look==Material::Acrylic)self->Render();return 0;
         case LumeMaterialStatusChangedMessage:self->CheckMaterial();return 0;
+        case kIcons:if(self->shown&&self->page=="programs")self->Render();return 0;
         case kBluetoothState:if(self->bluetoothGeneration&&static_cast<cc::PanelWorker::Generation>(wp)==self->bluetoothGeneration){
             auto value=Json::parse(self->bluetoothWorker->Take(self->bluetoothGeneration),nullptr,false);
             if(self->shown&&self->page=="bluetooth"&&self->On("bluetooth")&&value.is_object()){
@@ -651,6 +735,7 @@ ControlCenterWindow::ControlCenterWindow(std::shared_ptr<cc::PanelWorker> worker
     :worker_(std::move(worker)),bluetoothWorker_(std::move(bluetoothWorker)),openSettings_(std::move(openSettings)){}
 ControlCenterWindow::~ControlCenterWindow(){if(impl_)impl_->Destroy();}
 void ControlCenterWindow::SetEnglish(bool value){english=value;}
+void ControlCenterWindow::SetExtras(Extras extras){SharedExtras()=std::move(extras);}
 bool ControlCenterWindow::Create(HINSTANCE instance,HWND owner,RECT anchor,Material look,bool show,dock::Edge edge){
     if(impl_){impl_->Destroy();impl_.reset();}
     auto state=std::make_shared<Impl>();state->instance=instance;state->owner=owner;state->anchor=anchor;state->edge=edge;state->look=look;state->worker=worker_?worker_:SharedWorker();
@@ -660,7 +745,7 @@ bool ControlCenterWindow::Create(HINSTANCE instance,HWND owner,RECT anchor,Mater
     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS)return false;
     const auto window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_TOPMOST|WS_EX_LAYERED,kClass,english?L"Control center":L"Центр управления",WS_POPUP,0,0,1,1,owner,nullptr,instance,state.get());
     if(!window)return false;impl_=state;window_layer::Register(window,window_layer::Kind::ExplicitTool,owner);
-    ConfigureRoundedWindow(window,kCornerRadius*state->Dpi()/96.f,true);
+    ConfigureRoundedWindow(window,CornerRadius()*state->Dpi()/96.f,true);
     return !show||state->Show();
 }
 bool ControlCenterWindow::Prewarm(HINSTANCE instance,HWND owner,Material look){

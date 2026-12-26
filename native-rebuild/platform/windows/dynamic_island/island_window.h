@@ -23,6 +23,8 @@ struct IslandPresentation {
     unsigned remaining = 0;
     bool focusing = false, finished = false, english = false;
 };
+// Drawn signs of the tools; None keeps the bundled icon or the bell.
+enum class IslandGlyph { None, Code, Microphone, Camera, Limits, Timer, Color, Copied, Calendar };
 // Without an activation callback the capsule opens its full message inside
 // the island. App notifications activate their source directly on click.
 struct IslandNotification {
@@ -49,6 +51,21 @@ struct IslandNotification {
     std::function<void()> shown{};
     // Callers with their own retry policy may decline queueing behind another notice.
     bool requireImmediate = false;
+    IslandGlyph glyph = IslandGlyph::None;
+    std::uint32_t tint = 0;      // Of the glyph's disc; zero keeps the usual one.
+    // A picture instead of the icon, and the file that can be dragged out of
+    // the capsule into another program.
+    std::shared_ptr<const WidgetBitmap> picture{};
+    std::wstring dragFile{};
+    // Opens the full message at once instead of the capsule.
+    bool open = false;
+};
+// What the tools have to say all the time, next to whatever else is shown.
+struct IslandSignals {
+    bool microphone = false, camera = false;
+    struct Limit { std::wstring name; int used = 0; };
+    std::vector<Limit> limits;
+    std::function<void()> openLimits;
 };
 enum class IslandSize { Small, Standard, Large };
 enum class IslandShape { Standard, Capsule };
@@ -186,6 +203,7 @@ public:
     bool ShowNotification(const IslandNotification&);
     // Clears both visible and queued notification content immediately.
     void ClearNotifications();
+    void SetSignals(IslandSignals);
     // Repaints after the shared todo store changed.
     void RefreshTodos();
     IslandPage Page() const;
