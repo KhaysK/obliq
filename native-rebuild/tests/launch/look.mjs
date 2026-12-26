@@ -19,6 +19,8 @@ async function page() {
   }
   throw new Error('The main page did not open');
 }
+// A page that stands still must not hold the whole check.
+setTimeout(() => { console.error(`${step}: no answer`); process.exit(1); }, 480000).unref();
 const socket = new WebSocket((await page()).webSocketDebuggerUrl);
 await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail; });
 socket.onclose = () => { console.error('The page was closed'); process.exit(1); };

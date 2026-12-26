@@ -92,6 +92,7 @@ jobs:
         working-directory: native-rebuild
         run: ctest --preset windows-release -R "desktop-icons-(session|persistence)-test"
       - name: Пробный запуск
+        timeout-minutes: 30
         continue-on-error: true
         shell: pwsh
         run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics
