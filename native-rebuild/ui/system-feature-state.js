@@ -82,8 +82,8 @@ export function reduceSystemFeatureState(state,event) {
         minimizeStatus:pending?"saving":failed?"error":m.saved?"saved":m.loadStatus==="recovered"?"recovered":"idle"};
     }
     if(m.type==="tools-state") {
-      const {enabled,running,on,engine,claude,notifications,screenTime,githubWidget,github,island}=m;
-      return {...state,tools:{enabled,running,on:{...on},engine,claude,notifications,screenTime,githubWidget,github,island},toolsError:m.error,toolsStatus:m.error?"error":"idle"};
+      const {version,type,error,...tools}=m;
+      return {...state,tools:{...tools,on:{...tools.on}},toolsError:m.error,toolsStatus:m.error?"error":"idle"};
     }
     if(m.type==="icons-state") {
       const failed=!!m.error || m.loadStatus==="failed" || m.enabled!==m.running;

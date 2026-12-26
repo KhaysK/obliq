@@ -72,4 +72,32 @@ void DrawGitHub(WidgetCanvas& c, float width, float height, const GitHubReading&
     Say(c, (english ? L"in a year: " : L"за год: ") + std::to_wstring(year), {22, 150, 170, 20}, 12.5f, s.secondary);
     Say(c, (english ? L"days in a row: " : L"дней подряд: ") + std::to_wstring(streak), {200, 150, 178, 20}, 12.5f, streak ? .95f : s.secondary, WidgetTextWeight::Normal, WidgetTextAlign::Right);
 }
+void DrawFormula(WidgetCanvas& c, float width, float height, const FormulaReading& r, bool english) {
+    const Scaled scale(c, width, height); const auto& s = style::Current();
+    if (r.season.races.empty() && r.standings.drivers.empty()) {
+        Say(c, english ? L"Formula 1" : L"Формула 1", {22, 16, 200, 20}, 13, s.secondary + .1f);
+        c.WrappedText(r.offline ? (english ? L"No connection. Trying again soon" : L"Нет связи. Скоро попробуем снова") : (english ? L"Loading…" : L"Загружаем…"), {40, 80, 320, 50}, 14, s.text, .85f, WidgetTextWeight::Normal, WidgetTextAlign::Center); return;
+    }
+    const auto* race = lume::tools::NextRace(r.season, r.now);
+    if (race) {
+        const bool on = race->start <= r.now;
+        Say(c, on ? (english ? L"Formula 1 · race" : L"Формула 1 · гонка") : (english ? L"Formula 1 · next race" : L"Формула 1 · ближайшая гонка"), {22, 16, 174, 20}, 12, s.secondary + .1f);
+        c.WrappedText(lume::tools::RaceName(*race, english), {22, 38, 172, 48}, 17, s.text, 1, WidgetTextWeight::Semibold, WidgetTextAlign::Left);
+        Say(c, r.when, {22, 92, 172, 18}, 12.5f, s.secondary + .1f);
+        Say(c, race->timed || on ? lume::tools::TimeUntil(race->start, r.now, english) : L"", {22, 122, 172, 34}, 22, 1, WidgetTextWeight::Semibold);
+    } else {
+        // Between the last race and the next calendar.
+        Say(c, english ? L"Formula 1" : L"Формула 1", {22, 16, 174, 20}, 12, s.secondary + .1f);
+        c.WrappedText(english ? L"The season is over" : L"Сезон закончен", {22, 38, 172, 48}, 17, s.text, 1, WidgetTextWeight::Semibold, WidgetTextAlign::Left);
+        if (!r.standings.drivers.empty()) { Say(c, english ? L"champion" : L"чемпион", {22, 96, 172, 18}, 12.5f, s.secondary); Say(c, lume::tools::DriverName(r.standings.drivers[0], english), {22, 118, 172, 34}, 22, 1, WidgetTextWeight::Semibold); }
+    }
+    c.Line(206, 22, 206, 168, s.ink, s.divider);
+    if (r.standings.drivers.empty()) Say(c, english ? L"No points yet" : L"Очков пока нет", {216, 82, 170, 24}, 13, s.secondary, WidgetTextWeight::Normal, WidgetTextAlign::Center);
+    for (std::size_t i = 0; i < r.standings.drivers.size() && i < 5; ++i) {
+        const auto& driver = r.standings.drivers[i]; const float y = 20 + static_cast<float>(i) * 30;
+        Say(c, std::to_wstring(driver.place), {220, y, 18, 20}, 13, i ? s.secondary : 1.f, WidgetTextWeight::Semibold);
+        Say(c, lume::tools::DriverName(driver, english), {242, y, 92, 20}, 13, .95f, i ? WidgetTextWeight::Normal : WidgetTextWeight::Semibold);
+        Say(c, lume::tools::PointsText(driver.points), {334, y, 46, 20}, 13, i ? s.secondary + .15f : 1.f, WidgetTextWeight::Medium, WidgetTextAlign::Right);
+    }
+}
 }

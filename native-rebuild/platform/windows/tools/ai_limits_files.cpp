@@ -1,4 +1,6 @@
 #include "platform/windows/tools/ai_limits_files.h"
+#include "platform/windows/tools/ai_files.h"
+#include "platform/windows/tools/agent_files.h"
 #include "platform/windows/text_util.h"
 #include "vendor/nlohmann/json.hpp"
 #include <windows.h>
@@ -11,40 +13,8 @@
 
 namespace lume::platform::windows::tools {
 namespace {
-namespace fs = std::filesystem;
-using Json = nlohmann::ordered_json;    // The user's file keeps its order.
+using namespace ai;
 constexpr char Flag[] = "--claude-statusline";
-std::wstring Environment(const wchar_t* name) {
-    std::wstring out(32768, L'\0'); const DWORD size = GetEnvironmentVariableW(name, out.data(), static_cast<DWORD>(out.size()));
-    out.resize(size < out.size() ? size : 0); return out;
-}
-fs::path ClaudeFolder() {
-    const auto own = Environment(L"CLAUDE_CONFIG_DIR"), home = Environment(L"USERPROFILE");
-    return !own.empty() ? fs::path(own) : home.empty() ? fs::path{} : fs::path(home) / L".claude";
-}
-std::optional<std::string> ReadFile(const fs::path& path, std::uintmax_t most = 1024 * 1024) {
-    std::error_code error; const auto size = fs::file_size(path, error);
-    if (error || size > most) return {};
-    std::ifstream in(path, std::ios::binary); std::string text(static_cast<std::size_t>(size), '\0');
-    in.read(text.data(), static_cast<std::streamsize>(size)); text.resize(static_cast<std::size_t>(in.gcount()));
-    return in.bad() || !in.is_open() ? std::nullopt : std::optional(std::move(text));
-}
-bool WriteFile(const fs::path& path, const std::string& text) {
-    const auto pending = fs::path(path.wstring() + L".uyut-new");
-    { std::ofstream out(pending, std::ios::binary | std::ios::trunc); out << text; out.flush(); if (!out) return false; }
-    if (MoveFileExW(pending.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
-    std::error_code error; fs::remove(pending, error); return false;
-}
-// Nothing when it cannot be understood: better not to touch it then.
-std::optional<Json> Settings() {
-    const auto path = ClaudeFolder() / L"settings.json"; std::error_code error;
-    if (!fs::exists(path, error)) return error ? std::nullopt : std::optional<Json>(Json::object());
-    auto text = ReadFile(path); if (!text) return {};
-    if (text->rfind("\xef\xbb\xbf", 0) == 0) text->erase(0, 3);
-    if (text->find_first_not_of(" \t\r\n") == std::string::npos) return Json::object();
-    auto json = Json::parse(*text, nullptr, false);
-    return json.is_object() ? std::optional<Json>(std::move(json)) : std::nullopt;
-}
 std::string Command(const Json& settings) {
     const auto line = settings.find("statusLine");
     if (line == settings.end() || !line->is_object()) return {};
@@ -52,19 +22,11 @@ std::string Command(const Json& settings) {
     return command != line->end() && command->is_string() ? command->get<std::string>() : std::string{};
 }
 fs::path EarlierLine(const fs::path& data) { return data / L"claude-line.txt"; }
-bool Save(const Json& settings) {
-    return WriteFile(ClaudeFolder() / L"settings.json", settings.dump(2, ' ', false, Json::error_handler_t::replace) + "\n");
-}
-std::int64_t Written(const fs::path& path) {
-    WIN32_FILE_ATTRIBUTE_DATA info{};
-    if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &info)) return 0;
-    const auto ticks = (static_cast<std::int64_t>(info.ftLastWriteTime.dwHighDateTime) << 32) | info.ftLastWriteTime.dwLowDateTime;
-    return ticks / 10000000 - 11644473600;
-}
+std::optional<Json> Settings() { return ReadSettings(ClaudeFolder() / L"settings.json"); }
+bool Save(const Json& settings) { return SaveSettings(ClaudeFolder() / L"settings.json", settings); }
 std::optional<lume::tools::AiPlan> Codex() {
-    const auto own = Environment(L"CODEX_HOME"), home = Environment(L"USERPROFILE");
-    if (own.empty() && home.empty()) return {};
-    auto folder = (own.empty() ? fs::path(home) / L".codex" : fs::path(own)) / L"sessions";
+    if (CodexFolder().empty()) return {};
+    const auto folder = CodexFolder() / L"sessions";
     // sessions/2026/12/26/rollout-….jsonl: the newest day, or the ones before it.
     std::vector<fs::path> days; std::error_code error;
     const auto newest = [&](const fs::path& at) {
@@ -150,36 +112,34 @@ ClaudeLine ClaudeLineState() {
     std::error_code error; const auto folder = ClaudeFolder();
     if (folder.empty() || !fs::is_directory(folder, error)) return ClaudeLine::NoClaude;
     const auto settings = Settings();
-    return settings && Command(*settings).find(Flag) != std::string::npos ? ClaudeLine::On : ClaudeLine::Off;
+    // Both parts, so that one click also completes a connection made by an earlier version.
+    return settings && Command(*settings).find(Flag) != std::string::npos && HasAgentHooks(*settings) ? ClaudeLine::On : ClaudeLine::Off;
 }
 bool ConnectClaudeLine(const std::wstring& program, const fs::path& data) {
     try {
         if (ClaudeLineState() == ClaudeLine::NoClaude) return false;
         auto settings = Settings(); if (!settings) return false;
-        const auto path = ClaudeFolder() / L"settings.json", copy = fs::path(path.wstring() + L".before-uyut"); std::error_code error;
+        const auto path = ClaudeFolder() / L"settings.json"; std::error_code error;
         fs::create_directories(data, error);
         const auto now = Command(*settings);
         if (now.empty()) fs::remove(EarlierLine(data), error);
         else if (now.find(Flag) == std::string::npos && !WriteFile(EarlierLine(data), now)) return false;
-        if (fs::exists(path, error) && !fs::exists(copy, error) && !fs::copy_file(path, copy, error)) return false;
-        // It runs in whatever shell Claude Code uses: a short name has no
-        // spaces to quote, and forward slashes work in all of them.
-        std::wstring name(32768, L'\0'); const DWORD size = GetShortPathNameW(program.c_str(), name.data(), static_cast<DWORD>(name.size()));
-        name.resize(size < name.size() ? size : 0); if (name.empty()) name = program;
-        std::replace(name.begin(), name.end(), L'\\', L'/');
-        auto text = lume::text::Utf8(name); if (text.empty()) return false;
-        if (text.find(' ') != std::string::npos) text = "\"" + text + "\"";
+        if (!KeepCopy(path)) return false;
+        const auto text = ShellName(program, true); if (text.empty()) return false;
         auto& line = (*settings)["statusLine"]; if (!line.is_object()) line = Json::object();
         line["type"] = "command"; line["command"] = text + " " + Flag;
+        AddAgentHooks(*settings, text, "claude");
         return Save(*settings);
     } catch (...) { return false; }
 }
 bool DisconnectClaudeLine(const fs::path& data) {
     try {
         auto settings = Settings(); if (!settings) return false;
-        if (Command(*settings).find(Flag) == std::string::npos) return true;
         const auto earlier = ReadFile(EarlierLine(data)); std::error_code error;
-        if (earlier && !earlier->empty()) (*settings)["statusLine"]["command"] = *earlier; else settings->erase("statusLine");
+        const bool hooks = RemoveAgentHooks(*settings);
+        if (Command(*settings).find(Flag) != std::string::npos) {
+            if (earlier && !earlier->empty()) (*settings)["statusLine"]["command"] = *earlier; else settings->erase("statusLine");
+        } else if (!hooks) return true;
         if (!Save(*settings)) return false;
         fs::remove(EarlierLine(data), error); return true;
     } catch (...) { return false; }

@@ -70,12 +70,16 @@ export function validApplicationSettingsState(message) {
     if (!Array.isArray(message.gamePrograms)||message.gamePrograms.length>16||!message.gamePrograms.every(p=>text(p,2048)&&p.length>0))return false;
     base.push("gamePrograms");
   }
-  const settingsKeys=Object.hasOwn(message||{},"updateReminders")?[...base,"updateReminders"]:base;
+  const settingsKeys=Object.hasOwn(message||{},"updateReminders")?[...base,"updateReminders"]:[...base];
   const withPaths = [...settingsKeys, "dataDirectory", "wallpaperDirectory"];
   for (const key of ["pendingDataDirectory", "dataDirectoryError"])
     if (Object.hasOwn(message||{},key)) withPaths.push(key);
   // Older states carry no paths; accept both shapes so a host upgrade cannot
   // lock the page out, but validate the paths whenever they are present.
+  if (Object.hasOwn(message||{},"appVersion")) {
+    if (!text(message.appVersion,64)||!/^\d+(?:\.\d+){1,3}$/.test(message.appVersion)) return false;
+    settingsKeys.push("appVersion");withPaths.push("appVersion");
+  }
   const withScale=Object.hasOwn(message||{},'interfaceScale');
   const keys=withScale?[...settingsKeys,'interfaceScale']:settingsKeys;
   const pathKeys=withScale?[...withPaths,'interfaceScale']:withPaths;

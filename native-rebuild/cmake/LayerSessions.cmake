@@ -136,6 +136,10 @@ lume_enable_native_warnings(lume-taskbar-session)
 # Search, Alt+Tab, screenshots, sign-in codes, limits: windows and watchers.
 add_library(lume-tools-windows STATIC
   platform/windows/tools/ai_limits_files.cpp
+  platform/windows/tools/agent_files.cpp
+  platform/windows/tools/microphones.cpp
+  platform/windows/tools/screen_text.cpp
+  platform/windows/tools/workspace_windows.cpp
   platform/windows/tools/color_picker.cpp
   platform/windows/tools/notification_reader.cpp
   platform/windows/tools/privacy_watch.cpp
@@ -146,7 +150,7 @@ add_library(lume-tools-windows STATIC
   platform/windows/tools/tool_keys.cpp)
 target_include_directories(lume-tools-windows PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-tools-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(lume-tools-windows PUBLIC lume-tools-flyout lume-core lume-organizer-view lume-widget-ui lume-widget-material lume-platform-windows
+target_link_libraries(lume-tools-windows PUBLIC lume-tools-flyout lume-core lume-organizer-view lume-widget-ui lume-widget-material lume-platform-windows lume-screenshot
   PRIVATE lume-window-surface user32 gdi32 shell32 ole32 uuid propsys dwmapi advapi32 windowscodecs runtimeobject)
 lume_enable_native_warnings(lume-tools-windows)
 add_library(lume-activity-session STATIC apps/shell/activity_session.cpp)

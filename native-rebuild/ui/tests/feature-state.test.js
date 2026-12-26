@@ -58,7 +58,7 @@ test('global disconnect settles feature requests while retaining confirmed setti
   assert.equal(state.taskbarStatus,'saving','the input state remains unchanged');
 });
 
-import {initialTools,toolKeys,toolsAction,toolsPage,validToolsCommand,validToolsState} from '../tools.js';
+import {initialTools,toolKeys,toolsAction,toolsPage,toolsSelect,validPhraseKey,validToolsCommand,validToolsState} from '../tools.js';
 test('tools: the state of the program is checked, commands follow the switches',()=>{
   const {on,...rest}=initialTools();
   const message={version:1,type:'tools-state',...rest,on:{...on,search:true},enabled:true,running:true,error:''};
@@ -72,6 +72,19 @@ test('tools: the state of the program is checked, commands follow the switches',
   assert.deepEqual(sent,[['set',{key:'search',value:false}],['claude',{value:true}]]);
   for(const [action,fields] of sent)assert.equal(validToolsCommand(action,fields),true);
   assert.equal(validToolsCommand('set',{key:'github',value:'a/b'}),false);assert.equal(validToolsCommand('set',{key:'evil',value:true}),false);
-  for(const tab of ['settings','details'])assert.match(toolsPage(state,tab),/data-settings-scope="tools"/);
-  for(const key of toolKeys)assert.match(toolsPage(state),new RegExp(`tools-set-${key}`));
+  const tabs=['settings','phrases','workspaces','details'].map(tab=>toolsPage(state,tab));
+  for(const page of tabs)assert.match(page,/data-settings-scope="tools"/);
+  for(const key of toolKeys)assert.match(tabs.join(''),new RegExp(`tools-set-${key}"`));
+  // Phrases, workspaces and wallpapers by the clock.
+  const full={...message,phrases:[{key:';a',text:'<b>'}],workspaces:[{id:'1',name:'Работа',closeOthers:true,wallpaper:'',programs:['A','A']}],clock:{day:'local-1',night:'',dayStart:0,nightStart:1439}};
+  assert.equal(validToolsState(full),true);
+  for(const wrong of [{...full,phrases:[{key:';a'}]},{...full,clock:{...full.clock,dayStart:1440}},{...full,workspaces:[{...full.workspaces[0],extra:1}]},{...full,micKeyChoice:'F5'}])assert.equal(validToolsState(wrong),false);
+  const filled=reduceSystemFeatureState(initialSystemFeatureState(),{type:'host',message:full}),later=[];
+  assert.match(toolsPage(filled,'phrases'),/&lt;b&gt;/);assert.match(toolsPage(filled,'workspaces'),/<label>A<\/label>/);assert.match(toolsPage(filled),/value="23:59"/);
+  const add=(action,fields)=>later.push([action,fields]);
+  for(const action of ['tools-phrase-remove-0','tools-work-open-0','tools-work-close-0','tools-work-save-0','tools-work-remove-0','tools-work-open-7','tools-codex'])assert.equal(toolsAction(action,filled,add),true);
+  assert.equal(toolsSelect('tools-work-wallpaper-0','local-1',filled,add),true);assert.equal(toolsSelect('tools-clockNight','local-1',filled,add),true);assert.equal(toolsSelect('dock-x','1',filled,add),false);
+  assert.deepEqual(later.map(([action])=>action),['phraseRemove','workspaceOpen','workspaceSet','workspaceSave','workspaceRemove','codex','workspaceSet','set']);
+  for(const [action,fields] of later)assert.equal(validToolsCommand(action,fields),true,action);
+  for(const [key,fine] of [[';адрес',true],['адрес',false],['!!',true],[';',false],['; a',false]])assert.equal(validPhraseKey(key),fine,key);
 });

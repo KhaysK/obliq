@@ -38,6 +38,11 @@ add_library(lume-core STATIC
   core/tools/tools_preferences.cpp
   core/tools/toast_text.cpp
   core/tools/search_results.cpp
+  core/tools/agents.cpp
+  core/tools/phrases.cpp
+  core/tools/workspaces.cpp
+  core/tools/racing.cpp
+  core/tools/reading.cpp
   core/todo/todo_sheet.cpp
   core/calendar/calendar_model.cpp
   core/calendar/calendar_settings.cpp

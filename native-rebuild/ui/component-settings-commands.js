@@ -23,7 +23,7 @@ const dockRanges={
   'dock-bottom-offset':'bottomOffset','dock-icon-spacing':'iconSpacing',
 };
 import {countdownDays} from './countdown.js';
-import {toolsAction} from './tools.js';
+import {toolsAction,toolsSelect,toolsTime} from './tools.js';
 const toggles={
   toggle:['clock','enabled','enabled'],
   ...Object.fromEntries(['calendar','performance','spectrum','todayTodo','weather','pomodoro','countdown','moments',
@@ -54,7 +54,7 @@ const resets=new Map(['calendar','performance','spectrum','todayTodo','weather',
 export function createComponentSettingsCommands({getState,request,send,showNotice,resetGlass,tools}) {
   return {
     select(id,value) {
-      if(id==='tools-engine'){tools?.('set',{key:'engine',value});return true;}
+      if(tools&&toolsSelect(id,value,getState(),tools))return true;
       if(Object.hasOwn(selects,id)){request(...selects[id],value);return true;}
       if(Object.hasOwn(dockRanges,id)){request('dock',dockRanges[id],Number(value));return true;}
       if(id==='dynamicIsland-layer') {
@@ -136,6 +136,8 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         return true;
       }
       if(target.matches('[data-setting-slider],[data-setting-number]'))return true;
+      if(target.matches('[data-tools-time]')){if(tools)toolsTime(target,tools);return true;}
+      if(target.matches('#tools-phrase-key,#tools-phrase-text,#tools-work-name'))return true;
       if(target.matches('[data-tools-github]')){
         const name=target.value.trim();
         if(name!==getState().tools.github)tools?.('set',{key:'github',value:name});

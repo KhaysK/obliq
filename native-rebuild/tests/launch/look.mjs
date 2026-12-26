@@ -219,6 +219,19 @@ if (step === 'tools-on') {
   await picture('ekran-tools.png'); await run(`document.querySelector('.settings-body')?.lastElementChild?.scrollIntoView()`); await pause(400); await picture('ekran-tools-2.png');
   await run(`document.querySelector('[data-tab="details"]')?.click()`); await pause(400); await picture('ekran-tools-3.png'); await check('tools');
 }
+const want = (state, what, ok) => { if (state.error || !ok) throw new Error(`${what}: ${JSON.stringify(state)}`); };
+if (step === 'tools-more') {
+  let state = await tools('codex', {value: true}); want(state, 'codex', state.codex === 'on');
+  state = await tools('phrase', {key: ';zz', text: 'Hello {date}\nsecond line', old: ''}); want(state, 'phrase', state.phrases.length === 1);
+  state = await tools('set', {key: 'clockDay', value: 'included-dunes'}); state = await tools('set', {key: 'clockNight', value: 'included-dunes'});
+  state = await tools('set', {key: 'wallpaperClock', value: true}); want(state, 'clock', state.on.wallpaperClock); await pause(4000);
+  state = await tools('set', {key: 'wallpaperClock', value: false});
+  state = await tools('set', {key: 'formulaWidget', value: true}); want(state, 'formula', state.formulaWidget);
+  await run(`document.querySelector('[data-view="desktopBeauty"]')?.click()`); await pause(500); await run(`document.querySelector('[data-open="tools"]')?.click()`); await pause(900);
+  for (const tab of ['phrases', 'workspaces']) { await run(`document.querySelector('[data-tab="${tab}"]')?.click()`); await pause(500); await picture(`ekran-tools-${tab}.png`); }
+}
+if (step === 'set-save') { const state = await tools('workspaceSave', {name: 'Desk'}); want(state, 'workspace', state.workspaces.length === 1); console.log('Workspace:', JSON.stringify(state.workspaces)); }
+if (step === 'set-open') { const {workspaces} = await tools('phraseRemove', {key: 'none'}); want({}, 'nothing remembered', workspaces?.length === 1); await tools('workspaceOpen', {id: workspaces[0].id}); }
 if (step === 'tools-island') { console.log(await send('dynamicIsland', 'expand')); await pause(3000); }
 if (step === 'tools-off') {
   const state = await tools('claude', {value: false}); console.log('Tools:', JSON.stringify(state));

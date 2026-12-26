@@ -14,8 +14,9 @@ struct SearchApp {
 };
 struct SearchWindow { std::uint64_t handle; std::wstring title, program; };
 struct SearchFile { std::wstring path, name; bool folder; };
-enum class FoundKind { Copy, Timer, Event, App, Window, File, Address, Settings, Command };
-enum class FoundIcon { None, Sum, Timer, Calendar, Web, Settings, Lock, Sleep, Restart, Power, SignOut, Screenshot, Color, Tasks, Folder, File };
+struct SearchSet { std::wstring id, name; };
+enum class FoundKind { Copy, Timer, Event, App, Window, File, Address, Settings, Command, Workspace };
+enum class FoundIcon { None, Sum, Timer, Calendar, Web, Settings, Lock, Sleep, Restart, Power, SignOut, Screenshot, Color, Tasks, Folder, File, Workspace, Microphone, Text };
 struct Found {
     FoundKind kind; std::wstring title, detail;
     std::wstring value;     // Text to copy, an id, a path or an address.
@@ -27,6 +28,8 @@ struct Found {
 struct SearchInput {
     std::wstring query; bool english = false; Engine engine = Engine::Yandex; calendar::Date today;
     const std::vector<SearchApp>* apps = nullptr; const std::vector<SearchWindow>* windows = nullptr; const std::vector<SearchFile>* files = nullptr;
+    const std::vector<SearchSet>* sets = nullptr;
+    bool microphone = false, screenText = false;     // Whether these tools are on.
     const std::map<std::wstring, int>* used = nullptr;    // How often something was opened here.
 };
 // Best first; the web comes last. Nothing for an empty query.

@@ -27,6 +27,8 @@
 #include "apps/shell/activity_session.h"
 #include "apps/shell/tools_session.h"
 #include "platform/windows/dock/dock_window.h"
+#include "platform/windows/application_settings/update_apply.h"
+#include "platform/windows/tools/agent_files.h"
 #include "platform/windows/tools/ai_limits_files.h"
 #include "apps/shell/minimize_animation_session.h"
 #include "apps/shell/music_preferences_session.h"
@@ -410,9 +412,15 @@ struct DesktopApplication::State {
         value.addEvent=[this](const lume::tools::QuickEvent& event){return AddQuickEvent(event);};
         value.openCalendar=[this]{if(!exiting)Open(ManagerPage::Calendar);};
         value.openSettings=[this]{if(!exiting)Open(ManagerPage::Tools);};
-        value.widgetOn=[this](bool github){return (github?gitHub:screenTime).Enabled();};
-        value.setWidget=[this](bool github,bool on){
-            using C=ui::PageCommand;(github?gitHub:screenTime).HandlePage(github?(on?C::GitHubEnable:C::GitHubDisable):(on?C::ScreenTimeEnable:C::ScreenTimeDisable));Wake();
+        const auto desk=[this](DeskWidget which)->ActivitySession&{return which==DeskWidget::GitHub?gitHub:which==DeskWidget::Formula?formula:screenTime;};
+        value.widgetOn=[desk](DeskWidget which){return desk(which).Enabled();};
+        value.setWidget=[this,desk](DeskWidget which,bool on){
+            using C=ui::PageCommand;
+            desk(which).HandlePage(which==DeskWidget::GitHub?(on?C::GitHubEnable:C::GitHubDisable):which==DeskWidget::Formula?(on?C::FormulaEnable:C::FormulaDisable):(on?C::ScreenTimeEnable:C::ScreenTimeDisable));Wake();
+        };
+        value.setWallpaper=[this](const std::string& id){
+            if(exiting)return;
+            ui::WallpaperPageCommand command;command.action=ui::WallpaperAction::ApplyAll;command.id=id;wallpaper.HandlePage(command);
         };
         value.githubChanged=[this]{gitHub.NameChanged();};
         value.dock=[](bool drag,bool tint){DockWindow::SetTools(drag,tint);};
@@ -611,7 +619,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();toolbox.IslandChanged();screenTime.Redraw();gitHub.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();toolbox.IslandChanged();screenTime.Redraw();gitHub.Redraw();formula.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -769,6 +777,7 @@ struct DesktopApplication::State {
         moments.SetMaterialSelectionHandler(selectMaterial);
         screenTime.SetMaterialSelectionHandler(selectMaterial);
         gitHub.SetMaterialSelectionHandler(selectMaterial);
+        formula.SetMaterialSelectionHandler(selectMaterial);
         moments.SetOwner([this]{return window.Handle();});
         weather.SetMaterialSelectionHandler(selectMaterial);
         todayTodo.SetMaterialSelectionHandler(selectMaterial);
@@ -1075,6 +1084,7 @@ struct DesktopApplication::State {
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
         lifecycle.Add({"screen-time",266,start(screenTime),stop(screenTime),[this]{return screenTime.Handle()!=nullptr;}});
         lifecycle.Add({"github",267,start(gitHub),stop(gitHub),[this]{return gitHub.Handle()!=nullptr;}});
+        lifecycle.Add({"formula",268,start(formula),stop(formula),[this]{return formula.Handle()!=nullptr;}});
         lifecycle.Add({"tools",35,[this]{RetirePanel();toolbox.Restore();},stop(toolbox),{}});
         lifecycle.Add({"music-desktop",70,[this]{if(!options.musicDesktop.path.empty()){musicDesktop.Restore();RestoreMusicDesktopExtras();}},
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
@@ -1494,7 +1504,7 @@ struct DesktopApplication::State {
             Wake();
         }
         else if(const auto iconsMessage=desktopIcons.HandlePage(command)){Post(*iconsMessage);Wake();}
-        else if(screenTime.HandlePage(command)||gitHub.HandlePage(command)){Post(toolbox.State());Wake();}
+        else if(screenTime.HandlePage(command)||gitHub.HandlePage(command)||formula.HandlePage(command)){Post(toolbox.State());Wake();}
         else if(const auto toolsMessage=toolbox.HandlePage(command)){Post(*toolsMessage);Wake();}
         else if(const auto next=ui::TaskbarPreferencesForPage(command,taskbar.Preferences())) {
             taskbar.Apply(*next);Post(taskbar.State());Wake();
@@ -1629,6 +1639,7 @@ struct DesktopApplication::State {
     TaskbarSession taskbar;
     ActivitySession screenTime{instance,ActivityKind::ScreenTime,ActivityWidget(options.screenTimePreferencesPath)};
     ActivitySession gitHub{instance,ActivityKind::GitHub,ActivityWidget(options.gitHubPreferencesPath)};
+    ActivitySession formula{instance,ActivityKind::Formula,ActivityWidget(options.formulaPreferencesPath)};
     ToolsSession toolbox{instance,ToolsOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
     MinimizeAnimationSession minimize;
     ApplicationSettingsSession applicationSettings;
@@ -1701,6 +1712,11 @@ int RunDesktopApplication(HINSTANCE instance){
     // the program itself may start for that.
     if(wcsstr(GetCommandLineW(),lume::platform::windows::tools::ClaudeLineArgument))
         return lume::platform::windows::tools::RunClaudeLine(std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
+    if(wcsstr(GetCommandLineW(),lume::platform::windows::UpdateApplyArgument))
+        return lume::platform::windows::ApplyUpdate(GetCommandLineW());
+    // The same for the hooks of Claude Code and Codex.
+    if(wcsstr(GetCommandLineW(),lume::platform::windows::tools::AgentHookArgument))
+        return lume::platform::windows::tools::RunAgentHook(GetCommandLineW(),std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
     const auto launch=lume::platform::windows::CurrentShellLaunch();
     if(launch.kind==lume::platform::windows::ShellLaunchKind::Invalid)return 2;
     HANDLE singleton=CreateMutexW(nullptr,TRUE,L"Local\\LumeNativeShell1021");
@@ -1723,6 +1739,10 @@ int RunDesktopApplication(HINSTANCE instance){
     if(const auto dataRoot=lume::platform::windows::GetUserDataRootPath();!dataRoot.empty())
         lume::platform::windows::diag::Initialize(std::filesystem::u8path(dataRoot)/L"Diagnostics");
     lume::platform::windows::diag::InstallCrashHandler();
+    std::thread([]{
+        std::wstring program(32768,L'\0');program.resize(GetModuleFileNameW(nullptr,program.data(),static_cast<DWORD>(program.size())));
+        try{lume::platform::windows::CleanAfterUpdate(std::filesystem::path(program).parent_path());}catch(...){}
+    }).detach();
     if(!dataMoveError.empty())lume::platform::windows::diag::Log("app","data directory: "+dataMoveError);
     lume::platform::windows::diag::Log("app",std::string("Lume ")+lume::application_settings::CurrentVersion+" started"+
         (launch.kind==lume::platform::windows::ShellLaunchKind::TrayOnly?" at sign-in (tray only)":"")+", pid "+std::to_string(GetCurrentProcessId()));
@@ -1789,6 +1809,7 @@ int RunDesktopApplication(HINSTANCE instance){
     options.toolsPreferencesPath=lume::platform::windows::GetToolsPreferencesPath();
     options.screenTimePreferencesPath=lume::platform::windows::GetScreenTimePreferencesPath();
     options.gitHubPreferencesPath=lume::platform::windows::GetGitHubPreferencesPath();
+    options.formulaPreferencesPath=lume::platform::windows::GetFormulaPreferencesPath();
     if(const auto root=std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath());!root.empty())
         options.toolsData=(root/L"Tools").wstring();
     options.minimizePreferencesPath=lume::platform::windows::GetMinimizePreferencesPath();

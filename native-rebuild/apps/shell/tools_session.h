@@ -12,6 +12,8 @@
 #include <string_view>
 
 namespace lume::shell {
+// The desktop widgets that belong to the tools.
+enum class DeskWidget { ScreenTime, GitHub, Formula };
 // UI-thread ports: the tools have no windows of the island, the calendar or the
 // settings, they only ask for them.
 struct ToolsSessionOptions {
@@ -26,13 +28,14 @@ struct ToolsSessionOptions {
     std::function<bool(const tools::QuickEvent&)> addEvent;
     std::function<void()> openCalendar, openSettings;
     std::function<void(bool drag, bool tint)> dock;
-    // The two desktop widgets that belong here.
-    std::function<bool(bool github)> widgetOn;
-    std::function<void(bool github, bool on)> setWidget;
+    std::function<bool(DeskWidget)> widgetOn;
+    std::function<void(DeskWidget, bool on)> setWidget;
+    std::function<void(const std::string& id)> setWallpaper;   // On every screen.
     std::function<void()> githubChanged;
 };
-// The small tools: screenshots, sign-in codes, microphone and camera, limits of
-// Claude Code and Codex, search, Alt+Tab, and what the control center and the
+// The small tools: screenshots, sign-in codes, microphone and camera, limits and
+// work of Claude Code and Codex, search, Alt+Tab, text from the screen, phrases,
+// workspaces, wallpapers by the clock, and what the control center and the
 // Dock got from them. Each has a switch of its own.
 class ToolsSession final {
 public:

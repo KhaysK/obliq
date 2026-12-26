@@ -39,7 +39,7 @@ import {mountExpandedWidgetPicker} from './expanded-widgets.js';
 import {mountTodoBoards} from './todo-board.js';
 import {mountIslandNotifications,syncIslandNotifications} from './island-notifications.js';
 import {mountIslandTools} from './island-tools.js';
-import {validGitHubName} from './tools.js';
+import {validGitHubName,validPhraseKey,validWorkspaceName} from './tools.js';
 import {mountGlassSettings} from './glass-settings.js';
 import {
   selectedWallpaper,
@@ -140,11 +140,11 @@ const componentCommands=createComponentSettingsCommands({getState:()=>state,requ
   send:(...command)=>bridge.send(...command),showNotice,resetGlass:component=>glass.reset(component),
   tools:(action,fields={})=>{
     // A name with a stray character never leaves the page: say so right here.
-    if(action==='set'&&fields.key==='github'&&fields.value&&!validGitHubName(fields.value)){
-      state={...state,toolsStatus:'error',toolsError:'github'};componentSettings.syncScopes(['tools'],state);return;
-    }
+    const wrong=action==='set'&&fields.key==='github'&&fields.value&&!validGitHubName(fields.value)?'github':
+      action==='phrase'&&(!validPhraseKey(fields.key)||!fields.text)?'phrase':action==='workspaceSave'&&!validWorkspaceName(fields.name)?'workspace':'';
+    if(wrong){state={...state,toolsStatus:'error',toolsError:wrong};componentSettings.syncScopes(['tools'],state);return false;}
     if(!bridge.tools(action,fields))dispatch({type:'unavailable',scope:'tools'});
-    else if(action==='set'||action==='claude')dispatch({type:'request',scope:'tools',key:action});
+    else if(!['search','shots','notifications','microphone','screenText','workspaceOpen'].includes(action))dispatch({type:'request',scope:'tools',key:action});
   }});
 const musicDesktopController=createMusicDesktop({
   send:(action,fields)=>bridge.musicDesktop(action,fields),

@@ -103,6 +103,7 @@ Look english
 Start-Sleep 4
 Shot stol-english
 }
+. "$PSScriptRoot/update.ps1"
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }
 Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 25 }

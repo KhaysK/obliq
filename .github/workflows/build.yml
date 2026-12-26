@@ -13,6 +13,9 @@ jobs:
   windows:
     runs-on: windows-2022
     timeout-minutes: 90
+    env:
+      # Номер сборки становится последней частью версии: по нему программа узнаёт, что вышла новая.
+      UYUT_BUILD: ${{ github.run_number }}
     defaults:
       run:
         shell: cmd
@@ -75,6 +78,7 @@ jobs:
         working-directory: native-rebuild
         run: ctest --preset windows-release -R "desktop-icons-(session|persistence)-test"
       - name: Пробный запуск
+        id: launch
         timeout-minutes: 30
         continue-on-error: true
         shell: pwsh
@@ -84,3 +88,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "sborka-russkaya-versiya" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
+      # Обновление внутри программы берёт отдельный архив и только после удачной проверки.
+      - name: Обновление для программы
+        if: steps.launch.outcome == 'success'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item uyut-desktop.zip uyut-update.zip
+          @{ version = "1.1.7.$env:UYUT_BUILD"; runtime = 'native-win32'; channel = 'native-verification'
+             downloadUrl = "https://github.com/${{ github.repository }}/releases/download/sborka-russkaya-versiya/uyut-update.zip"
+             sha256 = (Get-FileHash uyut-update.zip -Algorithm SHA256).Hash.ToLower(); size = (Get-Item uyut-update.zip).Length } | ConvertTo-Json | Set-Content updates.json
+          gh release upload "sborka-russkaya-versiya" uyut-update.zip updates.json --clobber
+          exit $LASTEXITCODE

@@ -518,3 +518,9 @@ details[open] > summary.settings-group__head::after { transform: rotate(45deg); 
   outline: none;
 }
 .settings-body .tools-text:is(:hover,:focus-visible) { border-color: var(--beauty-accent, #5b7bea); }
+.tools-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.tools-key { font-weight: 600; }
+.tools-cut { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setting-row.tools-tall { align-items: flex-start; }
+.settings-body .tools-area { width: 340px; height: auto; min-height: 92px; padding: 10px 12px; line-height: 1.4; resize: vertical; user-select: text; }
+.settings-body .tools-pair .settings-choice { width: 92px; }

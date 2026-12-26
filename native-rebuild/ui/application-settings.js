@@ -44,10 +44,10 @@ const text={
     wallpaperFolder:'Папка для обоев',wallpaperFolderDescription:'После перезапуска новые обои будут скачиваться сюда. Старые останутся на месте.',
     changeFolder:'Изменить…',
     autostartDescription:'Запускать программу при входе в Windows.',version:'Версия',checkUpdate:'Проверить обновления',
-    downloadUpdate:'Скачать и установить',installUpdate:'Установить',loading:'Загружаем настройки...',saving:'Сохраняем...',
-    checking:'Проверяем обновления...',current:'Установлена последняя версия',available:'Есть обновление',
+    downloadUpdate:'Обновить',installUpdate:'Установить',loading:'Загружаем настройки...',saving:'Сохраняем...',
+    checking:'Проверяем обновления...',current:'Установлена последняя версия',available:'Есть новая версия:',
     incompatible:'Это обновление не подходит к вашей версии.',downloading:'Скачиваем обновление',
-    ready:'Обновление скачано, можно устанавливать',installing:'Запускаем установку...',error:'Не удалось обновить. Попробуйте ещё раз.',
+    ready:'Обновление скачано, можно устанавливать',installing:'Ставим. Программа закроется и откроется сама...',error:'Не удалось обновить. Попробуйте ещё раз.',
     save:'Не удалось сохранить. Вернули прежние настройки.',network:'Нет сети. Попробуйте ещё раз.',
     startupError:'Не удалось изменить автозапуск. Попробуйте ещё раз.',unavailable:'Нет связи с программой. Настройки не сохранены.',
     unsupported:'Сейчас это недоступно.',failure:'Не получилось. Попробуйте ещё раз.',
@@ -57,7 +57,7 @@ const text={
     startupConflict:'В автозапуске уже есть запись от другой копии программы. Она не изменена.',
     updateDisabled:'В этой версии обновления не скачиваются.',
     updateInvalid:'Обновление не прошло проверку, установить его нельзя.',updateTimeout:'Проверка обновлений заняла слишком много времени. Попробуйте ещё раз.',
-    updateCancelled:'Проверка отменена.',
+    updateCancelled:'Проверка отменена.',updateClosed:'Новых версий пока негде взять: страница программы закрыта для всех, кроме владельца.',updateFolder:'В папку с программой нельзя записывать. Перенесите её, например, в C:\\Uyut.',
     diagnosticDescription:'Программа сама записывает ошибки. При желании добавьте описание, потом скопируйте или сохраните сводку.',
     diagnosticPrivacy:'Записи хранятся только на этом компьютере и никуда не отправляются. Они не доказывают, что всё нарисовано на экране верно.',
     diagnosticSummary:'Описание проблемы (необязательно)',diagnosticSummaryPlaceholder:'Что вы увидели',
@@ -102,10 +102,10 @@ const text={
     wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'After you restart Uyut, new wallpapers will download here. Existing wallpapers will stay where they are.',
     changeFolder:'Change…',
     autostartDescription:'Start Uyut automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
-    downloadUpdate:'Download and install',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
-    checking:'Checking for updates...',current:'You are up to date',available:'A compatible update is available',
+    downloadUpdate:'Update',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
+    checking:'Checking for updates...',current:'You are up to date',available:'There is a new version:',
     incompatible:'This update is incompatible and cannot be installed directly.',downloading:'Downloading update',
-    ready:'Update downloaded and ready to install',installing:'Starting the installer...',error:'The update failed. Please try again.',
+    ready:'Update downloaded and ready to install',installing:'Installing. The program closes and opens again by itself...',error:'The update failed. Please try again.',
     save:'Could not save. Your previous settings have been restored.',network:'Network connection failed. Please try again.',
     startupError:'Could not save the startup setting. Please try again.',unavailable:'The host is disconnected. Settings were not saved.',
     unsupported:'This operation is currently unavailable.',failure:'The operation failed. Please try again.',
@@ -115,7 +115,7 @@ const text={
     startupConflict:'A startup entry belongs to another installation or is unrecognized. It has not been changed.',
     updateDisabled:'Downloading and installing updates is not supported in this version.',
     updateInvalid:'Update verification failed. The update cannot be installed.',updateTimeout:'The update check timed out. Please try again.',
-    updateCancelled:'Update check cancelled.',
+    updateCancelled:'Update check cancelled.',updateClosed:'There is nowhere to get new versions yet: the page of the program is open only to its owner.',updateFolder:'The folder of the program cannot be written to. Move it to C:\\Uyut, for example.',
     diagnosticDescription:'Uyut records module health and error states automatically. Add a note only if you want, then copy or export the redacted summary.',
     diagnosticPrivacy:'Runtime summaries are stored locally. You choose whether to share an export; nothing is uploaded automatically. Window and runtime state cannot prove every pixel is rendered correctly.',
     diagnosticSummary:'Additional description (optional)',diagnosticSummaryPlaceholder:'Add what you saw if you want to provide more context',
@@ -139,7 +139,7 @@ const errorKeys={
   'autostart-conflict':'startupConflict',
   'startup-read':'startupError','startup-write':'startupError','startup-rollback':'startupRollback',
   network:'network','update-network':'network','update-offline':'network','update-http':'network',
-  unavailable:'unavailable',unsupported:'unsupported','update-disabled':'updateDisabled','update-unavailable':'updateDisabled','update-incompatible':'incompatible',
+  unavailable:'unavailable',unsupported:'unsupported','update-disabled':'updateDisabled','update-unavailable':'updateClosed','update-folder':'updateFolder','update-unpack':'updateInvalid','update-incompatible':'incompatible',
   'update-manifest':'updateInvalid','update-version':'updateInvalid','update-verification':'updateInvalid','update-tls':'updateInvalid',
   'update-response':'updateInvalid','update-too-large':'updateInvalid','update-redirect':'updateInvalid',
   'update-timeout':'updateTimeout','update-cancelled':'updateCancelled',
@@ -241,7 +241,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     </div>
     <div class="application-settings__panel application-settings__about" data-settings-panel="about" hidden>
     <div class="application-settings__brand"><div class="application-settings__logo">${LUME_LOGO}</div><div class="application-settings__brand-name">Уют / Uyut</div>
-    <div class="application-settings__version"><span data-settings-text="version"></span> 1.1.7</div>
+    <div class="application-settings__version"><span data-settings-text="version"></span> <span data-app-version>1.1.7</span></div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
     <div class="application-settings__copyright">© 2026 LumeDesktop, KhaysK · AGPL-3.0</div></div></div>
@@ -316,6 +316,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       button.hidden=action==='downloadUpdate'?u.status!=='available':action==='installUpdate'?u.status!=='ready':false;
       syncSettingsControlBusy(button,updateBusy);
     }
+    if(state.appVersion)$('[data-app-version]').textContent=state.appVersion;
     const status=$('[data-update-status]');
     status.textContent=u.status==='idle'?'':`${t[u.status] || ''}${['available','ready'].includes(u.status)&&u.version?` ${u.version}`:''}${u.status==='downloading'?` ${u.progress}%`:''}`;
     status.setAttribute('role',u.status==='error'?'alert':'status');

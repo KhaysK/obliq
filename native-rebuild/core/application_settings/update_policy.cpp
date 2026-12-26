@@ -36,8 +36,8 @@ bool IsOfficialUpdateUrl(std::string_view url) noexcept {
     for (const unsigned char c : url) if (c <= 32 || c >= 127 || c == '\\' || c == '#') return false;
     const auto end = url.find('/', prefix.size());
     if (end == url.npos) return false;
-    const auto host = url.substr(prefix.size(), end - prefix.size());
-    return host == "lumedesktop.com" || host == "www.lumedesktop.com" || host == "static.lumedesktop.com";
+    return url.substr(prefix.size(), end - prefix.size()) == UpdateHost && url.substr(end, sizeof(UpdateFolder) - 1) == UpdateFolder &&
+        url.find("..") == url.npos && url.find('?') == url.npos && url.find('%') == url.npos;
 }
 ManifestResult EvaluateManifest(std::string_view body, std::string_view current) noexcept {
     try {
@@ -52,7 +52,7 @@ ManifestResult EvaluateManifest(std::string_view body, std::string_view current)
         const auto url = json.at("downloadUrl").get<std::string>();
         const auto checksum = json.at("sha256").get<std::string>();
         const auto pathname = url.substr(0, url.find('?'));
-        if (!IsOfficialUpdateUrl(url) || pathname.size() < 4 || pathname.substr(pathname.size() - 4) != ".exe" ||
+        if (!IsOfficialUpdateUrl(url) || pathname.size() < 4 || pathname.substr(pathname.size() - 4) != ".zip" ||
             checksum.size() != 64 || !std::all_of(checksum.begin(), checksum.end(), [](char c) {
                 return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
             })) return {{"error", version, 0}, "update-manifest"};

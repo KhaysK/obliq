@@ -31,6 +31,7 @@ std::string GetDockPreferencesPath();
 std::string GetToolsPreferencesPath();
 std::string GetScreenTimePreferencesPath();
 std::string GetGitHubPreferencesPath();
+std::string GetFormulaPreferencesPath();
 // Of the separate panel some builds had; read once and removed.
 std::string GetRetiredPanelPath();
 std::string GetDynamicIslandPreferencesPath();

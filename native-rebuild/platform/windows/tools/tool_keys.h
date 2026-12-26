@@ -2,6 +2,8 @@
 #include "core/tools/key_machine.h"
 #include <windows.h>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace lume::platform::windows::tools {
 // Win+S and Alt+Tab, answered here instead of by Windows. The keyboard hook has
@@ -16,11 +18,16 @@ public:
     ToolKeys& operator=(const ToolKeys&) = delete;
     // Nothing wanted removes the hook altogether.
     void Want(bool search, bool switcher, bool screenshots);
+    // Phrases to watch for while somebody types. ToolKey::Phrase comes with the
+    // index of the finished one; its last letter reaches nobody.
+    void Phrases(std::vector<std::wstring> keys);
     // The switcher is open: every key goes to it until Alt is let go.
     void Switching(bool);
     bool Running() const;
     // Seconds since Print Screen or Win+Shift+S; a day when never.
     unsigned SinceScreenshotKeys() const;
+    // The mark of keys sent by us, which the hook lets through unread.
+    static constexpr ULONG_PTR Ours = 0x55595554;
 private:
     struct Impl;
     std::shared_ptr<Impl> impl_;

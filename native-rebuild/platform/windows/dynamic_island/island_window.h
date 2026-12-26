@@ -24,7 +24,7 @@ struct IslandPresentation {
     bool focusing = false, finished = false, english = false;
 };
 // Drawn signs of the tools; None keeps the bundled icon or the bell.
-enum class IslandGlyph { None, Code, Microphone, Camera, Limits, Timer, Color, Copied, Calendar };
+enum class IslandGlyph { None, Code, Microphone, Camera, Limits, Timer, Color, Copied, Calendar, Agent, Question, MicrophoneOff, Text, Workspace };
 // Without an activation callback the capsule opens its full message inside
 // the island. App notifications activate their source directly on click.
 struct IslandNotification {
@@ -66,7 +66,11 @@ struct IslandNotification {
 // What the tools have to say all the time, next to whatever else is shown.
 struct IslandSignals {
     bool microphone = false, camera = false;
-    struct Limit { std::wstring name; int used = 0; };
+    bool muted = false;          // Every microphone was turned off by the key.
+    bool waiting = false;        // Claude Code or Codex has a question.
+    // `used` is negative when it is not known; `state` is what the agent is
+    // doing, in the colour `tint`, and empty when it does nothing.
+    struct Limit { std::wstring name; int used = 0; std::wstring state{}; std::uint32_t tint = 0; };
     std::vector<Limit> limits;
     std::function<void()> openLimits;
 };

@@ -338,15 +338,19 @@ struct IslandWindow::Impl {
     };
     std::optional<Notice> notice;
     IslandSignals signals;
-    bool Watched() const { return signals.microphone || signals.camera; }
+    bool Watched() const { return signals.microphone || signals.camera || signals.muted || signals.waiting; }
     // The dots get a lane of their own at the right end of the capsule.
-    float SignalLane() const { return Watched() ? 14.f : 0.f; }
+    int SignalCount() const { return (signals.microphone || signals.muted) + signals.camera + signals.waiting; }
+    float SignalLane() const { return Watched() ? SignalCount() > 2 ? 23.f : 14.f : 0.f; }
     void SignalDots(float w, float h, float alpha) {
         if (!Watched() || alpha <= .01f) return;
         const auto& s = style::Current(); const float x = w - 17, cy = h / 2;
-        const bool both = signals.microphone && signals.camera;
-        if (signals.microphone) canvas->Ellipse({x, cy - (both ? 7.5f : 3), 6, 6}, s.microphone, alpha);
-        if (signals.camera) canvas->Ellipse({x, cy + (both ? 1.5f : -3), 6, 6}, s.camera, alpha);
+        std::uint32_t dots[3]{}; int count = 0;
+        if (signals.muted) dots[count++] = s.danger; else if (signals.microphone) dots[count++] = s.microphone;
+        if (signals.camera) dots[count++] = s.camera;
+        if (signals.waiting) dots[count++] = s.focus;
+        // One in the middle, two above each other, the third beside them.
+        for (int i = 0; i < count; ++i) canvas->Ellipse({x - (i == 2 ? 9 : 0), cy + (count == 1 || i == 2 ? -3 : i ? 1.5f : -7.5f), 6, 6}, dots[i], alpha);
     }
     static constexpr int LimitsHit = 160;
     WidgetRect limitsArea{};
@@ -356,15 +360,16 @@ struct IslandWindow::Impl {
         if (signals.limits.empty()) return;
         const auto& s = style::Current(); float right = w - 18;
         for (auto limit = signals.limits.rbegin(); limit != signals.limits.rend(); ++limit) {
-            const auto value = std::to_wstring(limit->used) + L"%"; const auto& name = limit->name;
+            const auto value = limit->state + (limit->used < 0 ? L"" : (limit->state.empty() ? L"" : L" ") + std::to_wstring(limit->used) + L"%"); const auto& name = limit->name;
             const float valueWidth = canvas->MeasureText(value, 11.5f, WidgetTextWeight::Semibold), nameWidth = canvas->MeasureText(name, 11.5f, WidgetTextWeight::Normal);
             if (right - valueWidth - nameWidth - 22 < left) break;
-            const auto color = limit->used >= 90 ? s.danger : limit->used >= 70 ? s.warning : s.text;
-            canvas->Text(value, {right - valueWidth, 5, valueWidth + 2, 18}, 11.5f, color, .95f * alpha, WidgetTextWeight::Semibold);
+            const auto color = limit->used >= 90 ? s.danger : limit->used >= 70 ? s.warning : s.text, stateColor = limit->state.empty() || !limit->tint ? color : limit->tint;
+            canvas->Text(value, {right - valueWidth, 5, valueWidth + 2, 18}, 11.5f, stateColor, .95f * alpha, WidgetTextWeight::Semibold);
             canvas->Text(name, {right - valueWidth - nameWidth - 4, 5, nameWidth + 2, 18}, 11.5f, s.text, (hoverHit == LimitsHit ? .9f : .6f) * alpha, WidgetTextWeight::Normal);
             const float from = right - valueWidth - nameWidth - 4;
             // A ring that fills up, so that it reads without reading.
-            canvas->AnnularSector(from - 11, 14, 4, 6, 0, 360, s.ink, s.track * alpha);
+            if (limit->used < 0) canvas->Ellipse({from - 14, 11, 6, 6}, stateColor, alpha);
+            else canvas->AnnularSector(from - 11, 14, 4, 6, 0, 360, s.ink, s.track * alpha);
             if (limit->used > 0) canvas->AnnularSector(from - 11, 14, 4, 6, 0, 3.6f * static_cast<float>(std::min(limit->used, 100)), color, alpha);
             right = from - 32;
         }
@@ -382,6 +387,13 @@ struct IslandWindow::Impl {
         case IslandGlyph::Timer: c.AnnularSector(cx, cy + 1, 6.6f, 8.4f, 0, 360, 0xffffff, alpha); line(0, 1, 0, -3); line(0, 1, 3, 2.4f); line(-2, -9.6f, 2, -9.6f); break;
         case IslandGlyph::Color: line(-7, 7, 1.5f, -1.5f, 3); line(-1, -5, 5, 1, 2.4f); c.Ellipse({cx + 1.5f, cy - 8.5f, 7, 7}, 0xffffff, alpha); break;
         case IslandGlyph::Copied: line(-6.5f, .5f, -2, 5, 2.2f); line(-2, 5, 7, -5, 2.2f); break;
+        // A prompt with its caret; a question mark; a crossed microphone; letters in a frame; four windows.
+        case IslandGlyph::Agent: line(-7, -5, -2, 0, 2.1f); line(-2, 0, -7, 5, 2.1f); line(1, 5.5f, 7.5f, 5.5f, 2.1f); break;
+        case IslandGlyph::Question: c.AnnularSector(cx, cy - 3.4f, 3.2f, 5.2f, -100, 215, 0xffffff, alpha); line(0, 1, 0, 3.6f, 2); c.Ellipse({cx - 1.4f, cy + 6, 2.8f, 2.8f}, 0xffffff, alpha); break;
+        case IslandGlyph::MicrophoneOff: c.Rounded({cx - 3, cy - 9, 6, 11}, 3, 0xffffff, alpha); c.AnnularSector(cx, cy - 1, 5, 6.6f, 90, 180, 0xffffff, alpha); line(0, 5.4f, 0, 8.6f); line(-3, 8.6f, 3, 8.6f);
+            c.Line(cx - 8, cy - 8, cx + 8, cy + 8, tint ? tint : s.warning, alpha, 4.2f); line(-8, -8, 8, 8); break;
+        case IslandGlyph::Text: line(-8, -4, -8, -8); line(-8, -8, -4, -8); line(4, -8, 8, -8); line(8, -8, 8, -4); line(8, 4, 8, 8); line(8, 8, 4, 8); line(-4, 8, -8, 8); line(-8, 8, -8, 4); line(-3.6f, -3.6f, 3.6f, -3.6f); line(0, -3.6f, 0, 4); break;
+        case IslandGlyph::Workspace: c.Rounded({cx - 8, cy - 7, 7, 14}, 2, 0xffffff, alpha); c.Rounded({cx + 1, cy - 7, 7, 6}, 2, 0xffffff, alpha); c.Rounded({cx + 1, cy + 1, 7, 6}, 2, 0xffffff, alpha); break;
         case IslandGlyph::Calendar: line(-7, -6, 7, -6); line(7, -6, 7, 7); line(7, 7, -7, 7); line(-7, 7, -7, -6); line(-7, -2, 7, -2); line(-3, -8.6f, -3, -5); line(3, -8.6f, 3, -5); break;
         default: break;
         }

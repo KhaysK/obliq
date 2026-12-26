@@ -1,8 +1,8 @@
 #include "platform/windows/application_settings/application_settings_ports.h"
+#include "platform/windows/application_settings/update_apply.h"
 #include <windows.h>
 #include <winhttp.h>
 #include <bcrypt.h>
-#include <shellapi.h>
 #include <objbase.h>
 #include <algorithm>
 #include <array>
@@ -19,6 +19,18 @@ namespace {
 using namespace application_settings;
 using Clock = std::chrono::steady_clock;
 constexpr DWORD MaxBytes = 65536;
+// GitHub keeps the files themselves on another server of its own and sends us
+// there. Anywhere else an answer is not taken.
+bool FromGitHub(HINTERNET request) {
+    std::wstring url(8192, L'\0'); DWORD size = static_cast<DWORD>(url.size() * sizeof(wchar_t));
+    if (!WinHttpQueryOption(request, WINHTTP_OPTION_URL, url.data(), &size)) return false;
+    url.resize(size / sizeof(wchar_t)); while (!url.empty() && !url.back()) url.pop_back();
+    constexpr std::wstring_view https = L"https://"; if (url.compare(0, https.size(), https) != 0) return false;
+    auto host = url.substr(https.size(), url.find(L'/', https.size()) - https.size());
+    std::transform(host.begin(), host.end(), host.begin(), [](wchar_t c) { return c >= L'A' && c <= L'Z' ? static_cast<wchar_t>(c + 32) : c; });
+    constexpr std::wstring_view files = L".githubusercontent.com";
+    return host == L"github.com" || (host.size() > files.size() && host.compare(host.size() - files.size(), files.size(), files) == 0);
+}
 struct InternetHandle {
     HINTERNET value = nullptr;
     explicit InternetHandle(HINTERNET handle) : value(handle) {}
@@ -106,13 +118,14 @@ public:
                 WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, WINHTTP_FLAG_ASYNC));
             if (!session.value || !WinHttpSetTimeouts(session.value, 5000, 5000, 5000, 5000))
                 return {{}, "update-network"};
-            // No caller-supplied URLs and no redirects, even to other official hosts.
-            InternetHandle connection(WinHttpConnect(session.value, L"lumedesktop.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
+            // No caller-supplied URLs.
+            InternetHandle connection(WinHttpConnect(session.value, L"github.com", INTERNET_DEFAULT_HTTPS_PORT, 0));
             if (!connection.value) return {{}, "update-network"};
-            Request request(WinHttpOpenRequest(connection.value, L"GET", L"/updates.json", nullptr,
+            const std::string folder(UpdateFolder); const auto path = std::wstring(folder.begin(), folder.end()) + L"updates.json";
+            Request request(WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
                 WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
             if (!request.Attach()) return {{}, "update-network"};
-            DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+            DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
             DWORD disabled = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
             DWORD autologon = WINHTTP_AUTOLOGON_SECURITY_LEVEL_HIGH;
             if (!WinHttpSetOption(request.Get(), WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects)) ||
@@ -133,7 +146,9 @@ public:
             if (!WinHttpQueryHeaders(request.Get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                 WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX))
                 return {{}, "update-response"};
-            if (status >= 300 && status < 400) return {{}, "update-redirect"};
+            if (!FromGitHub(request.Get()) || (status >= 300 && status < 400)) return {{}, "update-redirect"};
+            // What a stranger sees while the project is closed.
+            if (status == 404) return {{}, "update-unavailable"};
             if (status != 200) return {{}, "update-http"};
             DWORD expected = 0;
             size = sizeof(expected);
@@ -209,6 +224,14 @@ bool CheckFile(HANDLE file, const ManifestResult& release) {
     const auto actual = hash.Finish();
     return actual.size() == 64 && actual == expected;
 }
+// Zero `wait` leaves it running.
+bool Run(const std::filesystem::path& program, const std::wstring& arguments, DWORD wait) {
+    std::wstring command = L"\"" + program.wstring() + L"\" " + arguments; STARTUPINFOW startup{}; startup.cb = sizeof(startup); PROCESS_INFORMATION made{};
+    if (!CreateProcessW(program.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, program.parent_path().c_str(), &startup, &made)) return false;
+    CloseHandle(made.hThread); DWORD code = 0;
+    if (wait) { code = 1; if (WaitForSingleObject(made.hProcess, wait) == WAIT_OBJECT_0) GetExitCodeProcess(made.hProcess, &code); else TerminateProcess(made.hProcess, 1); }
+    CloseHandle(made.hProcess); return code == 0;
+}
 class UpdateInstaller final : public IUpdateInstaller {
     bool verification_;
     std::filesystem::path directory_, prepared_;
@@ -218,8 +241,8 @@ public:
         // Delete only this instance's known cache files, never user-selected paths.
         std::error_code error;
         if (!directory_.empty()) {
-            std::filesystem::remove(directory_ / L"installer.part", error);
-            std::filesystem::remove(directory_ / L"LumeSetup.exe", error);
+            std::filesystem::remove(directory_ / L"uyut.part", error);
+            std::filesystem::remove(directory_ / L"uyut.zip", error);
             std::filesystem::remove(directory_, error);
         }
     }
@@ -242,7 +265,7 @@ public:
                 directory_ = std::filesystem::path(temporary) / (L"LumeUpdate-" + suffix);
                 if (!CreateDirectoryW(directory_.c_str(), nullptr)) { directory_.clear(); return {{}, "update-cache"}; }
             }
-            const auto partial = directory_ / L"installer.part";
+            const auto partial = directory_ / L"uyut.part";
             NativeFile file;
             file.value = CreateFileW(partial.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
             if (file.value == INVALID_HANDLE_VALUE) return {{}, "update-cache"};
@@ -260,7 +283,7 @@ public:
             if (!connection.value) return {{}, "update-network"};
             Request request(WinHttpOpenRequest(connection.value, L"GET", path.c_str(), nullptr,
                 WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE));
-            DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+            DWORD redirects = WINHTTP_OPTION_REDIRECT_POLICY_DISALLOW_HTTPS_TO_HTTP;
             DWORD disabled = WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_AUTHENTICATION;
             if (!request.Attach() || !WinHttpSetOption(request.Get(), WINHTTP_OPTION_REDIRECT_POLICY, &redirects, sizeof(redirects)) ||
                 !WinHttpSetOption(request.Get(), WINHTTP_OPTION_DISABLE_FEATURE, &disabled, sizeof(disabled))) return {{}, "update-network"};
@@ -275,7 +298,9 @@ public:
             DWORD status = 0, length = sizeof(status);
             if (!WinHttpQueryHeaders(request.Get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
                 WINHTTP_HEADER_NAME_BY_INDEX, &status, &length, WINHTTP_NO_HEADER_INDEX)) return {{}, "update-response"};
-            if (status >= 300 && status < 400) return {{}, "update-redirect"};
+            if (!FromGitHub(request.Get()) || (status >= 300 && status < 400)) return {{}, "update-redirect"};
+            // What a stranger sees while the project is closed.
+            if (status == 404) return {{}, "update-unavailable"};
             if (status != 200) return {{}, "update-http"};
             std::uint64_t received = 0;
             Sha256 hash;
@@ -302,7 +327,7 @@ public:
             if (received != release.installer.size || hash.Finish() != expected) return {{}, "update-checksum"};
             if (!FlushFileBuffers(file.value)) return {{}, "update-cache"};
             file.Close();
-            prepared_ = directory_ / L"LumeSetup.exe";
+            prepared_ = directory_ / L"uyut.zip";
             if (!MoveFileExW(partial.c_str(), prepared_.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
                 return {{}, "update-cache"};
             return {prepared_.wstring(), {}};
@@ -317,17 +342,18 @@ public:
         // Deny writes/deletes until ShellExecute has accepted this exact verified file.
         file.value = CreateFileW(prepared_.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file.value == INVALID_HANDLE_VALUE || !CheckFile(file.value, release)) return "update-checksum";
-        const std::wstring arguments = L"/SILENT /NORESTART /LUMEUPDATE=1 /DIR=\"" + installDirectory + L"\"";
-        const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        SHELLEXECUTEINFOW info{}; info.cbSize = sizeof(info); info.fMask = SEE_MASK_NOCLOSEPROCESS;
-        info.lpVerb = L"open"; info.lpFile = update.path.c_str(); info.lpParameters = arguments.c_str();
-        info.nShow = SW_SHOWNORMAL;
-        const bool launched = ShellExecuteExW(&info) != FALSE;
-        const DWORD launchError = launched ? ERROR_SUCCESS : GetLastError();
-        if (SUCCEEDED(initialized)) CoUninitialize();
-        if (!launched) return launchError == ERROR_CANCELLED ? "update-install-cancelled" : "update-installer";
-        if (info.hProcess) CloseHandle(info.hProcess);
-        // The running installer owns the cache lifetime until installation finishes.
+        const std::filesystem::path install(installDirectory), work = install / UpdateWorkFolder, fresh = work / L"new"; std::error_code error;
+        std::filesystem::remove_all(work, error);
+        // Beside the program, so that its files can be swapped without copying.
+        if (!std::filesystem::create_directories(fresh, error) || error) return "update-folder";
+        wchar_t system[MAX_PATH]{}; if (!GetSystemDirectoryW(system, MAX_PATH)) return "update-installer";
+        if (!Run(std::filesystem::path(system) / L"tar.exe", L"-xf \"" + prepared_.wstring() + L"\" -C \"" + fresh.wstring() + L"\"", 180000)) return "update-unpack";
+        const auto program = fresh / L"uyut-desktop" / L"LumeShell.exe";
+        if (!std::filesystem::is_regular_file(program, error)) return "update-unpack";
+        // The new program waits for this one to close and takes its place.
+        if (!Run(program, std::wstring(UpdateApplyArgument) + L" \"" + install.wstring() + L"\"", 0)) return "update-installer";
+        file.Close();
+        std::filesystem::remove(prepared_, error); std::filesystem::remove(directory_, error);
         directory_.clear(); prepared_.clear();
         return {};
     }

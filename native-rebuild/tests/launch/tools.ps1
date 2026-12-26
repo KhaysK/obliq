@@ -95,10 +95,12 @@ if ($hand::GetWindowRect($dock, [ref]$r)) {
     "Clipboard: $([Windows.Forms.Clipboard]::GetText())"; Need 'colour copied' ([Windows.Forms.Clipboard]::GetText() -match '^#[0-9A-F]{6}$')
   }
 }
+. "$PSScriptRoot/more.ps1"
 $log = Get-ChildItem "$Program/Data", $env:LOCALAPPDATA -Recurse -Filter lume.log -ErrorAction SilentlyContinue | Get-Content
-$log -match 'display-gate|capsule-start' | Select-Object -Last 25
-foreach ($type in 'tools-event', 'tools-timer', 'tools-shot', 'tools-privacy', 'tools-color') { Need "the island shows $type" ([bool]($log -match "capsule-start type=$type")) }
+$log -match 'display-gate|capsule-start' | Select-Object -Last 45
+foreach ($type in 'tools-event', 'tools-timer', 'tools-shot', 'tools-privacy', 'tools-color', 'tools-agent-claude', 'tools-agent-codex', 'tools-mic', 'tools-text', 'tools-set') { Need "the island shows $type" ([bool]($log -match "capsule-start type=$type")) }
 Get-Process notepad, mspaint -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
 Look tools-off
 Need 'claude status line put back' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -match 'echo earlier line')
+Need 'claude hooks taken away' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -notmatch 'agent-event')

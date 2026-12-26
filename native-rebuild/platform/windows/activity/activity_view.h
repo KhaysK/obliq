@@ -1,5 +1,6 @@
 #pragma once
 #include "core/tools/activity.h"
+#include "core/tools/racing.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include <string>
 #include <vector>
@@ -17,4 +18,7 @@ void DrawScreenTime(WidgetCanvas&, float width, float height, const ScreenTimeRe
 enum class GitHubStatus { NoName, Loading, Ready, NotFound, Offline };
 struct GitHubReading { std::wstring name; GitHubStatus status = GitHubStatus::NoName; std::vector<lume::tools::Contribution> days; int today = 0; };
 void DrawGitHub(WidgetCanvas&, float width, float height, const GitHubReading&, bool english);
+// Formula 1: the next race with the time until it, and the first five drivers.
+struct FormulaReading { bool offline = false; lume::tools::Season season; lume::tools::Standings standings; std::int64_t now = 0; std::wstring when; };
+void DrawFormula(WidgetCanvas&, float width, float height, const FormulaReading&, bool english);
 }

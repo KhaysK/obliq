@@ -13,6 +13,7 @@
 | mpv с FFmpeg и libplacebo | GPL-2.0+ и LGPL | только в готовом архиве, `wallpaper-runtime/mpv.exe`. Отдельная программа, сборка [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) 20261210, коммит mpv `afd386480c`. Исходный код: <https://github.com/mpv-player/mpv>, <https://ffmpeg.org>, <https://code.videolan.org/videolan/libplacebo> |
 | frame-rust 3.3.0 | GPL-3.0 | только в готовом архиве, `wallpaper-runtime/scenes/frame-tools.exe`. Отдельная программа, готовый файл автора без изменений. Исходный код: <https://github.com/aliumutidiz/frame-rust/tree/v3.3.0>. Описание обоев «Сейчас играет» в `wallpapers/now-playing/` взято оттуда же |
 | Smooth 0.5.0 | GPL-3.0 | логика инструментов переписана с Rust на C++ в декабре 2026 года: `core/tools/`, `platform/windows/tools/`, `apps/shell/tools_session.cpp`. Исходный код: <https://github.com/fursonek/smooth>, коммит `54532c4` |
+| Данные jolpica-f1 | CC BY-NC-SA 4.0 | виджет Формулы 1 загружает их с <https://api.jolpi.ca>, в программу они не входят |
 | Меню, выбор цвета и положения виджетов | GPL | `platform/windows/widget_ui/` |
 
 ## MIT, ISC, Apache и другие свободные

@@ -23,7 +23,10 @@ The page "Tools" under "Desktop styles"; each has a switch of its own.
 - **A screenshot** appears on the island, ready to be dragged into a chat.
 - **A code from a notification** is shown on the island; one click copies it.
 - **Microphone and camera:** a dot on the island while something uses them.
-- **Limits of Claude Code and Codex** are on the open island.
+- **Claude Code and Codex:** the island shows their limits, who is busy, who has finished and who is waiting for you.
+- **Microphone, Ctrl+Alt+M:** muted in every app at once. **Text from the screen, Ctrl+Alt+T:** drag over an area and its text is copied.
+- **Phrases, workspaces, wallpapers by the time of day, a Formula 1 widget** (data: [jolpica-f1](https://github.com/jolpica/jolpica-f1), not official).
+- **Updates** with one button in Settings, About.
 - **Control center:** volume of each app, power mode, colour picker.
 - **Dock:** drag the picture of a window and the window goes where you let it go. The glass can take a tint from the wallpaper.
 - **Widgets:** screen time and GitHub activity.

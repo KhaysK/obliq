@@ -19,6 +19,7 @@ class SearchWindow final : public FlyoutWindow {
 public:
     SearchWindow(HINSTANCE, SearchPorts);
     ~SearchWindow() override;
+    void SetTools(std::vector<lume::tools::SearchSet> sets, bool microphone, bool screenText) { sets_ = std::move(sets); microphone_ = microphone; screenText_ = screenText; }
     void SetUsed(const std::map<std::wstring, int>* used) { used_ = used; }
     void Show(Look);
     void Type(const std::wstring&);     // As if typed; for checks.
@@ -44,6 +45,7 @@ private:
     SearchPorts ports_; std::unique_ptr<SearchWorker> worker_; OrganizerIconCache icons_{{}, true};
     lume::tools::LineEdit edit_; std::vector<lume::tools::Found> found_;
     std::vector<lume::tools::SearchWindow> windows_; const std::map<std::wstring, int>* used_ = nullptr;
+    std::vector<lume::tools::SearchSet> sets_; bool microphone_ = false, screenText_ = false;
     std::size_t selected_ = 0, first_ = 0, visible_ = 8; bool caret_ = true;
 };
 }
