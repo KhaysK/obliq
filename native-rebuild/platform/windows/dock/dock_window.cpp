@@ -13,7 +13,9 @@
 #include "platform/windows/organizer/organizer_drop_target.h"
 #include "platform/windows/organizer/organizer_text.h"
 #include "platform/windows/widget_ui/desktop_level.h"
+#include "core/tools/landing.h"
 #include "core/window/screen_fit.h"
+#include "platform/windows/tools/window_carrier.h"
 #include "platform/windows/dock/dock_slots.h"
 #include "platform/windows/dock/dock_animation_targets.h"
 #include "platform/windows/dock/dock_sources.h"
@@ -36,6 +38,9 @@ constexpr wchar_t GhostClass[] = L"LumeNativeDockDragIcon", PreviewClass[] = L"L
 constexpr UINT_PTR PreviewTimer = 0x7c3;
 constexpr UINT PreviewHoverDelayMs = 500;
 constexpr UINT_PTR PreviewLeaveTimer = 0x7c4;
+constexpr UINT_PTR TintTimer = 0x7c5;
+// UI thread only; see SetTools.
+bool dragWindows = false, wallpaperTint = false;
 constexpr UINT FrameMessage = WM_APP + 0x7c1;
 constexpr UINT PaintMessage = WM_APP + 0x7c3;
 constexpr double MinFrameInterval = 1.0 / 90.0;
@@ -154,6 +159,52 @@ struct DockWindow::Impl {
     std::vector<dock::ProgramWindow> previewWindows;
     std::size_t pendingPreview = None, previewIndex = None, previewPage = 0, previewPageSize = 1;
     std::uint64_t previewPressed = 0;
+    POINT previewPoint{};
+    std::unique_ptr<tools::WindowCarrier> carrier;
+    // The wallpaper's colour, and the one drawn, which follows it in steps.
+    std::uint32_t tintGoal = 0, tintNow = 0;
+    bool tinted = false;
+    // Beside the bar there is only wallpaper as long as the bar itself is in
+    // sight. This way a film, a scene and a page give their colour as well.
+    void LookAtWallpaper() {
+        if (!wallpaperTint || !visible || desktopLayer.Covered() || IsRectEmpty(&tintBounds)) return;
+        MONITORINFO info{sizeof(info)};
+        if (!GetMonitorInfoW(MonitorFromRect(&tintBounds, MONITOR_DEFAULTTONEAREST), &info)) return;
+        const bool upright = Vertical(); const LONG space = MulDiv(12, static_cast<int>(monitorDpi), 96), reach = MulDiv(180, static_cast<int>(monitorDpi), 96);
+        std::vector<std::uint32_t> pixels;
+        const HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
+        BITMAPINFO bitmap{}; bitmap.bmiHeader = {sizeof(BITMAPINFOHEADER), 16, -8, 1, 32, BI_RGB, 0, 0, 0, 0, 0}; void* bits = nullptr;
+        const HBITMAP target = CreateDIBSection(screen, &bitmap, DIB_RGB_COLORS, &bits, nullptr, 0);
+        if (target && bits) {
+            const auto old = SelectObject(memory, target); SetStretchBltMode(memory, HALFTONE); SetBrushOrgEx(memory, 0, 0, nullptr);
+            for (const bool after : {false, true}) {
+                RECT side = tintBounds;
+                if (upright) { side.top = after ? tintBounds.bottom + space : tintBounds.top - space - reach; side.bottom = side.top + reach; }
+                else { side.left = after ? tintBounds.right + space : tintBounds.left - space - reach; side.right = side.left + reach; }
+                RECT inside{};
+                if (!IntersectRect(&inside, &side, &info.rcMonitor) || inside.right - inside.left < 16 || inside.bottom - inside.top < 8) continue;
+                if (!StretchBlt(memory, 0, 0, 16, 8, screen, inside.left, inside.top, inside.right - inside.left, inside.bottom - inside.top, SRCCOPY)) continue;
+                GdiFlush(); const auto* first = static_cast<const std::uint32_t*>(bits); pixels.insert(pixels.end(), first, first + 16 * 8);
+            }
+            SelectObject(memory, old);
+        }
+        if (target) DeleteObject(target);
+        DeleteDC(memory); ReleaseDC(nullptr, screen);
+        if (pixels.empty()) return;
+        const auto found = lume::tools::Tint(pixels);
+        // Small changes, as in a moving wallpaper, are not worth a new drawing.
+        if (!tinted || lume::tools::Distance(found, tintGoal) > 10) tintGoal = found;
+        if (!tinted) tintNow = tintGoal;
+        else if (lume::tools::Distance(tintNow, tintGoal) > 3) tintNow = lume::tools::Towards(tintNow, tintGoal, .5f);
+        else return;
+        tinted = true; RequestPaint();
+    }
+    RECT tintBounds{};
+    void SyncTint() {
+        if (!icons) return;
+        if (wallpaperTint) SetTimer(icons, TintTimer, 1500, nullptr);
+        else { KillTimer(icons, TintTimer); if (std::exchange(tinted, false)) RequestPaint(); }
+    }
     std::vector<std::string> runningOrder;
     std::unique_ptr<WidgetCanvas> previewCanvas;
     WidgetBitmap previewBitmap;
@@ -357,6 +408,7 @@ struct DockWindow::Impl {
         if(!window_layer::Register(icons,window_layer::Kind::Desktop)||
            !window_layer::Register(bar,window_layer::Kind::Desktop,icons)){Stop();return false;}
         desktopLayer.Start(icons, bar);
+        SyncTint();
         iconCanvas = std::make_unique<WidgetCanvas>();
         barCanvas = std::make_unique<WidgetCanvas>();
         // The organizer also hands files to windows marked as drop receivers.
@@ -723,6 +775,8 @@ struct DockWindow::Impl {
             iconCanvas->Rounded(body, BarCornerRadius(), 0xffffff, 1.f / 255);
         }
         const auto barRect = ScreenRect(body);
+        tintBounds = barRect;
+        if (tinted && wallpaperTint && !look.transparent) iconCanvas->Rounded(body, BarCornerRadius(), tintNow, .34f);
         const POINT barOrigin{barRect.left, barRect.top};
         const SIZE barSize{std::lround(Px(body.width)), std::lround(Px(body.height))};
         if (!barSurface.Compose(bar, barOrigin, barSize)) { visible = false; return false; }
@@ -1661,6 +1715,16 @@ struct DockWindow::Impl {
             case WM_MOUSEMOVE: {
                 KillTimer(self->icons, PreviewLeaveTimer);
                 self->previewLeaving = false;
+                if (dragWindows && (w & MK_LBUTTON) && self->previewPressed &&
+                    (std::abs(GET_X_LPARAM(l) - self->previewPoint.x) >= GetSystemMetrics(SM_CXDRAG) ||
+                     std::abs(GET_Y_LPARAM(l) - self->previewPoint.y) >= GetSystemMetrics(SM_CYDRAG))) {
+                    // Out of the card with it: the window goes where it is let go.
+                    const auto source = reinterpret_cast<HWND>(std::exchange(self->previewPressed, 0));
+                    RECT home{}; GetWindowRect(hwnd, &home);
+                    if (!self->carrier) self->carrier = std::make_unique<tools::WindowCarrier>(self->instance);
+                    if (self->carrier->Start(source, [home](POINT at) { return PtInRect(&home, at) != FALSE; })) self->HidePreview();
+                    return 0;
+                }
                 TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, hwnd, 0};
                 TrackMouseEvent(&track);
                 return 0;
@@ -1671,6 +1735,7 @@ struct DockWindow::Impl {
                 return 0;
             case WM_LBUTTONDOWN:
                 self->previewPressed = self->PreviewHit({GET_X_LPARAM(l), GET_Y_LPARAM(l)});
+                self->previewPoint = {GET_X_LPARAM(l), GET_Y_LPARAM(l)};
                 return 0;
             case WM_LBUTTONUP: {
                 const auto handle = self->PreviewHit({GET_X_LPARAM(l), GET_Y_LPARAM(l)});
@@ -1698,6 +1763,7 @@ struct DockWindow::Impl {
         }
         switch (message) {
         case WM_TIMER:
+            if (w == TintTimer) { self->LookAtWallpaper(); return 0; }
             if (w == PreviewTimer) {
                 KillTimer(hwnd, PreviewTimer);
                 const auto index = std::exchange(self->pendingPreview, None);
@@ -1853,8 +1919,13 @@ struct DockWindow::Impl {
     }
 };
 
-DockWindow::DockWindow(HINSTANCE instance, DockWindowPorts ports) : impl_(std::make_unique<Impl>(instance, std::move(ports))) {}
-DockWindow::~DockWindow() = default;
+namespace { std::vector<DockWindow*> allDocks; }   // UI thread only.
+DockWindow::DockWindow(HINSTANCE instance, DockWindowPorts ports) : impl_(std::make_unique<Impl>(instance, std::move(ports))) { allDocks.push_back(this); }
+void DockWindow::SetTools(bool drag, bool tint) {
+    dragWindows = drag; wallpaperTint = tint;
+    for (const auto* dock : allDocks) dock->impl_->SyncTint();
+}
+DockWindow::~DockWindow() { allDocks.erase(std::remove(allDocks.begin(), allDocks.end(), this), allDocks.end()); }
 bool DockWindow::Show(std::vector<dock::Item> items, bool frosted) {
     DockAppearance look;
     look.frosted = frosted;

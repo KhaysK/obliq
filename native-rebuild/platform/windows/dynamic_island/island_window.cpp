@@ -25,6 +25,7 @@
 #include "platform/windows/lume_window_ids.h"
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include "platform/windows/widget_ui/layered_surface.h"
+#include "platform/windows/widget_ui/style.h"
 #include "platform/windows/widget_ui/text_fit.h"
 #include "platform/windows/widget_ui/desktop_level.h"
 #include "platform/windows/dock/frame_clock.h"
@@ -329,8 +330,62 @@ struct IslandWindow::Impl {
         std::function<std::wstring()> voiceCaption{};
         std::function<void()> shown{};
         bool update = false;
+        IslandGlyph glyph = IslandGlyph::None;
+        std::uint32_t tint = 0;
+        std::shared_ptr<const WidgetBitmap> picture{};
+        std::wstring dragFile{};
+        bool answer = false;
     };
     std::optional<Notice> notice;
+    IslandSignals signals;
+    bool Watched() const { return signals.microphone || signals.camera; }
+    // The dots get a lane of their own at the right end of the capsule.
+    float SignalLane() const { return Watched() ? 14.f : 0.f; }
+    void SignalDots(float w, float h, float alpha) {
+        if (!Watched() || alpha <= .01f) return;
+        const auto& s = style::Current(); const float x = w - 17, cy = h / 2;
+        const bool both = signals.microphone && signals.camera;
+        if (signals.microphone) canvas->Ellipse({x, cy - (both ? 7.5f : 3), 6, 6}, s.microphone, alpha);
+        if (signals.camera) canvas->Ellipse({x, cy + (both ? 1.5f : -3), 6, 6}, s.camera, alpha);
+    }
+    static constexpr int LimitsHit = 160;
+    WidgetRect limitsArea{};
+    // Right of the page buttons: how much of each AI plan is used.
+    void LimitsLine(float w, float left, float alpha) {
+        limitsArea = {};
+        if (signals.limits.empty()) return;
+        const auto& s = style::Current(); float right = w - 18;
+        for (auto limit = signals.limits.rbegin(); limit != signals.limits.rend(); ++limit) {
+            const auto value = std::to_wstring(limit->used) + L"%"; const auto& name = limit->name;
+            const float valueWidth = canvas->MeasureText(value, 11.5f, WidgetTextWeight::Semibold), nameWidth = canvas->MeasureText(name, 11.5f, WidgetTextWeight::Normal);
+            if (right - valueWidth - nameWidth - 22 < left) break;
+            const auto color = limit->used >= 90 ? s.danger : limit->used >= 70 ? s.warning : s.text;
+            canvas->Text(value, {right - valueWidth, 5, valueWidth + 2, 18}, 11.5f, color, .95f * alpha, WidgetTextWeight::Semibold);
+            canvas->Text(name, {right - valueWidth - nameWidth - 4, 5, nameWidth + 2, 18}, 11.5f, s.text, (hoverHit == LimitsHit ? .9f : .6f) * alpha, WidgetTextWeight::Normal);
+            const float from = right - valueWidth - nameWidth - 4;
+            // A ring that fills up, so that it reads without reading.
+            canvas->AnnularSector(from - 11, 14, 4, 6, 0, 360, s.ink, s.track * alpha);
+            if (limit->used > 0) canvas->AnnularSector(from - 11, 14, 4, 6, 0, 3.6f * static_cast<float>(std::min(limit->used, 100)), color, alpha);
+            right = from - 32;
+        }
+        limitsArea = {right + 12, 2, w - right - 24, 27};
+    }
+    void ToolGlyph(IslandGlyph glyph, std::uint32_t tint, float cx, float cy, float alpha) {
+        const auto& s = style::Current(); auto& c = *canvas;
+        c.AnnularSector(cx, cy, 0, 17, 0, 360, tint ? tint : s.warning, alpha);
+        const auto line = [&](float a, float b, float d, float e, float thickness = 1.8f) { c.Line(cx + a, cy + b, cx + d, cy + e, 0xffffff, alpha, thickness); };
+        switch (glyph) {
+        case IslandGlyph::Code: c.AnnularSector(cx - 4.5f, cy, 2.6f, 4.6f, 0, 360, 0xffffff, alpha); line(0, 0, 9, 0); line(8.2f, 0, 8.2f, 4); line(4.6f, 0, 4.6f, 3); break;
+        case IslandGlyph::Microphone: c.Rounded({cx - 3, cy - 9, 6, 11}, 3, 0xffffff, alpha); c.AnnularSector(cx, cy - 1, 5, 6.6f, 90, 180, 0xffffff, alpha); line(0, 5.4f, 0, 8.6f); line(-3, 8.6f, 3, 8.6f); break;
+        case IslandGlyph::Camera: c.Rounded({cx - 9.5f, cy - 5.5f, 12.5f, 11}, 3, 0xffffff, alpha); c.Polygon({cx + 4.5f, cy - 1.5f, cx + 9, cy - 4.5f, cx + 9, cy + 4.5f, cx + 4.5f, cy + 1.5f}, 0xffffff, alpha, 1); break;
+        case IslandGlyph::Limits: c.AnnularSector(cx, cy + 1, 6.4f, 8.6f, -120, 240, 0xffffff, .4f * alpha); c.AnnularSector(cx, cy + 1, 6.4f, 8.6f, -120, 190, 0xffffff, alpha); line(0, 1, 3.4f, -3); break;
+        case IslandGlyph::Timer: c.AnnularSector(cx, cy + 1, 6.6f, 8.4f, 0, 360, 0xffffff, alpha); line(0, 1, 0, -3); line(0, 1, 3, 2.4f); line(-2, -9.6f, 2, -9.6f); break;
+        case IslandGlyph::Color: line(-7, 7, 1.5f, -1.5f, 3); line(-1, -5, 5, 1, 2.4f); c.Ellipse({cx + 1.5f, cy - 8.5f, 7, 7}, 0xffffff, alpha); break;
+        case IslandGlyph::Copied: line(-6.5f, .5f, -2, 5, 2.2f); line(-2, 5, 7, -5, 2.2f); break;
+        case IslandGlyph::Calendar: line(-7, -6, 7, -6); line(7, -6, 7, 7); line(7, 7, -7, 7); line(-7, 7, -7, -6); line(-7, -2, 7, -2); line(-3, -8.6f, -3, -5); line(3, -8.6f, 3, -5); break;
+        default: break;
+        }
+    }
     bool notificationDetail = false;
     float notificationScroll = 0, notificationContentHeight = 0;
     std::shared_ptr<const std::vector<IslandHistoryEntry>> history;
@@ -489,7 +544,7 @@ struct IslandWindow::Impl {
             height.target=Workspace()?size.height:ExpandedHeight;
         }
         else if (HasMedia()) {
-            width.target = CompactWidth + (hovered ? HoverGrowWidth : 0);
+            width.target = CompactWidth + SignalLane() + (hovered ? HoverGrowWidth : 0);
             height.target = CompactHeight + (hovered ? HoverGrowHeight : 0);
         } else {
             width.target = IdleWidth + (hovered ? HoverGrowWidth * .5f : 0);
@@ -500,7 +555,8 @@ struct IslandWindow::Impl {
         }
         presence.target = Wanted() ? 1.f : 0.f;
         const bool idle = display.autoHide && GetTickCount64() >= std::max(activeUntil, automaticActiveUntil);
-        tuck.target = idle && !hovered && !expanded && !notice ? 1.f : 0.f;
+        // Somebody listening or watching stays in sight.
+        tuck.target = idle && !hovered && !expanded && !notice && !Watched() ? 1.f : 0.f;
     }
     void SyncIdleTimer() {
         if (!hwnd) return;
@@ -1054,7 +1110,6 @@ struct IslandWindow::Impl {
     void Navigation(float w,float alpha) {
         if(alpha<=.01f)return;
         auto& c=*canvas;
-        (void)w;
         c.ImageResource(IslandMarkResource,{18,6,16,16});
         float next=46,active=26;
         if(tools->clipboardEnabled){
@@ -1074,7 +1129,9 @@ struct IslandWindow::Impl {
             c.Line(cx, 10, cx, 14.5f, 0xffffff, opacity, 1.35f);
             c.Line(cx, 14.5f, cx + 3.3f, 16.6f, 0xffffff, opacity, 1.35f);
             if (page == IslandPage::History) active = cx;
+            next += 28;
         }
+        LimitsLine(w, next + 8, alpha);
         c.Rounded({active-3,26,6,1},.5f,0xffffff,.65f*alpha);
     }
     std::size_t FileColumns(float w) const {return static_cast<std::size_t>(std::max(1.f,std::floor((w-36)/68))); }
@@ -1199,6 +1256,22 @@ struct IslandWindow::Impl {
         CancelToolDrag();
         if(changed)NotifyTools();
         Activity();if(hwnd)Place();
+    }
+    // The file behind a notice, dragged straight out of the capsule.
+    void DragNotice() {
+        const auto path = notice->dragFile, id = std::wstring(notice->id.begin(), notice->id.end());
+        pressed = -1;
+        if (GetCapture() == hwnd) ReleaseCapture();
+        if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES) { DismissNotice(); return; }
+        // It has to stay while it is being dragged.
+        KillTimer(hwnd, NoticeTimer); draggingFile = true;
+        const auto effect = DragPathsOutWithEffect(hwnd, {path}, DROPEFFECT_COPY);
+        draggingFile = false;
+        if (!hwnd) return;
+        const bool same = notice && std::wstring(notice->id.begin(), notice->id.end()) == id;
+        if (same && effect != DROPEFFECT_NONE) DismissNotice();
+        else if (notice) SetTimer(hwnd, NoticeTimer, 4000, nullptr);
+        Hover(false); Activity(); Animate();
     }
     void DragStagedOutside() {
         const auto ids=ToolIds(false);
@@ -1984,7 +2057,14 @@ struct IslandWindow::Impl {
             return;
         }
         const bool update = notice->update;
-        if (update) {
+        float pictureRight = 0;
+        if (notice->picture && notice->picture->height) {
+            const float room = h - 16, most = 104, ratio = static_cast<float>(notice->picture->width) / static_cast<float>(notice->picture->height);
+            const float pictureWidth = std::min(most, room * ratio), pictureHeight = std::min(room, pictureWidth / ratio);
+            c.ImageFrame(notice->picture, {16, cy - pictureHeight / 2, pictureWidth, pictureHeight}, alpha, true);
+            pictureRight = 16 + pictureWidth + 14;
+        } else if (notice->glyph != IslandGlyph::None) ToolGlyph(notice->glyph, notice->tint, 34, cy, alpha);
+        else if (update) {
             c.Rounded({17, cy - 17, 34, 34}, 10, 0x546ff9, .75f * alpha);
             c.ImageResource(IslandMarkResource, {25, cy - 9, 18, 18});
             c.Line(w - 23, cy - 4, w - 19, cy, 0xffffff, .75f * alpha, 1.5f);
@@ -2004,7 +2084,7 @@ struct IslandWindow::Impl {
             // transport state or a clock-driven imitation of an audio signal.
             VoiceBars(61, cy, alpha);
         }
-        const float left = voice ? 90.f : 62.f, right = w - (update ? 42.f : 20.f);
+        const float left = pictureRight > 0 ? pictureRight : voice ? 90.f : 62.f, right = w - (update ? 42.f : 20.f);
         const auto heading = notice->transient ? notice->time :
             (view.english ? L"To-do reminder" : L"Задачи") + (notice->time.empty() ? std::wstring{} : L" · " + notice->time);
         c.Text(FitWeightedText(c, heading, right - left, 11.5f, WidgetTextWeight::Normal), {left, cy - 21, right - left, 16}, 11.5f,
@@ -2018,7 +2098,8 @@ struct IslandWindow::Impl {
     void NotificationDetailView(float w, float h, float alpha) {
         if (!notice || alpha <= .01f) return;
         auto& c = *canvas;
-        if (!notice->icon || !c.ImageBitmap(notice->icon, {20, 18, 28, 28}, alpha))
+        if (notice->glyph != IslandGlyph::None) ToolGlyph(notice->glyph, notice->tint, 34, 32, alpha);
+        else if (!notice->icon || !c.ImageBitmap(notice->icon, {20, 18, 28, 28}, alpha))
             c.AnnularSector(34, 32, 0, 13, 0, 360, 0xff9f0a, alpha);
         const bool voice = static_cast<bool>(notice->audioLevel);
         if (voice) VoiceBars(58, 32, alpha);
@@ -2112,13 +2193,15 @@ struct IslandWindow::Impl {
         default:return "system-unavailable";
         }
     }
-    bool NotificationsAllowed() const {
+    // An answer to what the person has just done here is not an interruption:
+    // quiet hours of Windows do not hold it back.
+    bool NotificationsAllowed(bool answer = false) const {
         const auto* reason=NotificationBlockReason();
         if(notificationDisplayStatus!=reason){
             notificationDisplayStatus=reason;
             diag::Log("island-notifications",std::string("display-gate=")+reason);
         }
-        return notificationDisplayStatus=="ready";
+        return notificationDisplayStatus=="ready"||(answer&&notificationDisplayStatus=="quiet-time");
     }
     void SyncNoticeLayer() {
         const bool next = copyFeedback || (notice && notice->transient);
@@ -2161,19 +2244,21 @@ struct IslandWindow::Impl {
         Pulse();
     }
     bool ShowNotification(const IslandNotification& value) {
-        if (!NotificationsAllowed() || value.id.empty() || value.id.size() > 256 || value.title.empty()) return false;
+        if (!NotificationsAllowed(value.answer) || value.id.empty() || value.id.size() > 256 || value.title.empty()) return false;
         if (value.requireImmediate && notice) return false;
         if(value.coalesceKey.size()>32)return false;
         Notice next{value.id, value.body.substr(0, 512), value.title.substr(0, 128), true, value.activate,
             GetTickCount64() + 60000, notificationIcons.Load(value.icon),value.coalesceKey,
             std::clamp(value.durationMs, 1000u, 60000u), value.presented, false, value.audioLevel, value.audioPlaying,
-            value.voiceCaption, value.shown, value.icon == "update"};
+            value.voiceCaption, value.shown, value.icon == "update", value.glyph, value.tint, value.picture, value.dragFile, value.answer};
         if (value.immediate && (!notice || notice->id != next.id)) {
             // Timed voice reminders show at their scheduled instant. Preserve
             // ordinary content to resume afterwards, without replaying a voice.
             if (notice) {
                 PresentNotice(false);
-                if (!notice->presented && queued.size() < static_cast<std::size_t>(MaxReminders))
+                // A tool's short answer has done its work; it does not come back.
+                const bool brief = notice->answer && notice->durationMs <= 20000;
+                if (!notice->presented && !brief && queued.size() < static_cast<std::size_t>(MaxReminders))
                     queued.push_front(*notice);
                 notice.reset();
             }
@@ -2213,6 +2298,11 @@ struct IslandWindow::Impl {
             queued.push_back(std::move(next)); return true;
         }
         notice = std::move(next);
+        if (value.open) {
+            // The message itself, in place of whatever page was open.
+            ArmNotice(); OpenNotificationDetail();
+            return notice && notice->transient;
+        }
         if (expanded) Expand(false);
         ArmNotice();
         return notice && notice->transient;
@@ -2235,7 +2325,7 @@ struct IslandWindow::Impl {
         if (hwnd) KillTimer(hwnd, NoticeTimer);
         if (all) queued.clear();
         while (!queued.empty() && queued.front().transient &&
-               (queued.front().expiresAt <= GetTickCount64() || !NotificationsAllowed())) queued.pop_front();
+               (queued.front().expiresAt <= GetTickCount64() || !NotificationsAllowed(queued.front().answer))) queued.pop_front();
         if (!queued.empty() && hwnd && !suppressed) {
             notice = queued.front();
             queued.pop_front();
@@ -2628,7 +2718,9 @@ struct IslandWindow::Impl {
         if (notice && !expanded) { NoticeView(w, h, std::clamp((h - CompactHeight) / (NoticeHeight - CompactHeight), 0.f, 1.f)); return FinishShape(); }
         // A tucked island exposes only its empty edge, never artwork or lyrics.
         const float revealed=1-std::clamp(tuck.x*1.4f,0.f,1.f);
-        Compact(w, h, std::clamp(1 - e * 3, 0.f, 1.f)*revealed);
+        const float compactAlpha=std::clamp(1 - e * 3, 0.f, 1.f)*revealed;
+        Compact(w-SignalLane(), h, compactAlpha);
+        SignalDots(w, h, compactAlpha);
         const float openingReveal=std::clamp((e-.55f)/.45f,0.f,1.f);
         // The shell may overshoot and contract again. Content reveals once;
         // reusing that oscillation as opacity made dark print pulse on paper.
@@ -2680,7 +2772,7 @@ struct IslandWindow::Impl {
     void CheckForeground() {
         const bool hasNotifications = (notice && notice->transient) ||
             std::any_of(queued.begin(), queued.end(), [](const Notice& item) { return item.transient; });
-        if (hasNotifications && !NotificationsAllowed()) ClearNotifications();
+        if (hasNotifications && !NotificationsAllowed(notice && notice->transient && notice->answer)) ClearNotifications();
         const bool next = FullscreenInFront();
         if (next == suppressed) return;
         suppressed = next;
@@ -2732,6 +2824,7 @@ struct IslandWindow::Impl {
         SyncFileIcons();
         canvas = std::make_unique<WidgetCanvas>();
         RefreshTools(false);
+        SetPropW(hwnd, lume::window_ids::DesktopIslandProp, reinterpret_cast<HANDLE>(1));
         if (!display.topmost) SetPropW(hwnd, lume::window_ids::DesktopWidgetProp, reinterpret_cast<HANDLE>(1));
         if (!SetTimer(hwnd, TickTimer, 1000, nullptr)) { Stop(); return false; }
         SyncPerformance();
@@ -2893,6 +2986,7 @@ struct IslandWindow::Impl {
             if(tools->clipboardEnabled){if(x>=next&&x<next+28)return 151;next+=28;}
             if(tools->stashEnabled){if(x>=next&&x<next+28)return 152;next+=28;}
             if(history&&x>=next&&x<next+28)return HistoryTabHit;
+            if(!signals.limits.empty()&&Inside(limitsArea,x,y))return LimitsHit;
         }
         if (page == IslandPage::History) {
             if (historyDetail && Inside({16 + viewSlide, 34, 24, 24}, x, y)) return HistoryBackHit;
@@ -3113,6 +3207,7 @@ struct IslandWindow::Impl {
             if(copyFeedback&&tools->clipboardEnabled){page=IslandPage::Clipboard;homeSelectedExplicitly=false;pageFade.Snap(1);Expand(true);}
             return;
         }
+        if(hit==LimitsHit){if(const auto open=signals.openLimits)open();return;}
         if(hit==150){SetPage(IslandPage::Music);return;}
         if(hit==151){SetPage(IslandPage::Clipboard);return;}
         if(hit==152){SetPage(IslandPage::Files);return;}
@@ -3466,6 +3561,11 @@ struct IslandWindow::Impl {
             if (self->pressed >= 0) SetCapture(hwnd);
             return 0;
         case WM_MOUSEMOVE: {
+            if((w&MK_LBUTTON)&&GetCapture()==hwnd&&self->pressed==400&&self->notice&&!self->notice->dragFile.empty()&&
+               (std::abs(GET_X_LPARAM(l)-self->pressPoint.x)>=GetSystemMetrics(SM_CXDRAG)||
+                std::abs(GET_Y_LPARAM(l)-self->pressPoint.y)>=GetSystemMetrics(SM_CYDRAG))){
+                self->DragNotice();return 0;
+            }
             if((w&MK_LBUTTON)&&GetCapture()==hwnd&&
                ((self->pressed>=ClipboardItemFirst&&self->pressed<ClipboardItemFirst+static_cast<int>(IslandClipboardMaxLimit))||
                 (self->pressed>=3100&&self->pressed<3132))&&
@@ -3487,9 +3587,9 @@ struct IslandWindow::Impl {
             }
             self->Hover(true);
             const auto hit = self->Hit(l);
-            SetCursor(LoadCursorW(nullptr,(hit==150||hit==151||hit==152||hit==HistoryTabHit||hit==HistoryBackHit||
+            SetCursor(LoadCursorW(nullptr,(hit==LimitsHit||hit==150||hit==151||hit==152||hit==HistoryTabHit||hit==HistoryBackHit||
                 (self->page==IslandPage::History&&hit>=HistoryRowHit&&hit<HistoryRowHit+static_cast<int>(self->historyActions.size()))||
-                (hit==400&&self->notice&&self->notice->update)||
+                (hit==400&&self->notice&&(self->notice->update||!self->notice->dragFile.empty()||self->notice->activate))||
                 hit==202||hit==203||hit==204||
                 (hit>=3100&&hit<3232)||(hit>=ClipboardItemFirst&&hit<ClipboardItemFirst+static_cast<int>(IslandClipboardMaxLimit))||
                 (hit>=ClipboardDeleteFirst&&hit<ClipboardDeleteFirst+static_cast<int>(IslandClipboardMaxLimit))||
@@ -3556,7 +3656,7 @@ struct IslandWindow::Impl {
         case WM_NCDESTROY:
             ForgetAcrylicWindow(hwnd);
             if (!self->display.topmost) desktop_level::Forget(hwnd);
-            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp);
+            RemovePropW(hwnd, lume::window_ids::DesktopWidgetProp); RemovePropW(hwnd, lume::window_ids::DesktopIslandProp);
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
             if (self->hwnd == hwnd) self->hwnd = nullptr;
             break;
@@ -3670,6 +3770,13 @@ IslandPage IslandWindow::Page() const { return impl_->page; }
 bool IslandWindow::ShowNotice(const std::string& id, const std::wstring& title, const std::wstring& time,
                               std::function<void()> shown) {
     return impl_->ShowNotice(id, title, time, std::move(shown));
+}
+void IslandWindow::SetSignals(IslandSignals value) {
+    const bool watched = impl_->Watched();
+    impl_->signals = std::move(value);
+    if (!impl_->hwnd) return;
+    if (impl_->Watched() && !watched) impl_->Activity();
+    impl_->Animate();
 }
 bool IslandWindow::ShowNotification(const IslandNotification& value) { return impl_->ShowNotification(value); }
 void IslandWindow::ClearNotifications() { impl_->ClearNotifications(); }

@@ -34,6 +34,7 @@ foreach(name IN ITEMS
     site_file_name_test
     steam_workshop_test
     todo_repository_test
+    tools_text_test
     wallpaper_page_protocol_test
     wallpaper_preferences_test
     wallpaper_service_test
@@ -47,6 +48,9 @@ foreach(name IN ITEMS
   string(REPLACE "_" "-" target "lume-${name}")
   add_executable(${target} ${name}.cpp)
   target_link_libraries(${target} PRIVATE lume-core)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /utf-8)
+  endif()
   add_test(NAME ${target} COMMAND ${target})
   set_tests_properties(${target} PROPERTIES TIMEOUT 60)
   list(APPEND core_tests ${target})

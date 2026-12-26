@@ -180,6 +180,12 @@ target_compile_definitions(lume-countdown-view PRIVATE UNICODE _UNICODE WIN32_LE
 target_link_libraries(lume-countdown-view PUBLIC lume-widget-window lume-core)
 lume_enable_native_warnings(lume-countdown-view)
 
+add_library(lume-activity-view STATIC platform/windows/activity/activity_view.cpp)
+target_include_directories(lume-activity-view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lume-activity-view PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_link_libraries(lume-activity-view PUBLIC lume-widget-window lume-core)
+lume_enable_native_warnings(lume-activity-view)
+
 add_library(lume-spectrum-view STATIC platform/windows/spectrum/spectrum_view.cpp)
 target_include_directories(lume-spectrum-view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-spectrum-view PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)

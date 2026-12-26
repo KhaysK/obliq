@@ -2,7 +2,7 @@ name: Сборка программы
 on:
   push:
     branches: [main, russkaya-versiya]
-    paths-ignore: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml', '.github/workflows/panel.yml', '*.md']
+    paths-ignore: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml', '*.md']
   workflow_dispatch:
 concurrency:
   group: build-${{ github.ref_name }}
@@ -36,21 +36,6 @@ jobs:
         working-directory: native-rebuild/ui
         shell: bash
         run: node --test tests/*.test.js
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            panel/target
-          key: panel-release-${{ hashFiles('panel/Cargo.lock') }}
-      - name: Панель
-        working-directory: panel
-        shell: pwsh
-        run: |
-          rustup update stable --no-self-update; rustup default stable
-          cargo test --workspace --locked
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --locked -p smooth-shell
-          exit $LASTEXITCODE
       - name: Проигрыватель живых обоев
         shell: bash
         env:
@@ -71,8 +56,6 @@ jobs:
           Copy-Item "$r/lume-mpv-stream.dll" "$o/wallpaper-runtime"
           New-Item -ItemType Directory -Force "$o/included-wallpapers" | Out-Null
           Copy-Item wallpapers/* "$o/included-wallpapers" -Recurse -Exclude source
-          New-Item -ItemType Directory -Force "$o/panel" | Out-Null
-          Copy-Item panel/target/release/uyut-panel.exe, panel/LICENSE "$o/panel"
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
           Copy-Item LICENSE, THIRD-PARTY.md, README.md, README.en.md, CHANGELOG.md $o
       - name: Архив в Releases

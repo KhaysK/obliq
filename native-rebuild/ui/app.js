@@ -39,6 +39,7 @@ import {mountExpandedWidgetPicker} from './expanded-widgets.js';
 import {mountTodoBoards} from './todo-board.js';
 import {mountIslandNotifications,syncIslandNotifications} from './island-notifications.js';
 import {mountIslandTools} from './island-tools.js';
+import {validGitHubName} from './tools.js';
 import {mountGlassSettings} from './glass-settings.js';
 import {
   selectedWallpaper,
@@ -136,7 +137,15 @@ const glass=mountGlassSettings(content,{send:(action,fields)=>bridge.glassSettin
   isFrosted:component=>chosenMaterial(component)==='frosted-glass',
   isAcrylic:component=>chosenMaterial(component)==='acrylic'});
 const componentCommands=createComponentSettingsCommands({getState:()=>state,request,
-  send:(...command)=>bridge.send(...command),showNotice,resetGlass:component=>glass.reset(component)});
+  send:(...command)=>bridge.send(...command),showNotice,resetGlass:component=>glass.reset(component),
+  tools:(action,fields={})=>{
+    // A name with a stray character never leaves the page: say so right here.
+    if(action==='set'&&fields.key==='github'&&fields.value&&!validGitHubName(fields.value)){
+      state={...state,toolsStatus:'error',toolsError:'github'};componentSettings.syncScopes(['tools'],state);return;
+    }
+    if(!bridge.tools(action,fields))dispatch({type:'unavailable',scope:'tools'});
+    else if(action==='set'||action==='claude')dispatch({type:'request',scope:'tools',key:action});
+  }});
 const musicDesktopController=createMusicDesktop({
   send:(action,fields)=>bridge.musicDesktop(action,fields),
   onChange:value=>{
@@ -649,7 +658,7 @@ function wallpaperAction(button) {
 }
 function request(scope, key, ...values) {
   if ((scope === 'clock' ? state.status : state[`${scope}Status`]) === 'saving') return;
-  if (['panel','taskbar','minimize','radial','dock','dynamicIsland'].includes(scope) && state[`${scope}Status`]==='loading') return;
+  if (['tools','taskbar','minimize','radial','dock','dynamicIsland'].includes(scope) && state[`${scope}Status`]==='loading') return;
   if (bridge.send(scope, key, ...values))
     dispatch({ type: "request", scope, key, value:values[0] });
   else dispatch({ type: "unavailable", scope });
@@ -707,7 +716,7 @@ content.addEventListener("click", (event) => {
     const id = button.dataset.open;
     if(id==="music")openMusicDesktopSettings();
     else if(id==="notes"){if(!bridge.notes("openWindow"))showNotice(t('Заметки недоступны',"Notes are unavailable"));}
-    else if (["widgets", "clock", "calendar", "performance", "pomodoro", "countdown", "moments", "spectrum", "todayTodo", "weather","organizer","icons","panel","taskbar","minimize","radial","dock","dynamicIsland"].includes(id)) {
+    else if (["widgets", "clock", "calendar", "performance", "pomodoro", "countdown", "moments", "spectrum", "todayTodo", "weather","organizer","icons","tools","taskbar","minimize","radial","dock","dynamicIsland"].includes(id)) {
       if(id==="dynamicIsland")tab="home";
       else if(id==="todayTodo")tab="todo";
       else if(id==="dock")tab="dock";
@@ -974,7 +983,7 @@ const unsubscribe = bridge.subscribe((message) => {
     tab = isIsland ? (showIslandNotifications ? 'notifications' : 'home') : message.page==="todayTodo" ? "todo" : message.page==="dock" ? "dock" : "settings";
     if(showIslandStyle)state={...state,islandStyleWidget:message.section};
     if (state.view !== message.page) {
-      state = {...state, view:message.page, history:["icons","panel","taskbar","minimize","radial","dock","dynamicIsland"].includes(message.page)?["home","desktopBeauty"]:["home","desktopBeauty","widgets"]};
+      state = {...state, view:message.page, history:["icons","tools","taskbar","minimize","radial","dock","dynamicIsland"].includes(message.page)?["home","desktopBeauty"]:["home","desktopBeauty","widgets"]};
     }
     render();
     if(showIslandNotifications)sendIslandNotificationCommand({version:1,scope:'island-notifications',action:'snapshot'});

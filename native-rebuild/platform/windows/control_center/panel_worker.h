@@ -39,6 +39,10 @@ public:
         if(generation!=generation_||!notify_)return false;
         if(job.key=="volume"||job.key=="brightness")
             jobs_.erase(std::remove_if(jobs_.begin(),jobs_.end(),[&](const Job& old){return old.key==job.key;}),jobs_.end());
+        // The same slider of the same program: only its newest value matters.
+        if(job.key=="program-volume"&&job.value.is_object())
+            jobs_.erase(std::remove_if(jobs_.begin(),jobs_.end(),[&](const Job& old){return old.key==job.key&&old.value.is_object()&&
+                old.value.value("id",nlohmann::json{})==job.value.value("id",nlohmann::json{});}),jobs_.end());
         if(job.key=="refresh"&&std::any_of(jobs_.begin(),jobs_.end(),[&](const Job& old){return old.key==job.key&&old.value==job.value;}))return true;
         if(jobs_.size()>=Capacity)return false;
         jobs_.push_back(std::move(job));StartLocked();wake_.notify_one();return true;

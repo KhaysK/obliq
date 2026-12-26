@@ -133,11 +133,32 @@ target_compile_definitions(lume-taskbar-session PRIVATE UNICODE _UNICODE WIN32_L
 target_link_libraries(lume-taskbar-session PUBLIC lume-taskbar-windows)
 lume_enable_native_warnings(lume-taskbar-session)
 
-add_library(lume-panel-session STATIC apps/shell/panel_session.cpp)
-target_include_directories(lume-panel-session PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(lume-panel-session PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(lume-panel-session PUBLIC lume-platform-windows PRIVATE user32 advapi32)
-lume_enable_native_warnings(lume-panel-session)
+# Search, Alt+Tab, screenshots, sign-in codes, limits: windows and watchers.
+add_library(lume-tools-windows STATIC
+  platform/windows/tools/ai_limits_files.cpp
+  platform/windows/tools/color_picker.cpp
+  platform/windows/tools/notification_reader.cpp
+  platform/windows/tools/privacy_watch.cpp
+  platform/windows/tools/screenshot_store.cpp
+  platform/windows/tools/search_sources.cpp
+  platform/windows/tools/search_window.cpp
+  platform/windows/tools/switcher_window.cpp
+  platform/windows/tools/tool_keys.cpp)
+target_include_directories(lume-tools-windows PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lume-tools-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(lume-tools-windows PUBLIC lume-tools-flyout lume-core lume-organizer-view lume-widget-ui lume-widget-material lume-platform-windows
+  PRIVATE lume-window-surface user32 gdi32 shell32 ole32 uuid propsys dwmapi advapi32 windowscodecs runtimeobject)
+lume_enable_native_warnings(lume-tools-windows)
+add_library(lume-activity-session STATIC apps/shell/activity_session.cpp)
+target_include_directories(lume-activity-session PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lume-activity-session PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(lume-activity-session PUBLIC lume-activity-view lume-platform-windows PRIVATE lume-tools-flyout winhttp user32)
+lume_enable_native_warnings(lume-activity-session)
+add_library(lume-tools-session STATIC apps/shell/tools_session.cpp)
+target_include_directories(lume-tools-session PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(lume-tools-session PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+target_link_libraries(lume-tools-session PUBLIC lume-tools-windows lume-dynamic-island PRIVATE lume-control-center user32 shell32)
+lume_enable_native_warnings(lume-tools-session)
 
 add_subdirectory(platform/windows/minimize_animation)
 
@@ -213,7 +234,7 @@ target_link_libraries(lume-wallpaper-session PUBLIC lume-platform-windows lume-w
 lume_enable_native_warnings(lume-wallpaper-session)
 target_include_directories(lume-desktop-application PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-desktop-application PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_link_libraries(lume-desktop-application PUBLIC lume-calendar-session lume-today-todo-session lume-performance-session lume-pomodoro-session lume-countdown-session lume-moments-session lume-spectrum-session lume-weather-session lume-organizer-session lume-desktop-icons-session lume-taskbar-session lume-panel-session lume-minimize-animation-session lume-wallpaper-session lume-native-clock lume-page-window lume-native-reminder lume-application-settings-session lume-account-session lume-update-notification-session lume-music-host-client lume-music-local lume-music-preferences lume-music-accounts lume-music-score-source PRIVATE shell32 ole32 bcrypt)
+target_link_libraries(lume-desktop-application PUBLIC lume-calendar-session lume-today-todo-session lume-performance-session lume-pomodoro-session lume-countdown-session lume-activity-session lume-moments-session lume-spectrum-session lume-weather-session lume-organizer-session lume-desktop-icons-session lume-taskbar-session lume-tools-session lume-minimize-animation-session lume-wallpaper-session lume-native-clock lume-page-window lume-native-reminder lume-application-settings-session lume-account-session lume-update-notification-session lume-music-host-client lume-music-local lume-music-preferences lume-music-accounts lume-music-score-source PRIVATE shell32 ole32 bcrypt)
 lume_enable_native_warnings(lume-desktop-application)
 target_link_libraries(lume-desktop-application PUBLIC lume-music-online)
 target_link_libraries(lume-desktop-application PUBLIC lume-radial-session lume-dock-session)

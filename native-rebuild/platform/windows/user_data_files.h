@@ -34,7 +34,7 @@ inline bool OwnedFile(std::wstring_view name, std::wstring_view folder) {
 
     static constexpr std::wstring_view files[]{
         L"application-settings.json", L"diagnostics.json", L"glass-settings.json", L"update-notification.json",
-        L"dock-preferences.json", L"panel-preferences.json", L"organizer-preferences.json", L"radial-preferences.json",
+        L"dock-preferences.json", L"tools-preferences.json", L"tools-preferences-used.json", L"organizer-preferences.json", L"radial-preferences.json",
         L"desktop-icons-preferences.json", L"taskbar-state.json", L"minimize-animation-preferences.json",
         L"dynamic-island-preferences.json", L"dynamic-island-preferences.json.tools",
         L"dynamic-island-preferences.json.tools-settings", L"dynamic-island-preferences-notifications.json",
@@ -45,7 +45,7 @@ inline bool OwnedFile(std::wstring_view name, std::wstring_view folder) {
     if (std::find(std::begin(files), std::end(files), name) != std::end(files)) return true;
     static constexpr std::wstring_view widgets[]{
         L"ui-preferences.json", L"calendar-preferences.json", L"performance-preferences.json",
-        L"pomodoro-preferences.json", L"countdown-preferences.json", L"moments-preferences.json",
+        L"pomodoro-preferences.json", L"countdown-preferences.json", L"screen-time-preferences.json", L"github-preferences.json", L"moments-preferences.json",
         L"spectrum-preferences.json", L"today-todo-preferences.json",
         L"weather-preferences.json", L"music-widget.json"
     };

@@ -24,7 +24,10 @@
 #include "apps/shell/organizer_session.h"
 #include "apps/shell/desktop_icons_session.h"
 #include "apps/shell/taskbar_session.h"
-#include "apps/shell/panel_session.h"
+#include "apps/shell/activity_session.h"
+#include "apps/shell/tools_session.h"
+#include "platform/windows/dock/dock_window.h"
+#include "platform/windows/tools/ai_limits_files.h"
 #include "apps/shell/minimize_animation_session.h"
 #include "apps/shell/music_preferences_session.h"
 #include "apps/shell/music_library_coordinator.h"
@@ -193,11 +196,13 @@ struct DesktopApplication::State {
             seed.patch.schedule=todo::DefaultSchedule(day,now,time);
             if(!seed.patch.schedule)return;
         }
+        const auto untouched=id.empty()?seed.patch.schedule:std::nullopt;
         OpenIslandSheet(std::move(seed),std::move(existing),now,sourceWindow,TodoSheetWindow::Mode::Task,
-            [this](const todo::Command& command){
+            [this,untouched](const todo::Command& command){
                 todo::CommandResult result;result.error=todo::Error::ReadOnly;
                 if(exiting||!todos)return result;
-                return todos->Dispatch(command);
+                auto read=command;ReadPlainWords(read,untouched);
+                return todos->Dispatch(read);
             });
     }
     void OpenIslandSheet(todo::Command seed,std::optional<todo::TaskView> existing,todo::Millis now,
@@ -389,24 +394,89 @@ struct DesktopApplication::State {
         value.weatherActive=[this](bool active){islandWeatherConsumer=active;SyncWeatherConsumers();};
         return value;
     }
-    PanelSessionOptions PanelOptions() {
-        PanelSessionOptions value;
-        value.path=options.panelPreferencesPath;value.program=options.panelProgram;value.data=options.panelData;
-        value.setAside=[this]{
-            const PanelReplaces what{dock.Snapshot().enabled,dynamicIsland.Snapshot().enabled,taskbar.Preferences().enabled};
-            if(what.dock)Dispatch(ui::PageCommand::DockDisable);
-            if(what.island)Dispatch(ui::PageCommand::IslandDisable);
-            if(what.taskbar)Dispatch(ui::PageCommand::TaskbarDisable);
-            return what;
-        };
-        value.putBack=[this](const PanelReplaces& what){
-            if(what.dock)Dispatch(ui::PageCommand::DockEnable);
-            if(what.island)Dispatch(ui::PageCommand::IslandEnable);
-            if(what.taskbar)Dispatch(ui::PageCommand::TaskbarEnable);
-        };
-        value.taskbarSettled=[this]{return taskbar.Settled();};
+    ToolsSessionOptions ToolsOptions() {
+        ToolsSessionOptions value;
+        value.path=options.toolsPreferencesPath;value.data=options.toolsData;
         value.english=[this]{return applicationSettings.Preferences().language=="en";};
+        // One glass with the Dock, like the control center.
+        value.look=[this]{
+            const auto& p=dock.Snapshot();using L=platform::windows::tools::Look;
+            return p.transparent?L::Solid:p.acrylic?L::Acrylic:p.frosted?L::Frosted:L::Liquid;
+        };
+        value.islandRunning=[this]{return !exiting&&dynamicIsland.Running();};
+        value.notice=[this](const IslandNotification& notice){return !exiting&&dynamicIsland.ShowTool(notice);};
+        value.signals=[this](const IslandSignals& signals){if(!exiting)dynamicIsland.SetSignals(signals);};
+        value.stage=[this](const std::wstring& path,const std::wstring& replaced){if(!exiting)dynamicIsland.StageFile(path,replaced);};
+        value.addEvent=[this](const lume::tools::QuickEvent& event){return AddQuickEvent(event);};
+        value.openCalendar=[this]{if(!exiting)Open(ManagerPage::Calendar);};
+        value.openSettings=[this]{if(!exiting)Open(ManagerPage::Tools);};
+        value.widgetOn=[this](bool github){return (github?gitHub:screenTime).Enabled();};
+        value.setWidget=[this](bool github,bool on){
+            using C=ui::PageCommand;(github?gitHub:screenTime).HandlePage(github?(on?C::GitHubEnable:C::GitHubDisable):(on?C::ScreenTimeEnable:C::ScreenTimeDisable));Wake();
+        };
+        value.githubChanged=[this]{gitHub.NameChanged();};
+        value.dock=[](bool drag,bool tint){DockWindow::SetTools(drag,tint);};
         return value;
+    }
+    ActivityOptions ActivityWidget(std::string path) {
+        ActivityOptions value;value.path=std::move(path);value.verification=options.verification;
+        value.english=[this]{return applicationSettings.Preferences().language=="en";};
+        value.name=[this]{return toolbox.Snapshot().github;};
+        value.openSettings=[this]{if(!exiting)Open(ManagerPage::Tools);};
+        value.changed=[this]{if(!exiting){Post(toolbox.State());Wake();}};
+        return value;
+    }
+    std::optional<todo::Schedule> ScheduleOf(const lume::tools::QuickEvent& event,todo::Millis now)const {
+        const auto& time=todos->Time();
+        if(!event.minutes)return todo::DefaultSchedule(event.day,now,time);
+        todo::LocalDateTime local{event.day,*event.minutes/60,*event.minutes%60,0,0};
+        const auto start=todo::ResolveLocal(local,time);
+        return start?std::optional<todo::Schedule>({*start,*start+3600000}):std::nullopt;
+    }
+    // "стоматолог завтра в 15:00" from the search, with a reminder when it has a time.
+    bool AddQuickEvent(const lume::tools::QuickEvent& event) {
+        if(exiting||!todos)return false;
+        const auto snapshot=todos->Read();if(!snapshot.writable)return false;
+        const auto schedule=ScheduleOf(event,WindowsLocalTime::NowMillis());if(!schedule)return false;
+        todo::Command command;command.scope=snapshot.scope;command.type=todo::CommandType::Add;
+        command.patch.title=Utf8(event.title);command.patch.schedule=schedule;
+        if(event.minutes){todo::ReminderDraft reminder;reminder.kind=todo::ReminderKind::Relative;command.patch.reminder=reminder;}
+        return todos->Dispatch(command).ok;
+    }
+    // The same words in the title of a new task, unless its time was chosen by hand.
+    void ReadPlainWords(todo::Command& command,const std::optional<todo::Schedule>& untouched)const {
+        if(command.type!=todo::CommandType::Add||!command.patch.title||!untouched)return;
+        if(command.patch.schedule&&(command.patch.schedule->startAt!=untouched->startAt||command.patch.schedule->endAt!=untouched->endAt))return;
+        const auto now=WindowsLocalTime::NowMillis();const auto local=todos->Time().ToLocal(now);if(!local)return;
+        const auto event=lume::tools::ReadEvent(Wide(*command.patch.title),local->date);
+        if(!event||!event->dated)return;
+        const auto schedule=ScheduleOf(*event,now);const auto title=Utf8(event->title);
+        if(!schedule||title.empty())return;
+        command.patch.title=title;command.patch.schedule=schedule;
+    }
+    // Some builds had a panel in a program of its own. Whoever had it on gets
+    // back what it had put aside, once, and its files go.
+    void RetirePanel() {
+        const auto path=GetRetiredPanelPath();LocalSettingsFileStore store_;std::string text;
+        if(options.verification||path.empty()||!store_.ReadBounded(path,64*1024,text))return;
+        const auto json=nlohmann::json::parse(text,nullptr,false);
+        const auto flag=[&](const char* key){return json.is_object()&&json.value(key,nlohmann::json{})==true;};
+        std::wstring program(32768,L'\0');program.resize(GetModuleFileNameW(nullptr,program.data(),static_cast<DWORD>(program.size())));
+        const auto folder=std::filesystem::path(program).parent_path()/L"panel";const auto old=(folder/L"uyut-panel.exe").wstring();
+        if(flag("enabled")&&GetFileAttributesW(old.c_str())!=INVALID_FILE_ATTRIBUTES) {
+            // Its own way out gives the Windows taskbar back.
+            std::wstring line=L"\""+old+L"\" --quit";STARTUPINFOW startup{};startup.cb=sizeof(startup);PROCESS_INFORMATION made{};
+            if(CreateProcessW(old.c_str(),line.data(),nullptr,nullptr,FALSE,0,nullptr,folder.c_str(),&startup,&made)) {
+                WaitForSingleObject(made.hProcess,5000);CloseHandle(made.hThread);CloseHandle(made.hProcess);
+            }
+        }
+        if(flag("enabled")||flag("dock")||flag("island")||flag("taskbar")) {
+            if(flag("dock"))Dispatch(ui::PageCommand::DockEnable);
+            if(flag("island"))Dispatch(ui::PageCommand::IslandEnable);
+            if(flag("taskbar"))Dispatch(ui::PageCommand::TaskbarEnable);
+        }
+        store_.Remove(path);std::error_code ec;std::filesystem::remove_all(folder,ec);
+        RegDeleteTreeW(HKEY_CURRENT_USER,L"Software\\Uyut\\Panel");
     }
     void CalendarWeatherChanged() {
         bool active=false;
@@ -541,7 +611,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();panel.LanguageChanged();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();toolbox.IslandChanged();screenTime.Redraw();gitHub.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -647,6 +717,7 @@ struct DesktopApplication::State {
                 Post(*notificationReply);updateNotifications.Wake();
             }
             else if(const auto toolsReply=dynamicIsland.HandleTools(message))Post(*toolsReply);
+            else if(const auto toolReply=toolbox.HandleMessage(message))Post(*toolReply);
             else if(const auto glassReply=glassSettings.Handle(message))Post(*glassReply);
             else if(const auto boardReply=todoBoard.Handle(message))Post(*boardReply);
             else if(const auto replies=NotesReply(message)) {
@@ -696,6 +767,8 @@ struct DesktopApplication::State {
         countdown.SetMaterialSelectionHandler(selectMaterial);
         countdown.SetOwner([this]{return window.Handle();});
         moments.SetMaterialSelectionHandler(selectMaterial);
+        screenTime.SetMaterialSelectionHandler(selectMaterial);
+        gitHub.SetMaterialSelectionHandler(selectMaterial);
         moments.SetOwner([this]{return window.Handle();});
         weather.SetMaterialSelectionHandler(selectMaterial);
         todayTodo.SetMaterialSelectionHandler(selectMaterial);
@@ -1000,7 +1073,9 @@ struct DesktopApplication::State {
             const bool english=applicationSettings.Preferences().language=="en";localization::SetEnglish(english);
             dynamicIsland.SetEnglish(english);TodoSheetWindow::SetEnglish(english);ControlCenterWindow::SetEnglish(english);dynamicIsland.Restore();
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
-        lifecycle.Add({"panel",35,start(panel),stop(panel),[this]{return panel.Enabled();}});
+        lifecycle.Add({"screen-time",266,start(screenTime),stop(screenTime),[this]{return screenTime.Handle()!=nullptr;}});
+        lifecycle.Add({"github",267,start(gitHub),stop(gitHub),[this]{return gitHub.Handle()!=nullptr;}});
+        lifecycle.Add({"tools",35,[this]{RetirePanel();toolbox.Restore();},stop(toolbox),{}});
         lifecycle.Add({"music-desktop",70,[this]{if(!options.musicDesktop.path.empty()){musicDesktop.Restore();RestoreMusicDesktopExtras();}},
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
         lifecycle.Add({"notes",60,[this]{if(options.notesVisible)notes.Restore();},stop(notes),[this]{return notes.Active();}});
@@ -1266,7 +1341,7 @@ struct DesktopApplication::State {
             Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"applicationSettings\",\"section\":\"")+
                 section+L"\"}");return;
         }
-        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":L"clock";
+        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":page==ManagerPage::Tools?L"tools":L"clock";
         Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"")+name+L"\"}");
     }
     void SetGamePreferences(const application_settings::Preferences& prefs) {
@@ -1290,7 +1365,7 @@ struct DesktopApplication::State {
     void DrainPendingWork(){
         if (!exiting && appliedGameIdle!=desiredGameIdle) {
             appliedGameIdle=desiredGameIdle;
-            dock.SetGameIdle(appliedGameIdle);
+            dock.SetGameIdle(appliedGameIdle);toolbox.SetGameIdle(appliedGameIdle);
         }
         if (!exiting) window.SetGameCovered(managerCovered);
         DrainMaterialCapturePermission();
@@ -1336,7 +1411,7 @@ struct DesktopApplication::State {
         Post(glassSettings.State());
         Post(desktopIcons.State());
         Post(taskbar.State());
-        Post(panel.State());
+        Post(toolbox.State());
         if(options.minimizeVisible)Post(minimize.State());
         const auto wallpaperState=wallpaper.State();
         window.ShowSteamFolder(wallpaper.SteamFolder());
@@ -1415,11 +1490,12 @@ struct DesktopApplication::State {
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
         else if(const auto islandMessage=dynamicIsland.HandlePage(command)){
             Post(*islandMessage);
-            if(command==ui::PageCommand::IslandEnable||command==ui::PageCommand::IslandDisable)updateNotifications.Wake();
+            if(command==ui::PageCommand::IslandEnable||command==ui::PageCommand::IslandDisable){updateNotifications.Wake();toolbox.IslandChanged();}
             Wake();
         }
         else if(const auto iconsMessage=desktopIcons.HandlePage(command)){Post(*iconsMessage);Wake();}
-        else if(const auto panelMessage=panel.HandlePage(command)){Post(*panelMessage);Wake();}
+        else if(screenTime.HandlePage(command)||gitHub.HandlePage(command)){Post(toolbox.State());Wake();}
+        else if(const auto toolsMessage=toolbox.HandlePage(command)){Post(*toolsMessage);Wake();}
         else if(const auto next=ui::TaskbarPreferencesForPage(command,taskbar.Preferences())) {
             taskbar.Apply(*next);Post(taskbar.State());Wake();
         }
@@ -1551,7 +1627,9 @@ struct DesktopApplication::State {
     TodoBoard todoBoard{todos.get(),[this](const std::string& id,calendar::Date day){OpenIslandTodoEditor(id,day);}};
     DesktopIconsSession desktopIcons;
     TaskbarSession taskbar;
-    PanelSession panel{instance,PanelOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
+    ActivitySession screenTime{instance,ActivityKind::ScreenTime,ActivityWidget(options.screenTimePreferencesPath)};
+    ActivitySession gitHub{instance,ActivityKind::GitHub,ActivityWidget(options.gitHubPreferencesPath)};
+    ToolsSession toolbox{instance,ToolsOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
     MinimizeAnimationSession minimize;
     ApplicationSettingsSession applicationSettings;
     WallpaperSession wallpaper;
@@ -1619,6 +1697,10 @@ HWND DesktopApplication::ManagerHandle()const{return state_->window.Handle();}
 bool DesktopApplication::ManagerReady()const{return state_->ready&&state_->window.Handle();}
 }
 int RunDesktopApplication(HINSTANCE instance){
+    // Called by Claude Code for its status line, many times a minute: nothing of
+    // the program itself may start for that.
+    if(wcsstr(GetCommandLineW(),lume::platform::windows::tools::ClaudeLineArgument))
+        return lume::platform::windows::tools::RunClaudeLine(std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
     const auto launch=lume::platform::windows::CurrentShellLaunch();
     if(launch.kind==lume::platform::windows::ShellLaunchKind::Invalid)return 2;
     HANDLE singleton=CreateMutexW(nullptr,TRUE,L"Local\\LumeNativeShell1021");
@@ -1704,11 +1786,11 @@ int RunDesktopApplication(HINSTANCE instance){
         options.wallpaperOptions.includedDirectory=(std::filesystem::path(executable).parent_path()/L"included-wallpapers").u8string();
     }
     options.taskbarPaths.allowSystemEffects=true;
-    options.panelPreferencesPath=lume::platform::windows::GetPanelPreferencesPath();
+    options.toolsPreferencesPath=lume::platform::windows::GetToolsPreferencesPath();
+    options.screenTimePreferencesPath=lume::platform::windows::GetScreenTimePreferencesPath();
+    options.gitHubPreferencesPath=lume::platform::windows::GetGitHubPreferencesPath();
     if(const auto root=std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath());!root.empty())
-        options.panelData=(root/L"Panel").wstring();
-    if(!options.taskbarPaths.payloadRoot.empty())
-        options.panelProgram=(std::filesystem::path(options.taskbarPaths.payloadRoot).parent_path()/L"panel"/L"uyut-panel.exe").wstring();
+        options.toolsData=(root/L"Tools").wstring();
     options.minimizePreferencesPath=lume::platform::windows::GetMinimizePreferencesPath();
     const auto dataRoot=lume::platform::windows::GetUserDataRootPath();
     if(!dataRoot.empty()) {

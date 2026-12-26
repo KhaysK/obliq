@@ -399,7 +399,7 @@ struct OrganizerIconExtractor::Impl {
         return true;
     }
     std::shared_ptr<const WidgetBitmap> Read(const std::wstring& path,const std::atomic_bool& cancelled,unsigned pixelSize) {
-        if(cancelled||(!LocalPath(path)&&!IsDockShellTarget(path))){if(cancelled)Stop();return {};}
+        if(cancelled||(!LocalPath(path)&&!IsDockShellTarget(path)&&!IsInstalledApp(path))){if(cancelled)Stop();return {};}
         if(!pixelSize||pixelSize>organizer_icon_ipc::MaxSide)return {};
         if(!Start())return {};
         message->result=organizer_icon_ipc::Result::Pending;

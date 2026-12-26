@@ -28,6 +28,16 @@ add_library(lume-core STATIC
   core/todo/todo_json_codec.cpp
   core/todo/todo_repository.cpp
   core/calendar/calendar_date.cpp
+  core/tools/words.cpp
+  core/tools/sign_in_code.cpp
+  core/tools/calculator.cpp
+  core/tools/quick_event.cpp
+  core/tools/match.cpp
+  core/tools/ai_limits.cpp
+  core/tools/activity.cpp
+  core/tools/tools_preferences.cpp
+  core/tools/toast_text.cpp
+  core/tools/search_results.cpp
   core/todo/todo_sheet.cpp
   core/calendar/calendar_model.cpp
   core/calendar/calendar_settings.cpp

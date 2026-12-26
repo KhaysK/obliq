@@ -5,6 +5,8 @@ on:
     branches: [russkaya-versiya]
     paths: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml']
   workflow_dispatch:
+    inputs:
+      only: { description: 'tools: только инструменты', default: '' }
 permissions:
   contents: write
 jobs:
@@ -26,7 +28,7 @@ jobs:
           bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
       - name: Пробный запуск
         shell: pwsh
-        run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics
+        run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics -Only '${{ inputs.only }}'
       - name: Снимки экрана в Releases
         if: always()
         shell: pwsh

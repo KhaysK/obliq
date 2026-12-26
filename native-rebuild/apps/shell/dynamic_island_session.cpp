@@ -317,6 +317,16 @@ struct DynamicIslandSession::Impl {
         target.SetHistorySource(reminderHistoryView,
             [this](std::uint64_t id) { return OpenHistoryEntry(id); },
             [this](std::uint64_t id) { DeleteHistoryEntry(id); });
+        target.SetSignals(signals);
+    }
+    IslandSignals signals;
+    void StageFile(const std::wstring& path, const std::wstring& replaced) {
+        if (stopped || !tools->stashEnabled || path.empty()) return;
+        auto& held = tools->files;
+        const auto old = replaced.empty() ? held.end() : std::find(held.begin(), held.end(), replaced);
+        if (old != held.end()) *old = path; else if (held.size() < 32) held.push_back(path); else return;
+        tools->Changed();
+        EachWindow([](auto& target) { target.RefreshTools(); });
     }
     void SyncHistory() {
         auto rows = std::make_shared<std::vector<IslandHistoryEntry>>();
@@ -1332,6 +1342,18 @@ bool DynamicIslandSession::ShowUpdateNotice(const std::string& version) {
     notice.requireImmediate = true;
     return impl_->PresentNotification(std::move(notice));
 }
+bool DynamicIslandSession::ShowTool(const IslandNotification& notice) {
+    if (impl_->stopped || !impl_->prefs.enabled) return false;
+    bool accepted = false;
+    impl_->EachWindow([&](auto& target) { accepted = target.ShowNotification(notice) || accepted; });
+    return accepted;
+}
+void DynamicIslandSession::SetSignals(IslandSignals signals) {
+    if (impl_->stopped) return;
+    impl_->signals = std::move(signals);
+    impl_->EachWindow([this](auto& target) { target.SetSignals(impl_->signals); });
+}
+void DynamicIslandSession::StageFile(const std::wstring& path, const std::wstring& replaced) { impl_->StageFile(path, replaced); }
 void DynamicIslandSession::RefreshTodos(){if(!impl_->stopped)impl_->EachWindow([](auto& target){target.RefreshTodos();});}
 void DynamicIslandSession::RefreshWeather(){impl_->RefreshWeather();}
 IslandCountdownSettings DynamicIslandSession::CountdownSettings()const{

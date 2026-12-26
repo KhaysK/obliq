@@ -1,10 +1,11 @@
+import {initialTools} from './tools.js';
 // Host-confirmed Windows feature state. Page requests only mark an operation
 // pending; they never replace confirmed preferences with optimistic values.
 export const initialSystemFeatureState = () => ({
   icons:{enabled:false,running:false,enableAutoHide:false,autoHideDelay:5,showIconsOnAnyInput:false,
     manuallyHidden:false,desktops:0,autoHidden:0,pendingRestores:0},
   iconsStatus:"loading",iconsError:"",iconsLoadStatus:"fresh",
-  panel:{enabled:false,running:false,starting:false},panelStatus:"loading",panelError:"",
+  tools:initialTools(),toolsStatus:"loading",toolsError:"",
   taskbar:{enabled:false,running:false,transparentTaskbar:true,autoHideTaskbar:false,hideBehavior:'auto-hide',
     applying:false,pendingRecovery:false,taskbars:0,mode:"unavailable",effectStatus:'inactive',taskbarType:'unknown',stage:'',hresult:0,
     registeredTaskbars:0,backgrounds:0,appliedTaskbars:0,hideApplied:false,effectiveAutoHide:false,fullyHidden:false,autoHideDemand:false},
@@ -15,7 +16,7 @@ export const initialSystemFeatureState = () => ({
 });
 export const unavailableSystemFeatureState = () => ({
   taskbarStatus:'unavailable',taskbarRequestRevision:null,taskbarPending:null,
-  iconsStatus:'unavailable',panelStatus:'unavailable',minimizeStatus:'unavailable',
+  iconsStatus:'unavailable',toolsStatus:'unavailable',minimizeStatus:'unavailable',
 });
 
 // A requested switch position is immediate feedback, not confirmation that
@@ -38,13 +39,13 @@ export function reduceSystemFeatureState(state,event) {
     }
     if(event.scope==='minimize')return {...state,minimizeStatus:'saving'};
     if(event.scope==='icons')return {...state,iconsStatus:'saving'};
-    if(event.scope==='panel')return {...state,panelStatus:'saving'};
+    if(event.scope==='tools')return {...state,toolsStatus:'saving'};
   }
   if(event.type==='unavailable') {
     if(event.scope==='taskbar')return {...state,taskbarStatus:'unavailable',taskbarRequestRevision:null,taskbarPending:null};
     if(event.scope==='minimize')return {...state,minimizeStatus:'unavailable'};
     if(event.scope==='icons')return {...state,iconsStatus:'unavailable'};
-    if(event.scope==='panel')return {...state,panelStatus:'unavailable'};
+    if(event.scope==='tools')return {...state,toolsStatus:'unavailable'};
   }
   if(event.type==='host') {
     const m=event.message;
@@ -80,9 +81,9 @@ export function reduceSystemFeatureState(state,event) {
         minimizeError:m.error,minimizeLoadStatus:m.loadStatus,
         minimizeStatus:pending?"saving":failed?"error":m.saved?"saved":m.loadStatus==="recovered"?"recovered":"idle"};
     }
-    if(m.type==="panel-state") {
-      const {enabled,running,starting}=m;
-      return {...state,panel:{enabled,running,starting},panelError:m.error,panelStatus:m.error?"error":"idle"};
+    if(m.type==="tools-state") {
+      const {enabled,running,on,engine,claude,notifications,screenTime,githubWidget,github,island}=m;
+      return {...state,tools:{enabled,running,on:{...on},engine,claude,notifications,screenTime,githubWidget,github,island},toolsError:m.error,toolsStatus:m.error?"error":"idle"};
     }
     if(m.type==="icons-state") {
       const failed=!!m.error || m.loadStatus==="failed" || m.enabled!==m.running;

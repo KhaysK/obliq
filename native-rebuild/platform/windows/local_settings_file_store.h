@@ -28,7 +28,11 @@ std::string GetWeatherPreferencesPath();
 std::string GetOrganizerPreferencesPath();
 std::string GetRadialPreferencesPath();
 std::string GetDockPreferencesPath();
-std::string GetPanelPreferencesPath();
+std::string GetToolsPreferencesPath();
+std::string GetScreenTimePreferencesPath();
+std::string GetGitHubPreferencesPath();
+// Of the separate panel some builds had; read once and removed.
+std::string GetRetiredPanelPath();
 std::string GetDynamicIslandPreferencesPath();
 std::string GetDesktopIconsPreferencesPath();
 std::string GetTaskbarPreferencesPath();

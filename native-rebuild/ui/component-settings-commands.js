@@ -23,10 +23,11 @@ const dockRanges={
   'dock-bottom-offset':'bottomOffset','dock-icon-spacing':'iconSpacing',
 };
 import {countdownDays} from './countdown.js';
+import {toolsAction} from './tools.js';
 const toggles={
   toggle:['clock','enabled','enabled'],
   ...Object.fromEntries(['calendar','performance','spectrum','todayTodo','weather','pomodoro','countdown','moments',
-    'organizer','icons','panel','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-toggle`,[scope,'enabled','enabled']])),
+    'organizer','icons','tools','taskbar','minimize','radial','dock'].map(scope=>[`${scope}-toggle`,[scope,'enabled','enabled']])),
   'pomodoro-autoStart':['pomodoro','autoStart','autoStart'],'pomodoro-sound':['pomodoro','sound','sound'],
   'countdown-yearly':['countdown','yearly','yearly'],
   'moments-shuffle':['moments','shuffle','shuffle'],
@@ -50,9 +51,10 @@ const resets=new Map(['calendar','performance','spectrum','todayTodo','weather',
 // busy guard; the bridge remains authoritative for wire validation and ranges.
 // resetGlass(scope): a page's restore-defaults also restores that component's
 // liquid glass settings, which are kept apart from its other preferences.
-export function createComponentSettingsCommands({getState,request,send,showNotice,resetGlass}) {
+export function createComponentSettingsCommands({getState,request,send,showNotice,resetGlass,tools}) {
   return {
     select(id,value) {
+      if(id==='tools-engine'){tools?.('set',{key:'engine',value});return true;}
       if(Object.hasOwn(selects,id)){request(...selects[id],value);return true;}
       if(Object.hasOwn(dockRanges,id)){request('dock',dockRanges[id],Number(value));return true;}
       if(id==='dynamicIsland-layer') {
@@ -67,7 +69,7 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         const [scope,key,property]=toggles[action];request(scope,key,!state[scope][property]);return true;
       }
       if(resets.has(action)){const scope=resets.get(action);request(scope,'reset');resetGlass?.(scope);return true;}
-      if(action==='panel-settings'){send('panel','settings');return true;}
+      if(tools&&toolsAction(action,state,tools))return true;
       if(action==='reset'){request('clock','reset');resetGlass?.('clock');return true;}
       if(action==='calendar-panelColor'||action==='calendar-textColor'||action==='calendar-highlightColor'){
         request('calendar',action.slice('calendar-'.length));return true;
@@ -134,6 +136,11 @@ export function createComponentSettingsCommands({getState,request,send,showNotic
         return true;
       }
       if(target.matches('[data-setting-slider],[data-setting-number]'))return true;
+      if(target.matches('[data-tools-github]')){
+        const name=target.value.trim();
+        if(name!==getState().tools.github)tools?.('set',{key:'github',value:name});
+        return true;
+      }
       if(target.matches('[data-countdown-date]')){
         const days=countdownDays(target.value);
         if(days!==null)request('countdown','date',days);

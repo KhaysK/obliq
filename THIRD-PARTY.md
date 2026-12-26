@@ -12,7 +12,7 @@
 | TranslucentTB 2026.2 | GPL-3.0 | `vendor/taskbar-runtime/2026.1/`, исходный коммит `d4636e439865df0a1a1419db408e055740ce5c74`, правки в `lume-taskbar-core.patch` |
 | mpv с FFmpeg и libplacebo | GPL-2.0+ и LGPL | только в готовом архиве, `wallpaper-runtime/mpv.exe`. Отдельная программа, сборка [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) 20261210, коммит mpv `afd386480c`. Исходный код: <https://github.com/mpv-player/mpv>, <https://ffmpeg.org>, <https://code.videolan.org/videolan/libplacebo> |
 | frame-rust 3.3.0 | GPL-3.0 | только в готовом архиве, `wallpaper-runtime/scenes/frame-tools.exe`. Отдельная программа, готовый файл автора без изменений. Исходный код: <https://github.com/aliumutidiz/frame-rust/tree/v3.3.0>. Описание обоев «Сейчас играет» в `wallpapers/now-playing/` взято оттуда же |
-| Smooth 0.5.0 | GPL-3.0 | папка `panel/`, в готовом архиве `panel/uyut-panel.exe`. Отдельная программа. Исходный код: <https://github.com/fursonek/smooth>, коммит `54532c4`. Изменено в декабре 2026 года: русский язык вместо польского, запуск и закрытие из «Уюта», поиск по Win+S, Яндекс и русские слова в поиске, убраны самостоятельное обновление и установка |
+| Smooth 0.5.0 | GPL-3.0 | логика инструментов переписана с Rust на C++ в декабре 2026 года: `core/tools/`, `platform/windows/tools/`, `apps/shell/tools_session.cpp`. Исходный код: <https://github.com/fursonek/smooth>, коммит `54532c4` |
 | Меню, выбор цвета и положения виджетов | GPL | `platform/windows/widget_ui/` |
 
 ## MIT, ISC, Apache и другие свободные
