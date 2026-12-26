@@ -5,8 +5,8 @@
 #include "platform/windows/tools/flyout_window.h"
 #include "platform/windows/tools/program_name.h"
 #include <dwmapi.h>
-#include <initguid.h>
-#include <propkey.h>
+#include <knownfolders.h>
+#include <shlguid.h>
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <winrt/base.h>
@@ -27,6 +27,8 @@ namespace {
 namespace fs = std::filesystem;
 using lume::tools::SearchApp;
 using lume::tools::SearchFile;
+// PKEY_Link_TargetParsingPath: the program behind a shortcut.
+constexpr PROPERTYKEY LinkTarget{{0xb9b4b3fc, 0x2b51, 0x4a42, {0xb5, 0xd8, 0x32, 0x41, 0x46, 0xaf, 0xcf, 0x25}}, 2};
 std::wstring Property(IShellItem2* item, const PROPERTYKEY& key) {
     wchar_t* text = nullptr; std::wstring out;
     if (SUCCEEDED(item->GetString(key, &text)) && text) out = text;
@@ -54,7 +56,7 @@ void StartMenu(std::vector<SearchApp>& out) {
         winrt::com_ptr<IShellItem> item; ULONG got = 0;
         if (list->Next(1, item.put(), &got) != S_OK || !got) break;
         SearchApp app{Name(item.get(), SIGDN_PARENTRELATIVEPARSING), Name(item.get(), SIGDN_NORMALDISPLAY), {}};
-        if (const auto more = item.try_as<IShellItem2>()) app.target = Property(more.get(), PKEY_Link_TargetParsingPath);
+        if (const auto more = item.try_as<IShellItem2>()) app.target = Property(more.get(), LinkTarget);
         if (Useful(app)) out.push_back(std::move(app));
     }
 }

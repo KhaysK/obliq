@@ -14,18 +14,21 @@ Based on [Lume Desktop 1.1.7](https://github.com/HLoongDev/Lumedesktop) (commit 
 
 The player for live wallpapers is included.
 
-## The panel
+## Tools
 
-Switch it on under "Desktop styles"; it takes the place of the taskbar. Made from the open program [Smooth](https://github.com/fursonek/smooth).
+The page "Tools" under "Desktop styles"; each has a switch of its own.
 
-- **Win+S:** search for apps, Steam games, files and settings; it also does sums and starts "timer 10".
-- **Alt+Tab:** live windows with a search. **Win+V:** what you copied.
-- **A screenshot** waits on the island, ready to be dragged into a chat.
-- **The clock:** music, to-dos, notifications, calendar. "Dentist at 3 pm tomorrow" becomes an event.
-- **The volume:** one slider for each app, monitor brightness, colour picker, power mode.
-- **Islands:** limits of Claude Code and Codex, screen time, GitHub activity, processor, memory.
+- **Search, Win+S:** apps, Steam games, files, open windows, Windows settings. It does sums and understands "timer 10 tea" and "dentist tomorrow 3 pm".
+- **Windows, Alt+Tab:** live pictures of the windows. Hold Alt and type a name.
+- **A screenshot** appears on the island, ready to be dragged into a chat.
+- **A code from a notification** is shown on the island; one click copies it.
+- **Microphone and camera:** a dot on the island while something uses them.
+- **Limits of Claude Code and Codex** are on the open island.
+- **Control center:** volume of each app, power mode, colour picker.
+- **Dock:** drag the picture of a window and the window goes where you let it go. The glass can take a tint from the wallpaper.
+- **Widgets:** screen time and GitHub activity.
 
-While the panel is on, the Dock, Uyut's own island and taskbar transparency are off; they come back with it switched off. If the panel ever fails, the Windows taskbar comes back by itself.
+Notifications, limits and screen time stay on your computer.
 
 ## Included wallpapers
 

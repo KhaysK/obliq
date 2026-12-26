@@ -421,9 +421,9 @@ struct DesktopApplication::State {
     ActivityOptions ActivityWidget(std::string path) {
         ActivityOptions value;value.path=std::move(path);value.verification=options.verification;
         value.english=[this]{return applicationSettings.Preferences().language=="en";};
-        value.name=[this]{return tools.Snapshot().github;};
+        value.name=[this]{return toolbox.Snapshot().github;};
         value.openSettings=[this]{if(!exiting)Open(ManagerPage::Tools);};
-        value.changed=[this]{if(!exiting){Post(tools.State());Wake();}};
+        value.changed=[this]{if(!exiting){Post(toolbox.State());Wake();}};
         return value;
     }
     std::optional<todo::Schedule> ScheduleOf(const lume::tools::QuickEvent& event,todo::Millis now)const {
@@ -611,7 +611,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
-                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();tools.IslandChanged();screenTime.Redraw();gitHub.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
+                if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();toolbox.IslandChanged();screenTime.Redraw();gitHub.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
                 return wallpaper.SetPerformanceSettings(settings);
@@ -717,7 +717,7 @@ struct DesktopApplication::State {
                 Post(*notificationReply);updateNotifications.Wake();
             }
             else if(const auto toolsReply=dynamicIsland.HandleTools(message))Post(*toolsReply);
-            else if(const auto toolReply=tools.HandleMessage(message))Post(*toolReply);
+            else if(const auto toolReply=toolbox.HandleMessage(message))Post(*toolReply);
             else if(const auto glassReply=glassSettings.Handle(message))Post(*glassReply);
             else if(const auto boardReply=todoBoard.Handle(message))Post(*boardReply);
             else if(const auto replies=NotesReply(message)) {
@@ -1075,7 +1075,7 @@ struct DesktopApplication::State {
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
         lifecycle.Add({"screen-time",266,start(screenTime),stop(screenTime),[this]{return screenTime.Handle()!=nullptr;}});
         lifecycle.Add({"github",267,start(gitHub),stop(gitHub),[this]{return gitHub.Handle()!=nullptr;}});
-        lifecycle.Add({"tools",35,[this]{RetirePanel();tools.Restore();},stop(tools),{}});
+        lifecycle.Add({"tools",35,[this]{RetirePanel();toolbox.Restore();},stop(toolbox),{}});
         lifecycle.Add({"music-desktop",70,[this]{if(!options.musicDesktop.path.empty()){musicDesktop.Restore();RestoreMusicDesktopExtras();}},
             [this]{for(auto& extra:musicDesktopExtras)if(extra)extra->Shutdown();musicDesktop.Shutdown();return true;},[this]{return musicDesktop.Running();}});
         lifecycle.Add({"notes",60,[this]{if(options.notesVisible)notes.Restore();},stop(notes),[this]{return notes.Active();}});
@@ -1365,7 +1365,7 @@ struct DesktopApplication::State {
     void DrainPendingWork(){
         if (!exiting && appliedGameIdle!=desiredGameIdle) {
             appliedGameIdle=desiredGameIdle;
-            dock.SetGameIdle(appliedGameIdle);tools.SetGameIdle(appliedGameIdle);
+            dock.SetGameIdle(appliedGameIdle);toolbox.SetGameIdle(appliedGameIdle);
         }
         if (!exiting) window.SetGameCovered(managerCovered);
         DrainMaterialCapturePermission();
@@ -1411,7 +1411,7 @@ struct DesktopApplication::State {
         Post(glassSettings.State());
         Post(desktopIcons.State());
         Post(taskbar.State());
-        Post(tools.State());
+        Post(toolbox.State());
         if(options.minimizeVisible)Post(minimize.State());
         const auto wallpaperState=wallpaper.State();
         window.ShowSteamFolder(wallpaper.SteamFolder());
@@ -1490,12 +1490,12 @@ struct DesktopApplication::State {
         else if(const auto dockMessage=dock.HandlePage(command)){Post(*dockMessage);Wake();}
         else if(const auto islandMessage=dynamicIsland.HandlePage(command)){
             Post(*islandMessage);
-            if(command==ui::PageCommand::IslandEnable||command==ui::PageCommand::IslandDisable){updateNotifications.Wake();tools.IslandChanged();}
+            if(command==ui::PageCommand::IslandEnable||command==ui::PageCommand::IslandDisable){updateNotifications.Wake();toolbox.IslandChanged();}
             Wake();
         }
         else if(const auto iconsMessage=desktopIcons.HandlePage(command)){Post(*iconsMessage);Wake();}
-        else if(screenTime.HandlePage(command)||gitHub.HandlePage(command)){Post(tools.State());Wake();}
-        else if(const auto toolsMessage=tools.HandlePage(command)){Post(*toolsMessage);Wake();}
+        else if(screenTime.HandlePage(command)||gitHub.HandlePage(command)){Post(toolbox.State());Wake();}
+        else if(const auto toolsMessage=toolbox.HandlePage(command)){Post(*toolsMessage);Wake();}
         else if(const auto next=ui::TaskbarPreferencesForPage(command,taskbar.Preferences())) {
             taskbar.Apply(*next);Post(taskbar.State());Wake();
         }
@@ -1629,7 +1629,7 @@ struct DesktopApplication::State {
     TaskbarSession taskbar;
     ActivitySession screenTime{instance,ActivityKind::ScreenTime,ActivityWidget(options.screenTimePreferencesPath)};
     ActivitySession gitHub{instance,ActivityKind::GitHub,ActivityWidget(options.gitHubPreferencesPath)};
-    ToolsSession tools{instance,ToolsOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
+    ToolsSession toolbox{instance,ToolsOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
     MinimizeAnimationSession minimize;
     ApplicationSettingsSession applicationSettings;
     WallpaperSession wallpaper;

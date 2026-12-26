@@ -170,7 +170,7 @@ struct DockWindow::Impl {
         if (!wallpaperTint || !visible || desktopLayer.Covered() || IsRectEmpty(&tintBounds)) return;
         MONITORINFO info{sizeof(info)};
         if (!GetMonitorInfoW(MonitorFromRect(&tintBounds, MONITOR_DEFAULTTONEAREST), &info)) return;
-        const bool upright = Vertical(); const LONG gap = MulDiv(12, static_cast<int>(monitorDpi), 96), reach = MulDiv(180, static_cast<int>(monitorDpi), 96);
+        const bool upright = Vertical(); const LONG space = MulDiv(12, static_cast<int>(monitorDpi), 96), reach = MulDiv(180, static_cast<int>(monitorDpi), 96);
         std::vector<std::uint32_t> pixels;
         const HDC screen = GetDC(nullptr), memory = CreateCompatibleDC(screen);
         BITMAPINFO bitmap{}; bitmap.bmiHeader = {sizeof(BITMAPINFOHEADER), 16, -8, 1, 32, BI_RGB, 0, 0, 0, 0, 0}; void* bits = nullptr;
@@ -179,8 +179,8 @@ struct DockWindow::Impl {
             const auto old = SelectObject(memory, target); SetStretchBltMode(memory, HALFTONE); SetBrushOrgEx(memory, 0, 0, nullptr);
             for (const bool after : {false, true}) {
                 RECT side = tintBounds;
-                if (upright) { side.top = after ? tintBounds.bottom + gap : tintBounds.top - gap - reach; side.bottom = side.top + reach; }
-                else { side.left = after ? tintBounds.right + gap : tintBounds.left - gap - reach; side.right = side.left + reach; }
+                if (upright) { side.top = after ? tintBounds.bottom + space : tintBounds.top - space - reach; side.bottom = side.top + reach; }
+                else { side.left = after ? tintBounds.right + space : tintBounds.left - space - reach; side.right = side.left + reach; }
                 RECT inside{};
                 if (!IntersectRect(&inside, &side, &info.rcMonitor) || inside.right - inside.left < 16 || inside.bottom - inside.top < 8) continue;
                 if (!StretchBlt(memory, 0, 0, 16, 8, screen, inside.left, inside.top, inside.right - inside.left, inside.bottom - inside.top, SRCCOPY)) continue;
