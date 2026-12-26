@@ -29,3 +29,9 @@ test('the catalog starts with the free sites', () => {
   for (const catalogStatus of ['idle', 'loading', 'ready', 'failed'])
     assert.deepEqual(actions(library({...state, wallpaper: {...state.wallpaper, catalogStatus}})), ['openMotionBgs', 'openWallhaven']);
 });
+test('scenes are not called pictures and the one for music stays', () => {
+  const state = open({status: 'ready', other: 0}, [item('steam-1', {steam: true, scene: true, kind: 'image'}), item('now-playing', {scene: true, kind: 'image'})]);
+  assert.match(library(state), /Живые/);
+  assert.doesNotMatch(library(state), /Картинка/);
+  assert.deepEqual(wallpaperCollection({...state, view: 'wallpaperLocal'}).items.map(entry => entry.id), ['now-playing']);
+});

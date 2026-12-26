@@ -185,9 +185,9 @@ export function wallpaperCard(item, source = "official", eager = false) {
   const image=wallpaperAssetPreferredUrl(imageSource);
   const alternate=wallpaperAssetPreferredUrl(wallpaperHeroImageUrl(item));
   const fallback=alternate!==image ? alternate : "";
-  const metadata=[item.size || (item.kind==="image" ? t('Картинка',"Image wallpaper") : t('Видео',"Video wallpaper")),
+  const metadata=[item.size || (item.scene ? t('Живые',"Live wallpaper") : item.kind==="image" ? t('Картинка',"Image wallpaper") : t('Видео',"Video wallpaper")),
     item.size || wallpaperBytes(item.bytes)].filter(Boolean);
-  if (item.size) metadata[0] = item.type || (item.kind==="image" ? t('Картинка',"Image wallpaper") : t('Видео',"Video wallpaper"));
+  if (item.size) metadata[0] = item.type || (item.scene ? t('Живые',"Live wallpaper") : item.kind==="image" ? t('Картинка',"Image wallpaper") : t('Видео',"Video wallpaper"));
   const tones=wallpaperCardTones(item);
   const badge=item.missing ? t('Файл не найден',"File missing") : source==="official" && item.libraryId ? t('Скачано',"Downloaded") : "";
   const fallbackClass=item.kind==="video" ? " video" : "";
