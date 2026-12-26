@@ -24,6 +24,24 @@ pub fn tr(en: &'static str) -> &'static str {
         en
     }
 }
+/// Units after a number: `4h 13m` / `4 ч 13 мин`.
+pub fn units(s: String) -> String {
+    if !russian() {
+        return s;
+    }
+    let part = |p: &str| {
+        let at = p.find(|c: char| !c.is_ascii_digit()).unwrap_or(p.len());
+        let unit = match &p[at..] {
+            "d" => "д",
+            "h" => "ч",
+            "m" => "мин",
+            "s" => "с",
+            _ => return p.to_string(),
+        };
+        format!("{} {unit}", &p[..at])
+    };
+    s.split(' ').map(part).collect::<Vec<_>>().join(" ")
+}
 pub fn known(en: &str) -> bool {
     table().contains_key(en)
 }
@@ -100,7 +118,9 @@ mod tests {
         assert_eq!((0..7).map(|d| capital(weekday(d))).collect::<String>(), "ПонедельникВторникСредаЧетвергПятницаСубботаВоскресенье");
         assert_eq!([f(1), f(3), f(5), f(11), f(12), f(21), f(22)], ["1 файл", "3 файла", "5 файлов", "11 файлов", "12 файлов", "21 файл", "22 файла"].map(String::from));
         assert_eq!(long_date(crate::date::Date::new(2026, 12, 24)), "четверг, 24 декабря");
+        assert_eq!([units("4h 13m".into()), units("20s".into()), units("2d 0h".into())], ["4 ч 13 мин", "20 с", "2 д 0 ч"].map(String::from));
         set_russian(false);
+        assert_eq!(units("4h 13m".into()), "4h 13m");
         assert_eq!(long_date(crate::date::Date::new(2026, 12, 24)), "Thursday, December 24");
     }
 }

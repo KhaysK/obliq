@@ -209,7 +209,7 @@ fn weather(ui: &mut Ui, mut a: Rect) {
     ui.right(sky_name(w.sky), rect(h.x, h.y + 32.0, h.w, 18.0), 12.5, 400, c.dim);
     a.cut_top(8.0);
     let row = a.cut_top(24.0).columns(3, 4.0);
-    for (r, (l, v)) in row.into_iter().zip([(tr("Feels like"), degrees(st, w.feels)), (tr("Wind"), format!("{:.0} km/h", w.wind)), (tr("Humidity"), format!("{:.0}%", w.humidity))]) {
+    for (r, (l, v)) in row.into_iter().zip([(tr("Feels like"), degrees(st, w.feels)), (tr("Wind"), format!("{:.0} {}", w.wind, tr("km/h"))), (tr("Humidity"), format!("{:.0}%", w.humidity))]) {
         let lw = ui.p.measure(l, 12.0, 400) + 5.0;
         ui.text(l, r, 12.0, 400, c.faint);
         ui.text(&v, rect(r.x + lw, r.y, r.w - lw, r.h), 12.0, 600, c.dim);
@@ -354,13 +354,7 @@ fn plan(ui: &mut Ui, r: Rect, p: &Plan) {
         ui.text(&t, q.cut_top(LINE), 12.0, 400, c.warn);
     }
     if p.spare > 0 {
-        ui.text(
-            &plural(p.spare as u64, "reset left to use", "resets left to use", ["сброс в запасе", "сброса в запасе", "сбросов в запасе"]),
-            q.cut_top(LINE),
-            12.0,
-            400,
-            c.dim,
-        );
+        ui.text(&plural(p.spare as u64, "reset left to use", "resets left to use", ["сброс в запасе", "сброса в запасе", "сбросов в запасе"]), q.cut_top(LINE), 12.0, 400, c.dim);
     }
 }
 

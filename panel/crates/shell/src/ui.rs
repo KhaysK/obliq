@@ -413,5 +413,14 @@ pub fn bytes(n: u64) -> String {
         _ => (n / 1024.0, "KB"),
     };
     let s = if v >= 100.0 || u == "KB" { format!("{v:.0}") } else { format!("{v:.1}") };
-    format!("{} {u}", if smooth_core::i18n::russian() { s.replace('.', ",") } else { s })
+    if !smooth_core::i18n::russian() {
+        return format!("{s} {u}");
+    }
+    let u = match u {
+        "TB" => "ТБ",
+        "GB" => "ГБ",
+        "MB" => "МБ",
+        _ => "КБ",
+    };
+    format!("{} {u}", s.replace('.', ","))
 }

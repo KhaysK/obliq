@@ -87,6 +87,21 @@ Start-Sleep 5
 Shot stol-vidzhety
 Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
 Start-Sleep 5
+# The panel: on, seen, off again. The Dock and the island leave and come back with it.
+Look panel-on
+if (-not (Get-Process uyut-panel -ErrorAction SilentlyContinue)) { $bad += 'panel is not running' }
+Desktop stol-panel
+Look panel-off
+Start-Sleep 3
+if (Get-Process uyut-panel -ErrorAction SilentlyContinue | Where-Object { $_.WorkingSet64 -gt 20MB }) { $bad += 'panel is still running' }
+if (Test-Path "$Program/Data/Panel/taskbar.txt") { $bad += 'the taskbar was not given back' }
+Desktop stol-bez-paneli
+# A minute minimized: the settings window closes and frees its memory, the program stays.
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 75
+Memory 'a minute minimized'
+if ($p.HasExited) { $bad += 'program closed with its window' }
+Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
+Start-Sleep 12
 Look english
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 4
@@ -94,5 +109,5 @@ Shot stol-english
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }
 Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 25 }
-Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools, uyut-panel -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($bad) { throw "Not passed: $($bad -join ', ')" }

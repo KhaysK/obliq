@@ -192,16 +192,26 @@ if (step === 'widgets') {
   console.log('Weather:', await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='weather-state'){w.removeEventListener('message',f);done(JSON.stringify(m).slice(0,600))}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().send('weather','refresh'));setTimeout(()=>done('no answer'),8000)})`));
 }
 if (step === 'pages') {
-  const names = ['icons','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];
+  const names = ['panel','icons','taskbar','dock','dynamicIsland','widgets','clock','calendar','weather','todayTodo','performance','music','pomodoro','moments','countdown','spectrum','organizer'];
   for (const name of names) {
     await run(`document.querySelector('[data-view="desktopBeauty"]')?.click()`); await pause(500);
     if (!await run(`return !!document.querySelector('[data-open="${name}"]')`)) { await run(`document.querySelector('[data-open="widgets"]')?.click()`); await pause(500); }
     await run(`document.querySelector('[data-open="${name}"]')?.click()`); await pause(900);
     await check(name);
-    if (['weather', 'dynamicIsland', 'dock'].includes(name)) await picture(`ekran-${name}.png`);
+    if (['weather', 'dynamicIsland', 'dock', 'panel'].includes(name)) await picture(`ekran-${name}.png`);
     await run(`(document.querySelector('.settings-side-nav__back,[data-action="back"],[data-back]'))?.click()`); await pause(500);
   }
   console.log('Pages have no foreign text');
+}
+if (step.startsWith('panel-')) {
+  // panel-on, panel-off, panel-state: what the program itself says about the panel, the Dock and the island.
+  const value = {'panel-on': true, 'panel-off': false}[step];
+  const seen = JSON.parse(await run(`return new Promise(done=>{const w=window.chrome.webview,got={};w.addEventListener('message',e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;
+    for(const k of ['panel','dock','dynamicIsland'])if(m.type===k+'-state')got[k]={enabled:m.enabled,running:m.running,error:m.error}});
+    import('./bridge.js').then(({createBridge})=>{const b=createBridge();${value === undefined ? "b.ready?.()" : `b.send('panel','enabled',${value})`}});setTimeout(()=>done(JSON.stringify(got)),12000)})`));
+  console.log(step, JSON.stringify(seen));
+  if (value !== undefined && (seen.panel?.enabled !== value || seen.panel?.running !== value || seen.panel?.error || seen.dock?.enabled === value || seen.dynamicIsland?.enabled === value))
+    throw new Error(`${step}: ${JSON.stringify(seen)}`);
 }
 socket.onclose = null;
 socket.close();

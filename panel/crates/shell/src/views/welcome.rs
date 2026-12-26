@@ -25,11 +25,9 @@ pub fn draw(ui: &mut Ui, step: u8) {
             a.cut_top(6.0);
             let h = ui.para(tr("A floating bar instead of the taskbar, and one pill in the middle that turns into whatever you need: music, search, notes, a timer."), a, 14.0, c.dim);
             a.cut_top(h + 20.0);
-            for (gl, t) in [
-                (g::KEYBOARD, tr("Win+S opens the search")),
-                (g::SHIELD, tr("No account, no tracking, everything stays on this PC")),
-                (g::RESTART, tr("Quit at any time and your taskbar comes back")),
-            ] {
+            for (gl, t) in
+                [(g::KEYBOARD, tr("Win+S opens the search")), (g::SHIELD, tr("No account, no tracking, everything stays on this PC")), (g::RESTART, tr("Quit at any time and your taskbar comes back"))]
+            {
                 let mut r = a.cut_top(30.0);
                 ui.p.icon(gl, r.cut_left(20.0), 15.0, c.accent);
                 r.cut_left(12.0);
@@ -73,7 +71,7 @@ pub fn draw(ui: &mut Ui, step: u8) {
                 ui.toggle(r, pad, 16.0, on, t, act);
             }
             ui.button(foot.cut_right(110.0).inset(6.0, 0.0), None, tr("Back"), Kind::Quiet, Act::Open(What::Welcome(1)));
-            ui.button(next, None, tr("Start"), Kind::Primary, Act::Close);
+            ui.button(next, None, tr("Finished"), Kind::Primary, Act::Close);
         }
     }
 }

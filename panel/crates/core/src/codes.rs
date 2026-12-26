@@ -93,7 +93,14 @@ mod tests {
     }
     #[test]
     fn ignores() {
-        for t in ["Встреча в 14:30, комната 204512", "Meeting at 14:30 in room 204512", "Your code review is ready, 2026", "Kod rabatowy na zakupy za 199,99 zł", "Login from 192.168.1.10", "Order #123456 login to view"] {
+        for t in [
+            "Встреча в 14:30, комната 204512",
+            "Meeting at 14:30 in room 204512",
+            "Your code review is ready, 2026",
+            "Kod rabatowy na zakupy za 199,99 zł",
+            "Login from 192.168.1.10",
+            "Order #123456 login to view",
+        ] {
             assert_eq!(find(t), None, "{t}");
         }
     }
