@@ -1,8 +1,7 @@
 # Lume island navigation assets
 
-`lume-mark-white.svg` retains this repository's existing Lume brand mark from
-`packaging/lume.ico`, with the dark tile and excess framing removed. Its
-transparent white PNG is rendered at 256 × 256 for native navigation.
+`lume-mark-white.svg` is the letter of Uyut from `packaging/uyut.svg` without its
+tile. The file kept its old name so that nothing else had to change.
 
 `tool-clipboard.svg` and `tool-files.svg` are Lume's clipboard and file-staging
 navigation drawings. Their PNGs are rendered at 128 × 128; inactive variants
