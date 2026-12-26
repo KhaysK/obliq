@@ -93,8 +93,8 @@ function validWallpaperState(m) {
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (item.libraryId === "" || wallpaperId(item.libraryId)))) return false;
-  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder","steam"]) &&
-    (!Object.hasOwn(item,"steam") || item.steam===true) && media(item) && typeof item.missing === "boolean" && validWallpaperMediaUrl(item.url,true) &&
+  if (Object.hasOwn(m,"library") && !unique(m.library, item => exactKeys(item,["id","title","kind","thumbnail","url","bytes","missing"],["official","width","height","heroThumbnail","homeOrder","steam","scene"]) &&
+    (!Object.hasOwn(item,"steam") || item.steam===true) && (!Object.hasOwn(item,"scene") || typeof item.scene === "boolean") && media(item) && typeof item.missing === "boolean" && validWallpaperMediaUrl(item.url,true) &&
     (!Object.hasOwn(item,"heroThumbnail") || validWallpaperMediaUrl(item.heroThumbnail,true)) &&
     (!Object.hasOwn(item,"homeOrder") || integerIn(item.homeOrder,0,19999)) &&
     (!Object.hasOwn(item,"official") || typeof item.official==="boolean") &&

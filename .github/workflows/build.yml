@@ -40,7 +40,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
+        run: |
+          bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
+          bash native-rebuild/tools/get-scenes.sh out/uyut-desktop/wallpaper-runtime/scenes
       - name: Папка с программой
         shell: pwsh
         run: |

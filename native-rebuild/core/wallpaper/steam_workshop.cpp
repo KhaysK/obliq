@@ -130,10 +130,34 @@ SteamWorkshop ReadSteamWorkshop(const std::string& steamDirectory) noexcept {
             if (!project.is_object()) continue; // still being downloaded
             const auto file = Text(project, "file"), preview = Text(project, "preview");
             LibraryEntry entry;
+            const auto type = Lower(Text(project, "type"));
+            if (type == "scene" || type == "web") {
+                // A scene usually lies packed beside its description.
+                const auto page = item->path() / fs::u8path(file), packed = item->path() / "scene.pkg";
+                const auto& source = type == "scene" && fs::is_regular_file(packed, ignored) ? packed : page;
+                entry.item.mediaUrl = preview;
+                const bool shown = Inside(preview) && !MediaExtension(entry.item).empty() &&
+                    fs::is_regular_file(item->path() / fs::u8path(preview), ignored);
+                entry.item.mediaUrl.clear();
+                if (!Inside(file) || !shown) { ++result.other; continue; }
+                if (!fs::is_regular_file(source, ignored)) continue; // still being downloaded
+                const auto bytes = fs::file_size(source, ignored);
+                entry.item.id = "steam-" + number;
+                entry.item.title = Title(Text(project, "title"), number);
+                entry.item.kind = MediaKind::Image;
+                entry.item.sizeBytes = type == "scene" && !ignored ? bytes : 0;
+                entry.localPath = (item->path() / "project.json").make_preferred().u8string();
+                entry.imported = true;
+                entry.protectedMedia = false;
+                entry.steam = entry.scene = true;
+                entry.steamFile = entry.steamPreview = address + number + "/" + preview;
+                found.emplace_back(fs::last_write_time(item->path() / "project.json", ignored), std::move(entry));
+                continue;
+            }
             entry.item.mediaUrl = file;
             const auto extension = MediaExtension(entry.item);
             entry.item.mediaUrl.clear();
-            if (Lower(Text(project, "type")) != "video" || !Inside(file) || extension.empty()) { ++result.other; continue; }
+            if (type != "video" || !Inside(file) || extension.empty()) { ++result.other; continue; }
             const auto media = (item->path() / fs::u8path(file)).make_preferred();
             const auto bytes = fs::file_size(media, ignored);
             if (ignored || !bytes || bytes > kMaxWallpaperBytes) continue;

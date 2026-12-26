@@ -80,7 +80,7 @@ if (step === 'steam-empty') {
 if (step === 'steam') {
   const cards = () => run(`return [...document.querySelectorAll('[data-wallpaper-id^="steam-"]')].map(card=>[card.dataset.wallpaperId,card.querySelector('.CardTitle').innerText,card.querySelector('img')?.naturalWidth||0].join(' / '))`);
   let found = [];
-  for (let i = 0; i < 20 && (found.length < 2 || found.some(card => card.endsWith('/ 0'))); ++i) { await pause(1000); found = await cards(); }
+  for (let i = 0; i < 20 && (found.length < 4 || found.some(card => card.endsWith('/ 0'))); ++i) { await pause(1000); found = await cards(); }
   await picture('steam.png');
   console.log('Steam:', found.join('; '));
   await run(`document.querySelector('[data-wallpaper-id="steam-111"]').click()`); // The film starts by itself.
@@ -115,10 +115,28 @@ if (step === 'steam') {
   }
   console.log('Changes:', changes.join(', '));
   if (changes.some(change => change.startsWith('FAILED'))) throw new Error('The wallpaper does not always change');
-  if (found.length !== 2) throw new Error('Steam wallpapers are not listed');
+  if (found.length !== 4) throw new Error('Steam wallpapers are not listed');
   if (found.some(card => card.endsWith('/ 0'))) throw new Error('No pictures on the Steam cards');
   if (film.startsWith('0x')) throw new Error('The preview does not play');
   if (!/playing steam-111/.test(state)) throw new Error('The Steam wallpaper does not play');
+}
+// Scenes, web pages and the wallpaper for music: another program draws them.
+const apply = async (id, action = 'applyAll', values = {id}, wanted = 'playing') => {
+  await run(`window.__seen=[];window.__watch??=window.chrome.webview.addEventListener('message',e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state')window.__seen.push(m.displays.map(d=>d.state+' '+d.wallpaperId+' '+d.error).join('; ')+' error='+m.error)})||1;
+    const {createBridge}=await import('./bridge.js');return createBridge().wallpaper(${JSON.stringify(action)},${JSON.stringify(values)})`);
+  const from = Date.now();
+  let now = '';
+  while (Date.now() - from < 45000 && !now.includes(`${wanted} ${id}`)) { await pause(250); now = await run(`return window.__seen.join(' | ')`); }
+  console.log(`${action} ${id}: ${((Date.now() - from) / 1000).toFixed(1)} s: ${now}`);
+  if (!now.includes(`${wanted} ${id}`)) throw new Error(`${id} is not ${wanted}`);
+};
+if (['steam-701', 'steam-702', 'now-playing'].includes(step)) await apply(step);
+if (step === 'scene-pause') {
+  const display = await run(`return new Promise(done=>{const w=window.chrome.webview;const f=e=>{const m=typeof e.data==='string'?JSON.parse(e.data):e.data;if(m.type==='wallpaper-state'){w.removeEventListener('message',f);done(m.displays[0].id)}};w.addEventListener('message',f);import('./bridge.js').then(({createBridge})=>createBridge().wallpaper('snapshot'))})`);
+  await apply('now-playing', 'pause', {display}, 'paused');
+  await apply('now-playing', 'resume', {display});
+  await apply('now-playing', 'volume', {display, value: 40}); await pause(5000);
+  await apply('included-aurora'); await apply('steam-702'); await apply('included-dunes'); await apply('now-playing');
 }
 // A real site in a window of the program: one wallpaper is downloaded with the
 // site's own button and has to appear in "My wallpapers".

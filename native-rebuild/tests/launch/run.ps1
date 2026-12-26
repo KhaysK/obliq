@@ -34,6 +34,21 @@ function Subscribe($number, $type, $title, $file, $preview) {
   if ($type -eq 'video') { Copy-Item "$Program/included-wallpapers/$preview.mp4" "$to/$file" }
   @{ type = $type; title = $title; file = $file; preview = 'preview.jpg' } | ConvertTo-Json | Set-Content "$to/project.json"
 }
+# Private memory of the program and everything it has started, in megabytes.
+function Memory($when) {
+  $all = Get-CimInstance Win32_Process
+  $mine = @($p.Id); do { $n = $mine.Count; $mine = @($p.Id) + @($all | Where-Object { $mine -contains $_.ParentProcessId } | ForEach-Object ProcessId) | Select-Object -Unique } while ($mine.Count -gt $n)
+  $groups = Get-Process -Id $mine -ErrorAction SilentlyContinue | Group-Object Name | ForEach-Object {
+    $m = ($_.Group | Measure-Object PrivateMemorySize64, WorkingSet64 -Sum)
+    "$($_.Name) x$($_.Count): $([int]($m[0].Sum / 1MB)) private, $([int]($m[1].Sum / 1MB)) in RAM"
+  }
+  "Memory, ${when}: " + ($groups -join '; ')
+}
+function Desktop($name) {
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 5
+  Shot $name; Memory $name
+  Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
+}
 $p = Start-Process "$Program/LumeShell.exe" -PassThru -WorkingDirectory $Program
 Start-Sleep 25
 Shot zapusk
@@ -42,8 +57,20 @@ if ($env:CI) {
   Look steam-empty
   Subscribe 111 video 'Снежный дом' 'Снежный дом 1.mp4' snow
   Subscribe 222 video 'Sea' 'sea.mp4' sea
-  Subscribe 333 scene 'Scene' 'scene.json' dunes
+  Subscribe 333 application 'Program' 'a.exe' dunes
+  Subscribe 701 scene 'Scene' 'scene.json' waves-dark
+  '{"camera":{"center":"0 0 0","eye":"0 0 1","up":"0 1 0"},"general":{"ambientcolor":"0.3 0.3 0.3","skylightcolor":"0.3 0.3 0.3","clearcolor":"0.1 0.6 0.3","orthogonalprojection":{"width":1920,"height":1080}},"objects":[],"version":1}' |
+    Set-Content "$steam/steamapps/workshop/content/431960/701/scene.json"
+  Subscribe 702 web 'Страница' 'index.html' waves-light
+  '<body style="margin:0;background:#7a1fa2;color:#fff;font:90px sans-serif;display:grid;place-items:center;height:100vh"><p id="a"></p><script>setInterval(()=>a.textContent="Web "+Math.round(performance.now()/1000),500)</script>' |
+    Set-Content "$steam/steamapps/workshop/content/431960/702/index.html"
   Look steam
+  Desktop stol-video
+  Look steam-702; Desktop stol-web
+  Look steam-701; Desktop stol-scena
+  Look now-playing; Desktop stol-muzyka
+  Look scene-pause
+  Get-Process frame-tools -ErrorAction SilentlyContinue | Format-Table Id, CPU, PrivateMemorySize64, WorkingSet64
 }
 Look site
 (New-Object -ComObject Shell.Application).MinimizeAll()
@@ -67,5 +94,5 @@ Shot stol-english
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }
 Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 25 }
-Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($bad) { throw "Not passed: $($bad -join ', ')" }

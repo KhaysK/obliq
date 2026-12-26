@@ -1,0 +1,10 @@
+{
+  "title": "Now Playing (Music)",
+  "type": "music",
+  "file": "music.json",
+  "description": "Reacts live to Spotify, Apple Music, or any active Windows media session using local SMTC album art and optional audio FFT — zero network, zero WebView overhead.",
+  "general": {
+    "supportsaudioprocessing": true,
+    "supportsmultimedia": true
+  }
+}

@@ -433,19 +433,40 @@ std::optional<LibraryEntry> Library::Find(const std::string& id) const noexcept 
         const auto found = std::find_if(items_.begin(), items_.end(),
             [&id](const auto& entry) { return entry.item.id == id; });
         if (found != items_.end()) return *found;
+        if (nowPlaying_ && nowPlaying_->item.id == id) return nowPlaying_;
         const auto fromSteam = std::find_if(steam_.begin(), steam_.end(),
             [&id](const auto& entry) { return entry.item.id == id; });
         return fromSteam == steam_.end() ? std::optional<LibraryEntry>{} : *fromSteam;
     } catch (...) { return {}; }
 }
 
+void Library::SetNowPlaying(const std::string& folder) noexcept {
+    nowPlaying_.reset();
+    try {
+        const auto source = fs::u8path(folder), manifest = source / "now-playing" / "music.json";
+        std::error_code error;
+        if (folder.empty() || !fs::is_regular_file(manifest, error)) return;
+        LibraryEntry entry;
+        entry.item.id = "now-playing";
+        entry.item.kind = MediaKind::Image;
+        fs::copy_file(source / "previews" / "now-playing.jpg", fs::u8path(root_) / "now-playing.preview.jpg",
+                      fs::copy_options::overwrite_existing, error);
+        entry.localPath = manifest.u8string();
+        entry.imported = true;
+        entry.protectedMedia = false;
+        entry.scene = true;
+        nowPlaying_ = std::move(entry);
+    } catch (...) {}
+}
+
 LibraryResult Library::ResolvePlayablePath(const std::string& id) const noexcept {
     try {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
-        if (entry->steam) {
+        if (entry->steam || entry->scene) {
             std::error_code error;
             if (!fs::is_regular_file(fs::u8path(entry->localPath), error)) return Error("WALLPAPER_FILE_MISSING");
+            if (entry->scene) return {true, id, kScenePrefix + fs::u8path(entry->localPath).parent_path().u8string(), {}};
             return {true, id, entry->localPath, {}};
         }
         if (!Owned(root_, fs::u8path(entry->localPath))) return Error("WALLPAPER_FILE_MISSING");
@@ -517,6 +538,7 @@ LibraryResult Library::Remove(const std::string& id) noexcept {
         const auto entry = Find(id);
         if (!entry) return Error("WALLPAPER_NOT_FOUND");
         if (entry->steam) return Error("WALLPAPER_STEAM_ITEM");
+        if (entry->scene) return Error("WALLPAPER_COMES_WITH_PROGRAM");
         if (!Owned(root_, fs::u8path(entry->localPath), false)) return Error("WALLPAPER_LIBRARY_PATH");
         auto previous = items_;
         items_.erase(std::remove_if(items_.begin(), items_.end(),

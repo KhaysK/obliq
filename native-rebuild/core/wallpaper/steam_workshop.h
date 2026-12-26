@@ -17,8 +17,9 @@ struct SteamWorkshop {
     // wallpaper is, which matters: a page that is already open does not see a
     // folder it was not given at the start.
     std::string folder;
-    std::vector<LibraryEntry> items; // the video wallpapers, newest first
-    // Scenes, web pages and programs: only Wallpaper Engine itself can show them.
+    std::vector<LibraryEntry> items; // videos, scenes and web pages, newest first
+    // Programs and the rest: only Wallpaper Engine itself can show them. We do
+    // not start other people's programs.
     std::size_t other = 0;
 };
 
