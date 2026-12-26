@@ -4,11 +4,11 @@
 #include "platform/windows/text_util.h"
 #include "platform/windows/tools/flyout_window.h"
 #include "platform/windows/tools/program_name.h"
+#include <ole2.h>
 #include <dwmapi.h>
-#include <knownfolders.h>
-#include <shlguid.h>
 #include <shlobj.h>
 #include <shobjidl.h>
+#include <knownfolders.h>
 #include <winrt/base.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Foundation.Collections.h>
