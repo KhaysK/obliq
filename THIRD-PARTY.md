@@ -47,7 +47,7 @@
 | Font Awesome Free 7.1.0 | CC BY 4.0 |
 | Шрифты Allura, Quicksand | SIL OFL 1.1 |
 | Шрифты GeosansLight, Ruthligos, Anurati, Futurist Fixed-width и раскладки часов Welfare, Mond, Inside Dream | принадлежат своим авторам, в AGPL не входят. Перед публикацией для других проверьте их условия |
-| Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят |
+| Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят. В этой программе вместо них свой значок (`native-rebuild/packaging/uyut.svg`) |
 
 ## Microsoft
 
