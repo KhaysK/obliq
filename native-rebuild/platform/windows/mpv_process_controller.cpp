@@ -1,4 +1,5 @@
 #include "platform/windows/mpv_process_controller.h"
+#include "core/wallpaper/library.h"
 #include "platform/windows/display_monitors.h"
 #include "platform/windows/text_util.h"
 #include "platform/windows/diagnostics/runtime_log.h"
@@ -29,6 +30,8 @@ namespace {
 using Json = nlohmann::json;
 constexpr wchar_t kHostClass[] = L"Lume.Native.WallpaperHost";
 constexpr DWORD kStartupTimeout = 10000;
+// The first start of a scene translates its shaders.
+constexpr DWORD kSceneTimeout = 30000;
 constexpr DWORD kCommandTimeout = 3000;
 // While a slow computer opens a film the player does not answer for seconds.
 // Giving up early used to bring the old wallpaper back.
@@ -322,13 +325,16 @@ struct Player {
     // to re-fit the bitmap after fit or size changes; it holds no plaintext.
     std::unique_ptr<wallpaper::StaticImage> image;
     std::optional<wallpaper::StaticImageSource> source;
+    // Drawn by frame-tools.exe in a window of its own: no host and no pipe. It
+    // cannot be told to pause, so a paused scene has no process either.
+    bool scene = false;
 
     bool Native() const { return image != nullptr; }
     // mpv process state only; native static hosts never count as a process.
     bool Running() const {
         return process && WaitForSingleObject(process.Get(), 0) == WAIT_TIMEOUT;
     }
-    bool Active() const { return Native() ? OwnedWindow(host) : Running(); }
+    bool Active() const { return Native() ? OwnedWindow(host) : (scene && paused) || Running(); }
     void ResetProgress() { position.reset(); progressAt = 0; observedEpoch = playbackEpoch; }
     void SampleCpu(ULONGLONG now) {
         if (!process) return;
@@ -389,6 +395,7 @@ struct MpvProcessController::Impl {
     std::map<std::uint64_t, std::unique_ptr<Player>> players;
     std::string error;
     bool rollingBack = false;
+    bool scenePause = true;
 
     bool Fail(const char* value) { error = value; return false; }
     bool Cancelled() const {
@@ -411,7 +418,7 @@ struct MpvProcessController::Impl {
     Player* FindPlayer(std::uint64_t id) {
         const auto found = players.find(id);
         if (found == players.end() || !found->second->Active() ||
-            (!found->second->Native() && !found->second->pipe)) {
+            (!found->second->Native() && !found->second->scene && !found->second->pipe)) {
             Fail("MPV_NOT_RUNNING");
             return nullptr;
         }
@@ -887,6 +894,103 @@ struct MpvProcessController::Impl {
         return true;
     }
 
+    static void StopScene(Player& player) {
+        if (player.Running() && player.job) TerminateJobObject(player.job.Get(), 0);
+        player.job.Reset();
+        if (player.process) WaitForSingleObject(player.process.Get(), 500);
+        player.process.Reset();
+        player.processId = 0;
+    }
+
+    // Returns once the first frame is on the desktop.
+    bool LaunchScene(Player& player, const MpvDisplay& display) {
+        if (!CheckCancellation()) return false;
+        if (verificationParent) return Fail("WALLPAPER_SYSTEM_EFFECTS_DISABLED");
+        const auto folder = FromUtf8(player.media.substr(sizeof(lume::wallpaper::kScenePrefix) - 1));
+        std::error_code ignored;
+        if (!folder || !std::filesystem::is_directory(*folder, ignored)) return Fail("WALLPAPER_FILE_MISSING");
+        const auto program = LocalFile((std::filesystem::path(executable).parent_path() / L"scenes" / L"frame-tools.exe").wstring());
+        if (!program) return Fail("WALLPAPER_SCENE_PLAYER_MISSING");
+        const auto startedAt = GetTickCount64();
+        Handle job(CreateJobObjectW(nullptr, nullptr));
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!job || !SetInformationJobObject(job.Get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits)))
+            return Fail("MPV_JOB_CREATE_FAILED");
+        const auto eventName = L"Local\\uyut-scene-" + NewPipeName().substr(9);
+        Handle ready(CreateEventW(nullptr, TRUE, FALSE, eventName.c_str()));
+        if (!ready) return Fail("WALLPAPER_SCENE_FAILED");
+        std::vector<std::wstring> arguments = {L"run-wallpaper", *folder, L"--no-tray", L"--fps", L"30",
+            L"--monitor", display.name, L"--ready-event", eventName, L"--volume", std::to_wstring(player.volume),
+            player.volume ? L"--unmute" : L"--mute"};
+        if (!scenePause) arguments.push_back(L"--no-pause");
+        auto commandLine = QuoteArgument(program->wstring());
+        for (const auto& argument : arguments) commandLine += L" " + QuoteArgument(argument);
+        if (commandLine.size() >= 32767) return Fail("MPV_COMMAND_LINE_TOO_LONG");
+        STARTUPINFOW startup{};
+        startup.cb = sizeof(startup);
+        PROCESS_INFORMATION process{};
+        if (!CreateProcessW(program->c_str(), commandLine.data(), nullptr, nullptr, FALSE,
+                            CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
+                            nullptr, program->parent_path().c_str(), &startup, &process))
+            return Fail("MPV_PROCESS_START_FAILED");
+        Handle child(process.hProcess), thread(process.hThread);
+        if (!AssignProcessToJobObject(job.Get(), child.Get())) {
+            TerminateProcess(child.Get(), 1);
+            return Fail("MPV_JOB_ASSIGN_FAILED");
+        }
+        if (ResumeThread(thread.Get()) == static_cast<DWORD>(-1)) return Fail("MPV_PROCESS_RESUME_FAILED");
+        // Leaving early closes the job, and the program with it.
+        while (WaitForSingleObject(ready.Get(), 0) != WAIT_OBJECT_0) {
+            if (!CheckCancellation()) return false;
+            DWORD code = 0;
+            if (WaitForSingleObject(child.Get(), 0) == WAIT_OBJECT_0) {
+                GetExitCodeProcess(child.Get(), &code);
+                diag::Log("wallpaper", "scene program exited, code " + std::to_string(code));
+                return Fail("WALLPAPER_SCENE_FAILED");
+            }
+            if (GetTickCount64() - startedAt > kSceneTimeout) return Fail("WALLPAPER_SCENE_FAILED");
+            BriefWait(player.host, ready.Get(), 50);
+        }
+        // The new one is on the desktop: the one it replaces may go.
+        StopScene(player);
+        player.job = std::move(job);
+        player.process = std::move(child);
+        player.processId = process.dwProcessId;
+        player.loaded = true;
+        player.paused = false;
+        diag::Log("wallpaper", "scene ready pid=" + std::to_string(player.processId) +
+            " elapsedMs=" + std::to_string(GetTickCount64() - startedAt));
+        return true;
+    }
+    bool RestartScene(std::uint64_t id, Player& player) {
+        const auto display = FindDisplay(id);
+        return display && LaunchScene(player, *display);
+    }
+    bool PauseScene(std::uint64_t id, Player& player, bool pause) {
+        if (!pause) return player.Running() || RestartScene(id, player);
+        StopScene(player);
+        player.paused = true;
+        return true;
+    }
+    bool StartScene(std::uint64_t id, const MpvDisplay& display, const std::string& media) {
+        const auto found = players.find(id);
+        if (found != players.end() && found->second->scene && found->second->media == media && found->second->Running())
+            return true;
+        auto player = std::make_unique<Player>();
+        player->scene = true;
+        player->media = media;
+        if (found != players.end()) {
+            player->volume = found->second->volume;
+            player->cover = found->second->cover;
+        }
+        if (!LaunchScene(*player, display)) return false;
+        if (found != players.end()) StopPlayer(*found->second);
+        players[id] = std::move(player);
+        error.clear();
+        return true;
+    }
+
     void StopPlayer(Player& player, bool force = false) {
         if (player.Native()) {
             // Keep media and playback options so Recover/Start can reuse them.
@@ -895,6 +999,10 @@ struct MpvProcessController::Impl {
             player.image.reset();
             player.source.reset();
             player.loaded = false;
+            return;
+        }
+        if (player.scene) {
+            StopScene(player);
             return;
         }
         if (player.Running() && player.pipe && !Cancelled() && !force) {
@@ -1011,6 +1119,7 @@ struct MpvProcessController::Impl {
         if (!CheckThread() || !CheckCancellation()) return false;
         const auto display = FindDisplay(id);
         if (!display) return false;
+        if (path.rfind(lume::wallpaper::kScenePrefix, 0) == 0) return StartScene(id, *display, path);
         std::string media;
         bool localVideo = false;
         if (!ResolveMedia(path, media, localVideo)) return false;
@@ -1121,6 +1230,7 @@ bool MpvProcessController::Command(std::uint64_t id, lume::wallpaper::MpvCommand
         player->paused = pause;
         return true;
     }
+    if (player->scene) return impl_->PauseScene(id, *player, pause);
     return impl_->Pause(*player, pause);
 }
 
@@ -1173,6 +1283,7 @@ bool MpvProcessController::SaveFrame(std::uint64_t id, const std::wstring& path)
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
     if (player->Native()) return player->image && wallpaper::SaveStaticImageJpeg(*player->image, path);
+    if (player->scene) return impl_->Fail("WALLPAPER_SCENE_NO_STILL");
     if (!player->loaded) return impl_->Fail("MPV_NOT_LOADED");
     return impl_->Request(*player, Json::array({"screenshot-to-file", Utf8(path), "video"}), nullptr,
                           GetTickCount64() + 5000);
@@ -1202,6 +1313,14 @@ bool MpvProcessController::SetVolume(std::uint64_t id, int volume) {
         player->volume = volume;  // Silent image; kept for a later mpv switch.
         return true;
     }
+    if (player->scene) {
+        if (volume < 0 || volume > 100) return impl_->Fail("MPV_VOLUME_OUT_OF_RANGE");
+        const auto previous = std::exchange(player->volume, volume);
+        // The volume is given at the start, so a playing scene starts anew.
+        if (previous == volume || player->paused || impl_->RestartScene(id, *player)) return true;
+        player->volume = previous;
+        return false;
+    }
     return impl_->Volume(*player, volume);
 }
 
@@ -1211,6 +1330,10 @@ bool MpvProcessController::SetFit(std::uint64_t id, bool cover) {
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
     if (player->Native()) return impl_->RefitNative(*player, cover, false);
+    if (player->scene) {
+        player->cover = cover;  // A scene always fills the screen.
+        return true;
+    }
     return impl_->Fit(*player, cover);
 }
 
@@ -1259,6 +1382,8 @@ void MpvProcessController::RevokeMediaUrlPrefix(const std::string& trustedPrefix
     }
 }
 
+void MpvProcessController::SetScenePause(bool covered) { impl_->scenePause = covered; }
+
 std::vector<std::uint64_t> MpvProcessController::ActiveDisplays() const {
     std::vector<std::uint64_t> result;
     for (const auto& item : impl_->players) {
@@ -1272,6 +1397,7 @@ bool MpvProcessController::EnsureAttached(std::uint64_t id) {
     if (!impl_->CheckThread()) return false;
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
+    if (player->scene) return true;
     const auto display = impl_->FindDisplay(id);
     if (!display || !impl_->Attach(*player, *display)) return false;
     if (player->Native()) return impl_->RefitNative(*player, player->cover, false);
@@ -1285,6 +1411,7 @@ bool MpvProcessController::EnsurePlayback(std::uint64_t id, bool paused) {
     if (!impl_->CheckThread()) return false;
     const auto player = impl_->FindPlayer(id);
     if (!player) return false;
+    if (player->scene) return player->paused == paused || impl_->PauseScene(id, *player, paused);
     const auto display = impl_->FindDisplay(id);
     if (!display || !impl_->Attach(*player, *display)) return false;
     if (player->Native()) {
@@ -1351,6 +1478,7 @@ std::string MpvProcessController::PlaybackDiagnostics(std::uint64_t id) {
     auto& player = *found->second;
     if (player.Native()) return "backend=static";
     if (!player.Running()) return "stopped";
+    if (player.scene) return "backend=scene pid=" + std::to_string(player.processId);
     // A missing optional property must not overwrite the actionable failure
     // that the session may currently be reporting.
     const auto savedError = impl_->error;

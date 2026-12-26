@@ -27,7 +27,7 @@ struct Preferences {
         std::string fullscreenBehavior = "pause";
         std::string focusBehavior = "ignore";
         std::string batteryBehavior = "ignore";
-        std::string powerSaverBehavior = "ignore";
+        std::string powerSaverBehavior = "pause";
         std::string remoteDesktopBehavior = "pause";
         bool restartAfterLockScreen = false;
         std::string displayPausePolicy = "per-display";

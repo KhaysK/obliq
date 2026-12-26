@@ -417,6 +417,14 @@ struct WallpaperSession::Impl {
             if(PolicyPauseForDisplay(candidate))return true;
         return false;
     }
+    // The program that draws scenes stops by itself under other windows, on the
+    // lock screen and in the battery saver, and keeps the picture meanwhile.
+    // For the rest it has to be closed.
+    bool ShouldPause(const MpvDisplay& display,bool scene){
+        if(!scene)return ShouldPause(display);
+        return (performanceSettings.batteryBehavior=="pause"&&OnBatteryPower())||
+            (performanceSettings.remoteDesktopBehavior=="pause"&&RemoteDesktopActive());
+    }
     void ResetRecovery(std::uint64_t id,ULONGLONG now){
         retries[id]=0;retryAfter[id]=now;healthySince.erase(id);
     }
@@ -818,7 +826,11 @@ struct WallpaperSession::Impl {
             for(const auto& entry:library.Steam())local.push_back({{"id",entry.item.id},{"title",ShownTitle(entry.item.title,++number)},
                 {"kind",Kind(entry.item.kind)},{"thumbnail",entry.steamPreview.empty()?"":host+lume::wallpaper::UrlPath(entry.steamPreview)},
                 {"url",host+lume::wallpaper::UrlPath(entry.steamFile)},{"bytes",entry.item.sizeBytes},{"official",false},
-                {"missing",false},{"steam",true}});
+                {"missing",false},{"steam",true},{"scene",entry.scene}});
+            if(const auto& playing=library.NowPlaying())local.push_back({{"id",playing->item.id},
+                {"title",localization::English()?"Now playing":u8"\u0421\u0435\u0439\u0447\u0430\u0441 \u0438\u0433\u0440\u0430\u0435\u0442"},{"kind",Kind(playing->item.kind)},
+                {"thumbnail","https://lume-wallpaper.local/now-playing.preview.jpg"},{"url","https://lume-wallpaper.local/now-playing.preview.jpg"},
+                {"bytes",0},{"official",false},{"missing",false},{"scene",true}});
         }
         for(const auto& display:displays) {
             const auto pref=std::find_if(preferences.displays.begin(),preferences.displays.end(),[&](const auto& p){return p.display==display.id;});
@@ -884,9 +896,10 @@ struct WallpaperSession::Impl {
             }
         }
         const auto monitor=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
-        const bool autoPause=monitor!=displays.end()&&ShouldPause(*monitor);
+        const bool autoPause=monitor!=displays.end()&&ShouldPause(*monitor,entry->scene);
         const auto previousPlayer=controller->PlayerIdentity(pref.display);
         const auto refreshGeneration=gpuRefreshGeneration.load();
+        controller->SetScenePause(performanceSettings.fullscreenBehavior=="pause");
         if(!controller->Start(pref.display,resolved.path)) {
             // Start either restores the previous media or stops its owned player.
             errors[pref.display]=controller->LastError();return false;
@@ -1354,7 +1367,7 @@ struct WallpaperSession::Impl {
             const auto display=std::find_if(displays.begin(),displays.end(),[&](const auto& d){return d.id==pref.display;});
             if(display==displays.end())continue;
             const auto entry=library.Find(pref.wallpaperId);
-            const bool shouldPause=ShouldPause(*display);
+            const bool shouldPause=ShouldPause(*display,entry&&entry->scene);
             auto& pausedSince=systemPausedSince[pref.display];
             if(shouldPause){if(!pausedSince)pausedSince=now;}else pausedSince=0;
             // A normal fullscreen/desktop transition only changes pause. Keep
@@ -1695,7 +1708,9 @@ struct WallpaperSession::Impl {
         library.SetProtectedResolver([this](const auto& entry){return ResolveProtected(entry);});
         const auto loaded=library.Load();
         if(!loaded.ok){error=loaded.error;writable=false;loadStatus="failed";}
-        else if(!options.includedDirectory.empty())(void)library.InstallIncluded(options.includedDirectory);
+        else if(!options.includedDirectory.empty()){
+            (void)library.InstallIncluded(options.includedDirectory);library.SetNowPlaying(options.includedDirectory);
+        }
         (void)ReadSteam();
         {std::error_code ignored;fs::remove_all(SiteDownloads(),ignored);} // Left by a crash.
         const auto config=preferencesStore.Load(SettingsPath());

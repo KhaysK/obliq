@@ -10,7 +10,7 @@ export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
 const sections=['general','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
 const defaultPerformanceSettings={fullscreenBehavior:'pause',focusBehavior:'ignore',batteryBehavior:'ignore',
-  powerSaverBehavior:'ignore',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
+  powerSaverBehavior:'pause',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
   displayPausePolicy:'per-display',algorithm:'grid'};
 const text={
   ru:{

@@ -72,6 +72,9 @@ public:
     // image URL. Single-frame images it can decode are shown by a native GDI
     // window instead of mpv; local image files need no registration.
     bool AllowStaticImageSource(const std::string& url, wallpaper::StaticImageSource source);
+    // Scenes are drawn by a separate program, which stops drawing under a
+    // covering window by itself. False: it never does. For the next start.
+    void SetScenePause(bool covered);
     std::vector<std::uint64_t> ActiveDisplays() const;
     bool EnsureAttached(std::uint64_t displayId);
     // Reconcile the actual player pause state with the session's current policy.

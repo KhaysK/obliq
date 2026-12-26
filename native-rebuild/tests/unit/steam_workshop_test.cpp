@@ -49,13 +49,25 @@ int main() {
     Write(content / "555" / "project.json", "{\"type\":\"video\",\"title\":\"Not here yet\",\"file\":\"film.mp4\"}");
     Write(content / "666" / "project.json", "{ damaged");
     Write(content / "notes" / "project.json", "{\"type\":\"video\",\"file\":\"film.mp4\"}");
+    // Scenes and web pages, whole or packed; programs are left out.
+    for (const char* number : {"701", "702", "703", "704"}) Write(content / number / "preview.gif", "small");
+    Write(content / "701" / "project.json", "{\"type\":\"Scene\",\"title\":\"Rain\",\"file\":\"scene.json\",\"preview\":\"preview.gif\"}");
+    Write(content / "701" / "scene.pkg", "packed");
+    Write(content / "702" / "project.json", "{\"type\":\"web\",\"title\":\"Page\",\"file\":\"index.html\",\"preview\":\"preview.gif\"}");
+    Write(content / "702" / "index.html", "page");
+    Write(content / "703" / "project.json", "{\"type\":\"application\",\"title\":\"Program\",\"file\":\"a.exe\",\"preview\":\"preview.gif\"}");
+    Write(content / "703" / "a.exe", "program");
+    Write(content / "704" / "project.json", "{\"type\":\"scene\",\"title\":\"Not here yet\",\"file\":\"scene.json\",\"preview\":\"preview.gif\"}");
     read = ReadSteamWorkshop(steam.u8string());
-    CHECK(read.items.size() == 2 && read.other == 2 && !read.folder.empty());
+    CHECK(read.items.size() == 4 && read.other == 3 && !read.folder.empty());
 
     Library library(root.u8string());
     CHECK(library.Load().ok);
     library.SetSteam(read.items);
-    CHECK(library.Items().empty() && library.Steam().size() == 2);
+    CHECK(library.Items().empty() && library.Steam().size() == 4);
+    const auto scene = library.ResolvePlayablePath("steam-701");
+    CHECK(scene.ok && scene.path == kScenePrefix + (content / "701").make_preferred().u8string());
+    CHECK(library.Find("steam-702")->scene && !library.Find("steam-111")->scene);
     const auto found = library.Find("steam-111");
     CHECK(found && found->item.title == sea && found->steam && found->imported && !found->protectedMedia);
     CHECK(found && UrlPath(found->steamFile) == "workshop/content/431960/111/%D0%9C%D0%BE%D1%80%D0%B5%201.mp4" && found->steamPreview == "workshop/content/431960/111/preview.jpg");
@@ -72,7 +84,15 @@ int main() {
     // Gone from Steam: the wallpaper cannot be played and is not listed.
     fs::remove_all(content / "111", error);
     CHECK(library.ResolvePlayablePath("steam-111").error == "WALLPAPER_FILE_MISSING");
-    CHECK(ReadSteamWorkshop(steam.u8string()).items.size() == 1);
+    CHECK(ReadSteamWorkshop(steam.u8string()).items.size() == 3);
+
+    // The wallpaper for music comes with the program.
+    CHECK(!library.NowPlaying());
+    Write(base / "Included" / "now-playing" / "music.json", "{}");
+    Write(base / "Included" / "previews" / "now-playing.jpg", "small");
+    library.SetNowPlaying((base / "Included").u8string());
+    CHECK(library.ResolvePlayablePath("now-playing").ok && fs::exists(root / "now-playing.preview.jpg"));
+    CHECK(library.Remove("now-playing").error == "WALLPAPER_COMES_WITH_PROGRAM");
     fs::remove_all(base, error);
     if (!failures) std::puts("steam workshop: ok");
     return failures ? 1 : 0;

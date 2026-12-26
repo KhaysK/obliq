@@ -16,7 +16,7 @@ test('wallpapers from Steam have a tab of their own', () => {
   assert.deepEqual(wallpaperCollection({...state, view: 'wallpaperLocal'}).items.map(entry => entry.id), ['custom-1']);
   const page = library(state);
   assert.match(page, /data-wallpaper-id="steam-1" data-wallpaper-source="local"/);
-  assert.match(page, /здесь их нет: 2/);
+  assert.match(page, /Не показаны: 2/);
 });
 test('the empty tab says what is missing', () => {
   assert.match(library(open({status: 'noSteam', other: 0})), /Установите Steam/);

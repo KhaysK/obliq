@@ -21,7 +21,13 @@ struct LibraryEntry {
     // SteamWorkshop::folder.
     bool steam = false;
     std::string steamFile = {}, steamPreview = {};
+    // A scene or a web page. localPath is a file in its folder, and the whole
+    // folder goes to the separate program that draws it.
+    bool scene = false;
 };
+
+// In front of a folder that ResolvePlayablePath returns for a scene.
+inline constexpr char kScenePrefix[] = "scene:";
 
 struct LibraryResult {
     bool ok = false;
@@ -53,6 +59,10 @@ public:
     // Replaces the list of wallpapers read from Steam.
     void SetSteam(std::vector<LibraryEntry> items) noexcept { steam_ = std::move(items); }
     const std::vector<LibraryEntry>& Steam() const noexcept { return steam_; }
+    // The wallpaper for the music that is playing, from folder/now-playing. It
+    // comes with the program, so it is neither saved nor removed.
+    void SetNowPlaying(const std::string& folder) noexcept;
+    const std::optional<LibraryEntry>& NowPlaying() const noexcept { return nowPlaying_; }
     const IncludedWallpaper* Included(const std::string& id) const noexcept;
     LibraryResult Remove(const std::string& id) noexcept;
     std::optional<LibraryEntry> Find(const std::string& id) const noexcept;
@@ -68,6 +78,7 @@ private:
     std::string root_;
     std::vector<LibraryEntry> items_, steam_;
     std::vector<IncludedWallpaper> included_;
+    std::optional<LibraryEntry> nowPlaying_;
     ProtectedResolver protectedResolver_;
     bool recovered_ = false;
 };
