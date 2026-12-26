@@ -177,7 +177,6 @@ static void Searching() {
 static void Windows() {
     const std::vector<NamedWindow> w{{L"Почта — Chrome", L"Google Chrome"}, {L"main.cpp", L"Visual Studio Code"}, {L"Телеграм", L"Telegram"}};
     CHECK((OrderWindows(w, L"") == std::vector<std::size_t>{0, 1, 2})); CHECK((OrderWindows(w, L"vsc") == std::vector<std::size_t>{1}));
-    {std::printf("other:");for(wchar_t c:OtherLayout(L"ntk"))std::printf(" %x",(unsigned)c);for(auto&x:w){std::printf(" [");for(wchar_t c:x.title)std::printf("%x ",(unsigned)c);std::printf("] %d %d",Score(OtherLayout(L"ntk"),x.title).value_or(-1),Score(L"ntk",x.program).value_or(-1));}for(auto i:OrderWindows(w,L"ntk"))std::printf(" => %d",(int)i);std::printf("\n");std::fflush(stdout);}
     CHECK((OrderWindows(w, L"ntk") == std::vector<std::size_t>{2})); CHECK(OrderWindows(w, L"zzz").empty());
     const auto one = LayCards(1, 1000, 700, 232, 186, 12); CHECK(one.columns == 1 && one.rows == 1);
     const auto five = LayCards(5, 1000, 700, 232, 186, 12); CHECK(five.columns == 3 && five.rows == 2);
