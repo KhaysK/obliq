@@ -106,7 +106,7 @@ struct WeatherProvider::State {
         // MET Norway asks clients to identify themselves with a contactable
         // User-Agent. Keep the project URL in the shipped client so operators
         // can reach us without relying on a paid provider's page scraping.
-        request.headers = {{"User-Agent", "uyut-desktop/1.1.7 (Windows desktop weather; https://github.com/KhaysK/uyut-desktop)"},
+        request.headers = {{"User-Agent", "obliq/1.1.7 (Windows desktop weather; https://github.com/KhaysK/obliq)"},
             {"Accept", met ? "application/json" : "text/html, application/json"},
             {"Accept-Encoding", "gzip, deflate"}};
         if (!modified.empty() && SafeHeader(modified))

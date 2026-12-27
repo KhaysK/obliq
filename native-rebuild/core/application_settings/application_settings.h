@@ -19,7 +19,7 @@ inline constexpr char CurrentVersion[] = "1.1.7." UYUT_BUILD;
 inline constexpr char NativeRuntime[] = "native-win32";
 inline constexpr char NativeChannel[] = "native-verification";
 inline constexpr char UpdateHost[] = "github.com";
-inline constexpr char UpdateFolder[] = "/KhaysK/uyut-desktop/releases/download/sborka-russkaya-versiya/";
+inline constexpr char UpdateFolder[] = "/KhaysK/obliq/releases/download/sborka-russkaya-versiya/";
 
 // Russian where Windows itself is in Russian or a neighbouring language of the
 // region, English everywhere else.
