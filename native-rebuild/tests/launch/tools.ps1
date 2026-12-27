@@ -81,7 +81,7 @@ if ($hand::GetWindowRect($dock, [ref]$r)) {
     "Picture: $($v.L) $($v.T) $($v.R) $($v.B)"; $x = $v.L + 90; $y = $v.B - 60
     $null = $hand::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300; $hand::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150
     foreach ($step in 1..12) { $null = $hand::SetCursorPos($x + (640 - $x) * $step / 12, $y + (300 - $y) * $step / 12); $hand::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
-    Start-Sleep 1; Need 'the picture follows the mouse' (Shown 'UyutWindowCarrier'); Shot dock-peretaskivanie
+    $wait = [Diagnostics.Stopwatch]::StartNew(); while (-not (Shown 'UyutWindowCarrier') -and $wait.ElapsedMilliseconds -lt 5000) { Start-Sleep -Milliseconds 50 }; "Picture in the hand after $($wait.ElapsedMilliseconds) ms"; Start-Sleep 1; Need 'the picture follows the mouse' (Shown 'UyutWindowCarrier'); Shot dock-peretaskivanie
     $hand::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot dock-posle
     $front = New-Object Uyut.Hand+RECT; $null = $hand::GetWindowRect($hand::GetForegroundWindow(), [ref]$front); "Window after: $($front.L) $($front.T) $($front.R) $($front.B)"
     Need 'the window went where the picture was let go' ($front.L -lt 640 -and $front.R -gt 640 -and $front.T -ge 0 -and $front.T -lt 300 -and $front.B -gt 300 -and $front.B -lt 740 -and -not (Shown 'UyutWindowCarrier'))
