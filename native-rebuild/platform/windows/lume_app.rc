@@ -14,7 +14,7 @@ BEGIN
  BEGIN
   BLOCK "040904b0"
   BEGIN
-   VALUE "CompanyName", "Obliq (based on Lume)"
+   VALUE "CompanyName", "KhaysK"
    VALUE "FileDescription", "Obliq"
    VALUE "FileVersion", "1.1.7"
    VALUE "ProductName", "Obliq"

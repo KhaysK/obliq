@@ -1062,7 +1062,7 @@ struct MpvProcessController::Impl {
         }
         player.streamPlugin = std::filesystem::is_regular_file(plugin, pluginError);
         std::vector<std::wstring> arguments = {
-            L"--no-config", L"--no-terminal", L"--title=Lume Wallpaper",
+            L"--no-config", L"--no-terminal", L"--title=Obliq Wallpaper",
             L"--audio=no", L"--volume=0", L"--mute=yes", L"--msg-level=all=warn",
             L"--loop-file=inf", L"--keep-open=yes", L"--image-display-duration=inf",
             L"--demuxer-max-bytes=8MiB", L"--demuxer-max-back-bytes=2MiB",

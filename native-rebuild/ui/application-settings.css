@@ -127,7 +127,7 @@
 .application-settings__copyright { padding: 20px 24px; border: 1px solid #ffffff0b; border-radius: 26px; background: var(--beauty-panel); color: #949baa; font-size: 13px; line-height: 1.6; text-align: center; }
 .application-settings__legal { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .application-settings__legal:hover { color: rgba(255, 255, 255, .72); text-decoration: underline; }
-.application-settings__legal-text { margin: 0 0 18px; padding: 14px 16px; max-height: 320px; overflow: auto; white-space: pre-wrap; border-radius: 10px; background: rgba(255, 255, 255, .05); color: rgba(255, 255, 255, .6); font-size: 12px; line-height: 1.7; }
+.application-settings__legal-text { margin: 12px 0 0; padding: 14px 16px; max-height: 320px; overflow: auto; white-space: pre-wrap; border-radius: 10px; background: rgba(255, 255, 255, .05); color: rgba(255, 255, 255, .6); font-size: 12px; line-height: 1.7; }
 .application-settings__message { margin: 0; padding: 10px 0; font-size: 13px; }
 .application-settings__message.error { color: #ff7875; }
 .application-settings__diagnostics { padding-top: 0; }

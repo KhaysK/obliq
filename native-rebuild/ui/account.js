@@ -20,14 +20,14 @@ export const REFRESH_ICON=actionIcon(actionPaths.refresh);
 const text={
   ru:{
     login:'Вход в аккаунт',cancelLogin:'Отменить вход',logout:'Выйти',refresh:'Обновить профиль',updateName:'Сохранить',chooseAvatar:'Сменить аватар',snapshot:'Повторить',retryRestore:'Повторить сейчас',
-    signedOut:'Вход нужен, только если вы хотите скачать больше 10 обоев из каталога. Аккаунт ведёт автор исходной программы Lume, его сайт на китайском.',restoring:'Восстанавливаем вход...',reconnecting:'Вход сохранён. Ждём соединения.',authorizing:'Завершите вход в браузере...',
+    signedOut:'Вход нужен, только если вы хотите скачать больше 10 обоев из каталога. Аккаунт ведёт автор каталога, его сайт на китайском.',restoring:'Восстанавливаем вход...',reconnecting:'Вход сохранён. Ждём соединения.',authorizing:'Завершите вход в браузере...',
     signedIn:'Вход выполнен',profileTitle:'Профиль',name:'Имя',avatar:'Аватар',sessionTitle:'Сеанс',
     sessionDescription:'При выходе сохранённый вход на этом устройстве удалится.',vip:'VIP',unknownExpiry:'Срок VIP неизвестен',
     expires:'Действует до',remaining:'Осталось',expired:'VIP закончился',saving:'Выполняем...',saved:'Профиль сохранён',fallbackName:'Пользователь',
   },
   en:{
     login:'Sign in',cancelLogin:'Cancel sign-in',logout:'Sign out',refresh:'Refresh profile',updateName:'Save changes',chooseAvatar:'Change avatar',snapshot:'Retry',retryRestore:'Retry now',
-    signedOut:'You only need an account to download more than 10 wallpapers from the catalog. It belongs to the author of the original Lume program, and the site is in Chinese.',restoring:'Restoring your session...',reconnecting:'Your session was kept. Waiting to reconnect.',authorizing:'Complete sign-in in your browser...',
+    signedOut:'You only need an account to download more than 10 wallpapers from the catalog. It belongs to the author of the catalog, and the site is in Chinese.',restoring:'Restoring your session...',reconnecting:'Your session was kept. Waiting to reconnect.',authorizing:'Complete sign-in in your browser...',
     signedIn:'Signed in',profileTitle:'Profile',name:'Nickname',avatar:'User avatar',sessionTitle:'Account session',
     sessionDescription:'Signing out removes the saved session on this device.',vip:'VIP member',unknownExpiry:'VIP expiry is unknown',
     expires:'Valid until',remaining:'Remaining',expired:'VIP expired',saving:'Working...',saved:'Profile saved',fallbackName:'User',

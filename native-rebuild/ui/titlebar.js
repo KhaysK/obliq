@@ -7,8 +7,8 @@ const labels={
   ru:{login:'Войти',loginTitle:'Вход в аккаунт',menu:'Открыть меню аккаунта',account:'Меню аккаунта',user:'Аккаунт',logout:'Выйти',
     restoring:'Восстанавливаем...',reconnecting:'Ждём соединения',authorizing:'Входим...',cancel:'Отменить вход',working:'Выполняем...',fallback:'Пользователь',
     settings:'Настройки',music:'Музыка',wallpaper:'Обои',minimize:'Свернуть',maximize:'На весь экран',restore:'Восстановить',close:'Закрыть',vip:'VIP'},
-  en:{login:'Sign in',loginTitle:'Sign in to Lume',menu:'Open account menu',account:'Lume account menu',user:'User settings',logout:'Sign out',
-    restoring:'Restoring...',reconnecting:'Waiting to reconnect',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'Lume user',
+  en:{login:'Sign in',loginTitle:'Sign in to the wallpaper catalog',menu:'Open account menu',account:'Account menu',user:'User settings',logout:'Sign out',
+    restoring:'Restoring...',reconnecting:'Waiting to reconnect',authorizing:'Signing in...',cancel:'Cancel sign-in',working:'Working...',fallback:'User',
     settings:'Settings',music:'Music',wallpaper:'Wallpaper',minimize:'Minimize',maximize:'Fullscreen',restore:'Restore',close:'Close',vip:'VIP member'},
 };
 
