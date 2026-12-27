@@ -45,6 +45,13 @@ const send = (...parts) => run(`const {createBridge}=await import('./bridge.js')
 const text = () => run('return document.body.innerText');
 const check = async where => { const t = await text(); if (foreign.test(t)) throw new Error(`Foreign text on ${where}: ${t.match(/[^\n]*[\u3400-\u9fff][^\n]*/)}`); };
 
+if (step.startsWith('theme-')) {
+  const value = step.slice('theme-'.length);
+  if (!await send('applicationSettings', 'uiTheme', {value})) throw new Error(`The theme ${value} was not sent`);
+  await pause(2500);
+  const put = await run('return document.documentElement.dataset.wholeTheme||"dark-violet"');
+  if (put !== value) throw new Error(`Asked for ${value}, got ${put}`);
+}
 if (step === 'library') {
   await run(`document.querySelector('[data-view="wallpaperLocal"]').click()`);
   let titles = [];

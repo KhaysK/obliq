@@ -1,5 +1,6 @@
 #include "platform/windows/clock/native_clock_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
+#include "platform/windows/widget_ui/shown_material.h"
 #include "platform/windows/clock/clock_window_bounds.h"
 #include "platform/windows/clock/clock_renderer.h"
 #include "platform/windows/material/acrylic_foreground.h"
@@ -167,7 +168,7 @@ bool NativeClockWindow::Paint() {
     SYSTEMTIME time{}; GetLocalTime(&time);
     ClockBitmap bitmap;
     const auto look=resize_ ? resize_->preview : appearance_;
-    const bool acrylic=look.material==clock::kMaterialAcrylic;
+    const bool acrylic=ShownMaterial(look)==clock::kMaterialAcrylic;
     renderer_->SetGlassScope(glassScope_);
     if(!renderer_->Render(style_,look,time,dpi_,bitmap,true)) return false;
     const auto guides=snapEdges_|dragSnap_.Edges();
@@ -292,7 +293,8 @@ void NativeClockWindow::EndResize(bool accept) {
 }
 
 void NativeClockWindow::UpdateMaterial(float cornerRadius) {
-    if(appearance_.material==clock::kMaterialNone || appearance_.material==clock::kMaterialAcrylic) {
+    const int shown=ShownMaterial(appearance_);
+    if(shown==clock::kMaterialNone || shown==clock::kMaterialAcrylic) {
         if(material_.State()!=WidgetMaterialState::Detached) material_.Detach();
         return;
     }

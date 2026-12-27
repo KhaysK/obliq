@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include "platform/windows/material/glass_scope.h"
+#include "platform/windows/widget_ui/style.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -33,7 +34,7 @@ inline float Resolve(uint32_t scope,float natural,float scale=1) {
 }
 // Default shape for resizable desktop panels. The override is a radius in DIP.
 inline float PanelRadius(uint32_t scope,float width,float height) {
-    const float natural=std::max(Default,std::min(width*.064705882353f,height*.061111111111f));
+    const float natural=style::Themed()?style::Current().window:std::max(Default,std::min(width*.064705882353f,height*.061111111111f));
     return std::clamp(Resolve(scope,natural),0.f,std::min(width,height)/2);
 }
 // radius null: back to the layout's own. Call on the thread that owns the

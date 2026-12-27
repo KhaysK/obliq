@@ -5,6 +5,8 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include "platform/windows/widget_ui/style.h"
+#include "platform/windows/widget_ui/theme_font.h"
 
 namespace lume::platform::windows::ui_font {
 // One policy for native component labels and their measuring/editing paths.
@@ -42,6 +44,8 @@ inline std::wstring Resolve(const wchar_t* preferred) {
     return L"Arial";
 }
 inline const wchar_t* Family() {
+    // A whole theme brings its own face.
+    if (const auto& look = style::Current(); look.themed && theme_font::Ready(look.font)) return look.font;
     // Cache names only, never font handles or graphics resources.
     static const auto family = Resolve(L"Segoe UI");
     return family.c_str();

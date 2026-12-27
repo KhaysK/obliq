@@ -1,3 +1,4 @@
+import {validTheme} from './themes.js';
 const exact = (value, keys) => value !== null && typeof value === "object" &&
   !Array.isArray(value) && keys.length === Object.keys(value).length &&
   keys.every((key) => Object.hasOwn(value, key));
@@ -35,7 +36,7 @@ export function validApplicationSettingsCommand(action, fields) {
   if (action === "language")
     return exact(fields, ["value"]) && ["ru", "en"].includes(fields.value);
   if (action === "uiTheme")
-    return exact(fields, ["value"]) && ["dark-violet", "light-blue"].includes(fields.value);
+    return exact(fields, ["value"]) && validTheme(fields.value);
   if (action === "updateReminders")
     return exact(fields, ["value"]) && typeof fields.value === "boolean";
   if (action === "autostart")
@@ -90,7 +91,7 @@ export function validApplicationSettingsState(message) {
   for (const key of ["dataDirectory","wallpaperDirectory","pendingDataDirectory"])
     if (Object.hasOwn(message,key) && !text(message[key],32767)) return false;
   if (Object.hasOwn(message,"dataDirectoryError") && !errorCode(message.dataDirectoryError)) return false;
-  if (hasTheme && !["dark-violet","light-blue"].includes(message.uiTheme)) return false;
+  if (hasTheme && !validTheme(message.uiTheme)) return false;
   if (message.version !== 1 || message.type !== "app-settings-state" || !integer(message.revision) ||
     !["ru", "en"].includes(message.language) ||
     !validPerformanceSettings(message.performanceSettings) ||

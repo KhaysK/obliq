@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/style.h"
 #include "core/localization/localization.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/dock/dock_window.h"
@@ -645,7 +646,7 @@ struct DockWindow::Impl {
         if (!dock::ValidBottomOffset(look.bottomOffset)) look.bottomOffset = dock::DefaultBottomOffset;
         if (!dock::ValidIconSpacing(look.iconSpacing)) look.iconSpacing = dock::DefaultIconSpacing;
         frosted = look.frosted;
-        if (look.transparent || look.acrylic) { material.Detach(); lastMaterial = {}; }
+        if (look.transparent || AcrylicLook()) { material.Detach(); lastMaterial = {}; }
         const float previousPointerX = pointerX, previousPointerY = pointerY;
         const bool hadPointer = hovering && previousPointerX > -1e8f && previousPointerY > -1e8f;
         pressed = hover = None;
@@ -751,6 +752,7 @@ struct DockWindow::Impl {
     }
     // The radius chosen on the settings page (corner radius), or the bar's own.
     float BarCornerRadius() const {
+        if (style::Themed()) return std::min(style::Current().window, BarHeight / 2.f);
         return std::min(widget_corner::Resolve(glass_scope::Dock, static_cast<float>(CornerRadius)), BarHeight / 2.f);
     }
     bool Paint() {
@@ -765,7 +767,8 @@ struct DockWindow::Impl {
         // A near-transparent body over the bar keeps it hit-testable; the
         // headroom stays fully transparent and passes clicks through.
         const auto body = Physical({barLeft, Headroom, barWidth, BarHeight});
-        if (look.acrylic) {
+        if (AcrylicLook()) {
+            if (material.State() != WidgetMaterialState::Detached) ResetMaterial();
             const auto rasterLimit = static_cast<unsigned>(std::clamp(
                 std::ceil(static_cast<double>(Px(std::max(body.width, body.height)))), 1.0, 8192.0));
             PaintAcrylic(*iconCanvas, icons, glass_scope::Dock, body, BarCornerRadius(), &overlayOrigin,
@@ -776,7 +779,7 @@ struct DockWindow::Impl {
         }
         const auto barRect = ScreenRect(body);
         tintBounds = barRect;
-        if (tinted && wallpaperTint && !look.transparent) iconCanvas->Rounded(body, BarCornerRadius(), tintNow, .34f);
+        if (tinted && wallpaperTint && !style::Themed() && !look.transparent) iconCanvas->Rounded(body, BarCornerRadius(), tintNow, .34f);
         const POINT barOrigin{barRect.left, barRect.top};
         const SIZE barSize{std::lround(Px(body.width)), std::lround(Px(body.height))};
         if (!barSurface.Compose(bar, barOrigin, barSize)) { visible = false; return false; }
@@ -796,7 +799,7 @@ struct DockWindow::Impl {
             return false;
         }
         PublishSlots();
-        if (look.transparent || look.acrylic || desktopLayer.Covered()) return true;  // "none": no glass under the icons
+        if (look.transparent || AcrylicLook() || desktopLayer.Covered()) return true;  // "none": no glass under the icons
         LumeMaterialParameters p;
         std::memset(&p, 0, sizeof(p));
         p.size = sizeof(p);
@@ -829,6 +832,7 @@ struct DockWindow::Impl {
         SubmitMaterial(material, p, lastMaterial);
         return true;
     }
+    bool AcrylicLook() const { return look.acrylic || (style::Themed() && !look.transparent); }
     void ResetMaterial() {
         material.Detach();
         lastMaterial = {};
@@ -1898,7 +1902,7 @@ struct DockWindow::Impl {
             }
             return message == WM_DPICHANGED ? 0 : DefWindowProcW(hwnd, message, w, l);
         case LumeAcrylicChangedMessage:
-            if (self->look.acrylic && self->visible) self->Paint();
+            if (self->AcrylicLook() && self->visible) self->Paint();
             return 0;
         case WM_SETTINGCHANGE:
             if (w == SPI_SETCLIENTAREAANIMATION) {
@@ -1908,7 +1912,7 @@ struct DockWindow::Impl {
                     self->RequestPaint();
                 }
             }
-            if (w==SPI_SETDESKWALLPAPER && self->look.acrylic) InvalidateAcrylicWallpaper();
+            if (w==SPI_SETDESKWALLPAPER && self->AcrylicLook()) InvalidateAcrylicWallpaper();
             if (w == SPI_SETWORKAREA && self->visible) {
                 if (!self->Position()) { self->visible = false; break; }
                 if (self->Paint()) self->RestackVisible();

@@ -1,3 +1,4 @@
+import {usualThemes,wholeThemes} from './themes.js';
 import {titlebarBackIcon} from './dom.js';
 import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
 import {mountAccount,LUME_LOGO,REFRESH_ICON} from './account.js';
@@ -8,13 +9,13 @@ import {mountInterfaceScaleControl} from './interface-scale-control.js';
 
 export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
-const sections=['general','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
+const sections=['general','themes','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
 const defaultPerformanceSettings={fullscreenBehavior:'pause',focusBehavior:'ignore',batteryBehavior:'ignore',
   powerSaverBehavior:'pause',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
   displayPausePolicy:'per-display',algorithm:'grid'};
 const text={
   ru:{
-    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Отчёт об ошибке',about:'О программе',agreement:'Соглашение',
+    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',themes:'Темы',themesDescription:'Тема меняет сразу всё: Dock, остров, виджеты, быстрые настройки и это окно.',themeUsual:'Обычная',themeUsualNote:'Стекло и ваши собственные настройки',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Отчёт об ошибке',about:'О программе',agreement:'Соглашение',
     supportDescription:'Если виджет не появляется, пропал эффект стекла, барахлит панель задач, тормозят обои или программа падает, создайте отчёт. По нему можно найти причину.',
     supportPrivacy:'В отчёте есть сведения о системе и видеокарте, состояние функций, журналы и записи о сбоях. Паролей, данных входа и местоположения в нём нет. Он сохраняется на рабочем столе, и только вы решаете, кому его отправить.',
     supportCreate:'Создать отчёт',supportLogs:'Открыть папку журналов',supportWorking:'Создаём отчёт…',
@@ -72,7 +73,7 @@ const text={
     diagnosticClearFailed:'Не удалось очистить записи. Попробуйте позже.',diagnosticClearConfirm:'Очистить описание и записи?',
   },
   en:{
-    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',performance:'Performance',user:'User settings',autostart:'Startup',updateReminders:'Update reminders',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
+    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',themes:'Themes',themesDescription:'A theme changes everything at once: the Dock, the island, widgets, quick settings and this window.',themeUsual:'Usual',themeUsualNote:'Glass and your own settings',performance:'Performance',user:'User settings',autostart:'Startup',updateReminders:'Update reminders',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
     supportDescription:'If a component does not show, materials stop working, the taskbar misbehaves, the wallpaper stutters or Obliq crashes, create a diagnostic report and send it to us so the cause can be found directly.',
     supportPrivacy:'The report contains system and graphics information, component states, runtime logs and crash records. It never includes passwords, sign-in credentials or your location. It is saved on your desktop and you decide who receives it.',
     supportCreate:'Create diagnostic report',supportLogs:'Open log folder',supportWorking:'Creating the diagnostic report…',
@@ -149,6 +150,7 @@ const errorKeys={
 const icon=(name,path,width=512)=>`<svg data-icon="${name}" viewBox="0 0 ${width} 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const sectionIcon={
   general:icon('sliders','M32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 224zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384z'),
+  themes:icon('palette','M512 256c0 .9 0 1.800 0 2.700-.4 36.500-33.600 61.300-70.100 61.300L344 320c-26.500 0-48 21.500-48 48 0 3.400 .4 6.700 1 9.900 2.100 10.200 6.500 20 10.800 29.900 6.100 13.800 12.100 27.500 12.100 42 0 31.800-21.600 60.700-53.400 62-3.500 .1-7 .2-10.600 .2-141.400 0-256-114.600-256-256S114.600 0 256 0 512 114.600 512 256zM128 288a32 32 0 1 0-64 0 32 32 0 1 0 64 0zm0-96a32 32 0 1 0 0-64 32 32 0 1 0 0 64zM288 96a32 32 0 1 0-64 0 32 32 0 1 0 64 0zm96 96a32 32 0 1 0 0-64 32 32 0 1 0 0 64z'),
   performance:icon('gauge','M256 8C119 8 8 119 8 256c0 61.4 22.3 117.6 59.2 161.1 5.3 6.3 13.1 9.9 21.3 9.9h31.1c11.5 0 20.9-9.3 20.9-20.9 0-5.5-2.2-10.7-6-14.6C105.3 359.3 88 309.3 88 256c0-92.6 75.4-168 168-168s168 75.4 168 168c0 53.3-17.3 103.3-46.5 135.5-3.8 3.9-6 9.1-6 14.6 0 11.5 9.3 20.9 20.9 20.9h31.1c8.2 0 16-3.6 21.3-9.9C489.7 373.6 512 317.4 512 256 512 119 401 8 256 8zM224 288a64 64 0 1 0 64-64 64 64 0 0 0-64 64zm167.8-104.2a16 16 0 0 0-22.6 0l-46.3 46.3a80 80 0 0 1 22.6 22.6l46.3-46.3a16 16 0 0 0 0-22.6z'),
   user:icon('user-gear','M256.5 8a120 120 0 1 1 0 240 120 120 0 1 1 0-240zM226.7 304l59.4 0 1.5 0c-12.9 26.8-7.8 58.2 11.5 79.5-20.2 22.3-24.8 55.8-9.4 83.4l22.5 40.4c.9 1.6 1.9 3.2 2.9 4.7l-237 0c-16.4 0-29.7-13.3-29.7-29.7 0-98.5 79.8-178.3 178.3-178.3zm205.9-56.4c0-13.3 10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 6.1c0 18.9 24.1 32.8 40.5 23.4l5-2.9c11.6-6.7 26.5-2.6 33 9.1l22.4 40.2c6.2 11.2 2.6 25.2-8.2 32l-4.7 2.9c-16.2 10.1-16.2 39.9 0 50.1l4.6 2.9c10.8 6.8 14.5 20.8 8.3 32L607 483.8c-6.5 11.7-21.4 15.9-33 9.1l-4.9-2.9c-16.4-9.5-40.5 4.5-40.5 23.4l0 6.1c0 13.3-10.7 24-24 24l-48 0c-13.3 0-24-10.7-24-24l0-5.9c0-19-24.2-33-40.7-23.5l-4.8 2.8c-11.6 6.7-26.4 2.6-33-9.1l-22.6-40.4c-6.2-11.2-2.6-25.3 8.3-32.1l4.4-2.7c16.3-10.1 16.3-40.1 0-50.2l-4.5-2.8c-10.9-6.8-14.5-20.9-8.3-32.1l22.5-40.3c6.5-11.7 21.4-15.8 32.9-9.1l4.8 2.8c16.5 9.5 40.7-4.5 40.7-23.5l0-5.9zm99.9 136.2a52 52 0 1 0 -104 0 52 52 0 1 0 104 0z',640),
   autostart:icon('rocket','M128 320L24.5 320c-24.9 0-40.2-27.1-27.4-48.5L50 183.3C58.7 168.8 74.3 160 91.2 160l95 0c76.1-128.9 189.6-135.4 265.5-124.3 12.8 1.9 22.8 11.9 24.6 24.6 11.1 75.9 4.6 189.4-124.3 265.5l0 95c0 16.9-8.8 32.5-23.3 41.2l-88.2 52.9c-21.3 12.8-48.5-2.6-48.5-27.4L192 384c0-35.3-28.7-64-64-64l-.1 0zM400 160a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z'),
@@ -169,7 +171,7 @@ const sectionIcon={
  * Load application-settings.css and connect onLanguage to titlebar.setLanguage.
  * DOM: button[data-settings-section] and [data-settings-panel] use general/performance/user/diagnostics/support/about.
  */
-export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
+export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onTheme=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
   diagnostics=null,getDiagnosticsContext=()=>({})}={}) {
   const doc=host.ownerDocument,root=doc.createElement('div');
   root.className='application-settings';root.dataset.applicationSettings='';
@@ -197,6 +199,9 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="wallpaper">—</code>
     <button type="button" class="application-settings__path-button" data-settings-action="chooseWallpaperDirectory" data-settings-text="changeFolder"></button></div>
     <p class="application-settings__description" data-settings-text="wallpaperFolderDescription"></p></div></div></div>
+    <div class="application-settings__panel" data-settings-panel="themes" hidden>
+    <p class="application-settings__description" data-settings-text="themesDescription"></p>
+    <div class="theme-grid" role="radiogroup">${[{id:'dark-violet'},...wholeThemes].map(({id})=>`<button type="button" class="theme-card" role="radio" data-theme-choice="${id}"><img src="assets/themes/${id}.webp" alt="" loading="lazy"><strong></strong><span></span></button>`).join('')}</div></div>
     <div class="application-settings__panel" data-settings-panel="performance" hidden>
     <div class="application-settings__diagnostics-intro"><div class="application-settings__label" data-settings-text="performance"></div>
     <p class="application-settings__description" data-settings-text="performanceDescription"></p></div>
@@ -250,7 +255,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
   const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
   let state={revision:-1,language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
-  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75};
+  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75,uiTheme:'dark-violet'};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
     displayLanguage='ru',pendingDiagnosticClear=null;
   const scroll=new Map();
@@ -302,6 +307,15 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       else {control.checked=effective(key);control.setAttribute('aria-checked',String(effective(key)));}
       syncSettingsControlBusy(control,busy);
     }
+    const chosen=effective('uiTheme'),shown=usualThemes.includes(chosen)?'dark-violet':chosen;
+    root.querySelectorAll('[data-theme-choice]').forEach(card=>{
+      const theme=wholeThemes.find(item=>item.id===card.dataset.themeChoice);
+      card.querySelector('strong').textContent=theme?theme[language]:t.themeUsual;
+      card.querySelector('span').textContent=theme?(language==='en'?theme.noteEn:theme.noteRu):t.themeUsualNote;
+      card.setAttribute('aria-checked',String(card.dataset.themeChoice===shown));
+      syncSettingsControlBusy(card,busy);
+    });
+    onTheme(chosen);
     const performanceSettings=effective('performanceSettings');
     root.querySelectorAll('[data-performance-setting]').forEach(control=>{
       const key=control.dataset.performanceSetting,value=performanceSettings[key];
@@ -470,7 +484,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     state={...message,update:{...message.update}};
     // A settled snapshot has the confirmed value; show it even after a failed rollback.
     if(!message.busy)confirmed={language:message.language,performanceSettings:{...message.performanceSettings},
-      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75};
+      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75,uiTheme:message.uiTheme??'dark-violet'};
     if(pending && !message.busy && message.revision>pending.revision)pending=null;
     localError='';sync();
     if(showFolderChange)$('[data-directory-notice]').closest('.application-settings__field').scrollIntoView?.({block:'nearest'});
@@ -481,6 +495,10 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     if(!button || !root.contains(button) || button.closest('[hidden]'))return;
     if(button.hasAttribute('data-settings-back')) {hide();onBack();return;}
     if(button.dataset.settingsSection) {render(button.dataset.settingsSection);return;}
+    if(button.dataset.themeChoice && !button.disabled && button.getAttribute('aria-disabled')!=='true') {
+      if(button.getAttribute('aria-checked')!=='true')request('uiTheme',{value:button.dataset.themeChoice});
+      return;
+    }
     if(button.dataset.settingsAction && !button.disabled && button.getAttribute('aria-disabled')!=='true')
       request(button.dataset.settingsAction);
     if(button.dataset.supportAction) {

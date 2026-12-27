@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/shown_material.h"
 #include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_month_picker.h"
 #include "platform/windows/material/acrylic_foreground.h"
@@ -33,7 +34,7 @@ void CalendarMonthPicker::Close(bool restoreFocus) {
 void CalendarMonthPicker::Paint() {
     if(!window_) return;
     CalendarBitmap frame; if(!renderer_||!renderer_->RenderPicker(preferences_,view_,width_,height_,dpi_,frame)) return;
-    if(preferences_.MaterialChoice()==calendar::Material::Acrylic) {
+    if(ShownMaterial(preferences_)==calendar::Material::Acrylic) {
         if(!acrylicCanvas_)acrylicCanvas_=std::make_unique<WidgetCanvas>();
         BlendAcrylicBehind(*acrylicCanvas_,acrylicBackground_,frame.pixels,frame.width,frame.height,dpi_,
             window_,glassScope_,8.f);
@@ -117,7 +118,7 @@ LRESULT CALLBACK CalendarMonthPicker::WindowProc(HWND w,UINT m,WPARAM wp,LPARAM 
     if(!self) return DefWindowProcW(w,m,wp,lp);
     switch(m) {
     case LumeAcrylicChangedMessage:
-        if(self->preferences_.MaterialChoice()==calendar::Material::Acrylic)self->Paint();
+        if(ShownMaterial(self->preferences_)==calendar::Material::Acrylic)self->Paint();
         return 0;
     case WM_ERASEBKGND:return 1;
     case WM_KEYDOWN:self->Key(static_cast<UINT>(wp));return 0;

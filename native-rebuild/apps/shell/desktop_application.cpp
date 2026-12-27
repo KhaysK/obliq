@@ -1,4 +1,5 @@
 #include "core/localization/localization.h"
+#include "apps/shell/theme_session.h"
 #include "apps/shell/desktop_application.h"
 #include "platform/windows/folia_runtime_download.h"
 #include "apps/shell/desktop_service_lifecycle.h"
@@ -620,6 +621,7 @@ struct DesktopApplication::State {
                     SetGamePreferences(settings);
                 }
                 Post(message);
+                if(!exiting)theme.Apply(applicationSettings.Preferences().uiTheme);
                 if(!exiting){const bool wasEnglish=localization::English();localization::SetEnglish(applicationSettings.Preferences().language=="en");if(wasEnglish!=localization::English()){lume::platform::windows::widget_placement::RedrawTexts();toolbox.IslandChanged();screenTime.Redraw();gitHub.Redraw();formula.Redraw();}dynamicIsland.SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::TodoSheetWindow::SetEnglish(applicationSettings.Preferences().language=="en");lume::platform::windows::ControlCenterWindow::SetEnglish(applicationSettings.Preferences().language=="en");updateNotifications.SetLanguage(applicationSettings.Preferences().language=="en");updateNotifications.Wake();Wake();}
             },
             [this](const application_settings::Preferences::PerformanceSettings& settings) {
@@ -1081,6 +1083,7 @@ struct DesktopApplication::State {
         lifecycle.Add({"dock",40,start(dock),stop(dock),[this]{return dock.Running()||dock.Snapshot().enabled;}});
         lifecycle.Add({"island",50,[this]{
             const bool english=applicationSettings.Preferences().language=="en";localization::SetEnglish(english);
+            theme.Apply(applicationSettings.Preferences().uiTheme);
             dynamicIsland.SetEnglish(english);TodoSheetWindow::SetEnglish(english);ControlCenterWindow::SetEnglish(english);dynamicIsland.Restore();
         },stop(dynamicIsland),[this]{return dynamicIsland.Running();}});
         lifecycle.Add({"screen-time",266,start(screenTime),stop(screenTime),[this]{return screenTime.Handle()!=nullptr;}});
@@ -1644,6 +1647,7 @@ struct DesktopApplication::State {
     ToolsSession toolbox{instance,ToolsOptions(),[this](const std::wstring& message){if(!exiting){Post(message);Wake();}}};
     MinimizeAnimationSession minimize;
     ApplicationSettingsSession applicationSettings;
+    lume::shell::ThemeSession theme{instance};
     WallpaperSession wallpaper;
     MusicBackgroundSession musicBackground;
     AccountSession account;

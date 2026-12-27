@@ -30,6 +30,18 @@
 | ybouane/liquidglass, iyinchao/liquid-glass-studio | MIT | `platform/windows/material/` |
 | macos-minimize-animation (мод Windhawk) | MIT | `platform/windows/minimize_animation/` |
 
+## Темы
+
+Цвета, скругления и формы взяты из готовых тем, код рисования в этой программе свой. Картинок и обоев из этих тем здесь нет.
+
+| Тема | Откуда | Лицензия |
+|---|---|---|
+| Material | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | GPL-3.0 |
+| Caelestia | [caelestia-dots/shell](https://github.com/caelestia-dots/shell) | GPL-3.0 |
+| Гонка | [Sjengstah/rbr-desktop](https://github.com/Sjengstah/rbr-desktop), без названий и знаков команды | GPL-3.0-or-later |
+| Tokyo Night, Edge Runner, Gruvbox, Catppuccin Mocha, Decay Green, Synth Wave, Graphite, Sakura | [HyDE](https://github.com/prasanthrangan/hyprdots), [hyde-themes](https://github.com/prasanthrangan/hyde-themes) | GPL-3.0 |
+| Andrea, Z0mbi3, Jan, H4ck3r | [gh0stzk/dotfiles](https://github.com/gh0stzk/dotfiles) | GPL-3.0 |
+
 ## Данные
 
 | Что | Лицензия |
@@ -46,6 +58,7 @@
 | Обои в папке `wallpapers` | нарисованы для этого проекта программой `wallpapers/source/wallpapers.c`, AGPL-3.0 |
 | Font Awesome Free 7.1.0 | CC BY 4.0 |
 | Шрифты Allura, Quicksand | SIL OFL 1.1 |
+| Шрифты тем: Google Sans, Sofia Sans Condensed, JetBrains Mono (уменьшены и переименованы в Obliq Material, Obliq Race, Obliq Mono) | SIL OFL 1.1, тексты в `ui/assets/fonts/themes` |
 | Шрифты GeosansLight, Ruthligos, Anurati, Futurist Fixed-width и раскладки часов Welfare, Mond, Inside Dream | принадлежат своим авторам, в AGPL не входят. Перед публикацией для других проверьте их условия |
 | Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят. В этой программе вместо них свой значок (`native-rebuild/packaging/obliq.svg`) |
 

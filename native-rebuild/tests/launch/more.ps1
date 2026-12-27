@@ -45,3 +45,7 @@ $after = RectOf $note.MainWindowHandle; "Workspace: $before -> $after"; Need 'a 
 Stop-Process -Id $note.Id -Force; Start-Sleep 1; Look set-open; Start-Sleep 8; $again = Note
 $opened = if ($again) { RectOf $again.MainWindowHandle } else { 'nothing' }; "Opened again: $opened"; Need 'a workspace opens what was closed' ($before -eq $opened); Shot nov-nabor
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 6; Shot nov-formula
+
+# Whole themes: the desktop in each kind of look, then back to the usual one.
+foreach ($theme in 'material', 'caelestia', 'race', 'tokyo-night', 'sakura', 'andrea', 'jan') { Look "theme-$theme"; Shot "tema-$theme" }
+Look theme-dark-violet; Shot tema-obychnaya

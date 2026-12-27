@@ -161,6 +161,8 @@ struct NativeWidgetWindow::State {
         return widget_corner::PanelRadius(ports.glassScope,width,height);
     }
     bool CloseAt(float x,float y)const{return ports.showCloseButton&&x>=Width()-26&&x<Width()-6&&y>=4&&y<24;}
+    // Under a whole theme the panel is the theme's own; a bare widget stays bare.
+    bool ThemePanel()const{return style::Themed()&&!prefs.transparent&&ports.glass&&!ports.bottom&&!display;}
     bool Paint(){
         if(!window||!canvas||stopping)return false;
         const auto w=Width(),h=Height();
@@ -175,8 +177,9 @@ struct NativeWidgetWindow::State {
         const float body=ports.materialBottomInset?std::max(1.f,h-static_cast<float>(ports.materialBottomInset(w,h))):h;
         const auto reveal=ports.revealBounds?ports.revealBounds(w,h):std::nullopt;
         const auto pane=reveal.value_or(WidgetRect{0,0,w,body});
-        if(!prefs.acrylic) ForgetAcrylicWindow(window);
-        if(prefs.acrylic) PaintAcrylic(*canvas,window,ports.glassScope,pane,radius);
+        const bool acrylic=prefs.acrylic||ThemePanel();
+        if(!acrylic) ForgetAcrylicWindow(window);
+        if(acrylic) PaintAcrylic(*canvas,window,ports.glassScope,pane,radius);
         else if(prefs.solid){canvas->Rounded(reveal.value_or(WidgetRect{0,0,w,h}),radius,static_cast<std::uint32_t>(prefs.panelColor),1);}
         // A bottom widget (the spectrum) has no hit surface at all: only what it
         // draws catches the mouse, and clicks elsewhere reach the Dock or icons.
@@ -222,7 +225,7 @@ struct NativeWidgetWindow::State {
     }
     void UpdateMaterial(){
         if(!window||stopping)return;
-        if(prefs.acrylic||prefs.solid||prefs.transparent||!ports.glass){if(material.State()!=WidgetMaterialState::Detached)material.Detach();return;}
+        if(ThemePanel()||prefs.acrylic||prefs.solid||prefs.transparent||!ports.glass){if(material.State()!=WidgetMaterialState::Detached)material.Detach();return;}
         LumeMaterialParameters p{};p.size=sizeof(p);p.owner=window;p.frosted=prefs.frosted?1u:0u;
         p.opticalProfile=prefs.frosted?1u:6u;p.lightForeground=1;p.studioScope=ports.glassScope;
         p.cornerRadius=CornerRadius(Width(),Height());

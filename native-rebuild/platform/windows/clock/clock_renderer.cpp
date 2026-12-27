@@ -1,3 +1,6 @@
+#include "platform/windows/widget_ui/style.h"
+#include "platform/windows/widget_ui/theme_font.h"
+#include "platform/windows/widget_ui/ui_font.h"
 #include "core/localization/localization.h"
 #include "platform/windows/clock/clock_renderer.h"
 #include "platform/windows/widget_ui/widget_corner.h"
@@ -97,6 +100,12 @@ std::filesystem::path FontDirectory() {
     return std::filesystem::current_path()/L"ui"/L"assets"/L"fonts";
 }
 
+// A colour written for the usual look, as the current theme shows it.
+D2D1_COLOR_F Toned(D2D1_COLOR_F c) {
+    if(!style::Themed()) return c;
+    const auto part=[](float v){return static_cast<std::uint32_t>(std::lround(std::clamp(v,0.f,1.f)*255));};
+    return D2D1::ColorF(style::Tone(part(c.r)<<16|part(c.g)<<8|part(c.b)),c.a);
+}
 std::wstring Two(unsigned value) { wchar_t buffer[16]{}; std::swprintf(buffer,16,L"%02u",value); return buffer; }
 std::wstring Upper(std::wstring text) {
     for (auto& character:text) {
@@ -154,7 +163,8 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         Com<IDWriteTextFormat> format;
         Com<IDWriteTextLayout> layout;
         const float boxHeight=points*unit*2.0f;
-        if (FAILED(write->CreateTextFormat(family,nullptr,weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,
+        const auto face=style::Themed() ? ui_font::Family() : family;
+        if (FAILED(write->CreateTextFormat(face,theme_font::Collection(write,face),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,
                 points*unit,L"ru-RU",format.put()))) return false;
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         // `leading`: centerX is the left edge of the text instead of its middle.
@@ -166,7 +176,7 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         if (SUCCEEDED(write->CreateTypography(typography.put())) &&
             SUCCEEDED(typography->AddFontFeature({DWRITE_FONT_FEATURE_TAG_TABULAR_FIGURES,1})))
             layout->SetTypography(typography.get(),{0,static_cast<UINT32>(value.size())});
-        brush->SetColor(tint(alpha));
+        brush->SetColor(Toned(tint(alpha)));
         target->DrawTextLayout(D2D1::Point2F((leading ? centerX : centerX-boxWidth/2)*unit,centerY*unit-boxHeight/2),layout.get(),brush.get(),
                                D2D1_DRAW_TEXT_OPTIONS_NONE);
         return true;
@@ -206,7 +216,7 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         for (int tick=0;tick<60;++tick) {
             const bool hour=tick%5==0,quarter=tick%15==0;
             if (!numerals && !hour) continue;
-            brush->SetColor(tint(numerals ? (hour ? 0.95f : 0.42f) : (quarter ? 1.0f : 0.6f)));
+            brush->SetColor(Toned(tint(numerals ? (hour ? 0.95f : 0.42f) : (quarter ? 1.0f : 0.6f))));
             const float inner=numerals ? (hour ? radius-6 : radius-3.5f) : radius-(quarter ? 13.0f : 10.0f);
             target->DrawLine(at(static_cast<float>(tick)*6,inner),at(static_cast<float>(tick)*6,radius),brush.get(),
                              (numerals ? (hour ? 2.0f : 1.0f) : (quarter ? 3.2f : 2.4f))*unit,round.get());
@@ -223,7 +233,7 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
         brush->SetColor(D2D1::ColorF(0,0,0,0.16f*color.a));
         const auto from=at(degrees+180,tail),to=at(degrees,length);
         target->DrawLine(D2D1::Point2F(from.x,from.y+1.2f*unit),D2D1::Point2F(to.x,to.y+1.2f*unit),brush.get(),width*unit,round.get());
-        brush->SetColor(color);
+        brush->SetColor(Toned(color));
         target->DrawLine(from,to,brush.get(),width*unit,round.get());
     };
     const float reach=style==clock::Style::AnalogSquare ? 50.0f : style==clock::Style::AnalogClassic ? 46.0f : 56.0f;
@@ -236,9 +246,9 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
     blade(minutes*6,reach,5.0f);
     const auto red=D2D1::ColorF(1.0f,0.27f,0.23f,opacity);
     hand(seconds*6,reach+5,13,1.5f,red);
-    brush->SetColor(tint(1));
+    brush->SetColor(Toned(tint(1)));
     target->FillEllipse(D2D1::Ellipse(D2D1::Point2F(center*unit,center*unit),4.2f*unit,4.2f*unit),brush.get());
-    brush->SetColor(red);
+    brush->SetColor(Toned(red));
     target->FillEllipse(D2D1::Ellipse(D2D1::Point2F(center*unit,center*unit),2.6f*unit,2.6f*unit),brush.get());
     return true;
 }
@@ -338,7 +348,10 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
         const float opacity=static_cast<float>(alpha*(appearance.customColor ? appearance.alpha : 255))/(255.0f*255.0f);
         const auto tint=D2D1::ColorF(static_cast<float>((rgb>>16)&255)/255.0f,static_cast<float>((rgb>>8)&255)/255.0f,
                                     static_cast<float>(rgb&255)/255.0f,opacity);
-        if (FAILED(state_->write->CreateTextFormat(family,std::wstring_view(family).substr(0,5)==L"Segoe" ? nullptr : state_->collection.get(),weight,
+        // The plain faces follow the theme; the decorative ones are the clock style the user chose.
+        const bool plain=std::wstring_view(family).substr(0,8)==L"Segoe UI",windows=std::wstring_view(family).substr(0,5)==L"Segoe";
+        const auto face=plain&&style::Themed() ? ui_font::Family() : family;
+        if (FAILED(state_->write->CreateTextFormat(face,plain ? theme_font::Collection(state_->write.get(),face) : windows ? nullptr : state_->collection.get(),weight,
             DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,points*(4.0f/3.0f)*unit,L"en-US",format.put()))) { success=false; return; }
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
         format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);

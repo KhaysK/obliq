@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/shown_material.h"
 #include "core/localization/localization.h"
 #include "platform/windows/calendar/calendar_renderer.h"
 #include "platform/windows/widget_ui/ui_font.h"
@@ -25,7 +26,17 @@ D2D1_RECT_F Rect(CalendarRect r) { return D2D1::RectF(r.x,r.y,r.Right(),r.Bottom
 D2D1_COLOR_F Color(calendar::Rgba c,float opacity=1) {
     return D2D1::ColorF(static_cast<float>((c.rgb>>16)&255)/255,static_cast<float>((c.rgb>>8)&255)/255,static_cast<float>(c.rgb&255)/255,static_cast<float>(c.alpha)/255*opacity);
 }
+// A colour written for the usual look, as the current theme shows it.
+D2D1_COLOR_F Toned(D2D1_COLOR_F c) {
+    if(!style::Themed()) return c;
+    const auto part=[](float v){return static_cast<std::uint32_t>(std::lround(std::clamp(v,0.f,1.f)*255));};
+    const auto rgb=part(c.r)<<16|part(c.g)<<8|part(c.b);
+    // The usual red of today becomes the accent of the theme.
+    return D2D1::ColorF(rgb==0xff453a?style::Current().accent:style::Tone(rgb),c.a);
+}
 bool Intersects(CalendarRect a,CalendarRect b) { return a.x<b.Right()&&a.Right()>b.x&&a.y<b.Bottom()&&a.Bottom()>b.y; }
+// Text on a filled mark.
+D2D1_COLOR_F OnMark() { return style::Themed()?D2D1::ColorF(style::Current().onAccent):D2D1::ColorF(1,1,1,1); }
 class Canvas {
 public:
     Canvas(IDWriteFactory* w,ID2D1Factory* d,IWICImagingFactory* factory,float width,float height,unsigned dpi):write(w) {
@@ -43,20 +54,20 @@ public:
     }
     float Measure(const std::wstring& text,float size,DWRITE_FONT_WEIGHT weight=DWRITE_FONT_WEIGHT_SEMI_BOLD) {
         Com<IDWriteTextFormat> format; Com<IDWriteTextLayout> layout; DWRITE_TEXT_METRICS metrics{};
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),nullptr,weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"ru-RU",format.put()))) return 0;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put()))) return 0;
         if(FAILED(write->CreateTextLayout(text.c_str(),static_cast<UINT32>(text.size()),format.get(),2000,300,layout.put()))||FAILED(layout->GetMetrics(&metrics))) return 0;
         return metrics.widthIncludingTrailingWhitespace;
     }
     float Paragraph(const std::wstring& text,CalendarRect r,float size,D2D1_COLOR_F color,bool draw=true,bool strike=false,bool wrap=true) {
         if(r.width<=0)return 0;
         Com<IDWriteTextFormat> format;Com<IDWriteTextLayout> layout;DWRITE_TEXT_METRICS metrics{};
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),nullptr,DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"ru-RU",format.put())))return 0;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put())))return 0;
         format->SetWordWrapping(wrap?DWRITE_WORD_WRAPPING_EMERGENCY_BREAK:DWRITE_WORD_WRAPPING_NO_WRAP);
         const float line=!wrap?14.0f:size==13?17.0f:size==10?14.0f:size*1.5f;
         format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM,line,size*1.13f);
         if(FAILED(write->CreateTextLayout(text.c_str(),static_cast<UINT32>(text.size()),format.get(),r.width,200000,layout.put()))||FAILED(layout->GetMetrics(&metrics)))return 0;
         if(strike)layout->SetStrikethrough(TRUE,{0,static_cast<UINT32>(text.size())});
-        if(draw){brush->SetColor(color);target->DrawTextLayout(D2D1::Point2F(r.x,r.y),layout.get(),brush.get());}
+        if(draw){brush->SetColor(Toned(color));target->DrawTextLayout(D2D1::Point2F(r.x,r.y),layout.get(),brush.get());}
         return metrics.height;
     }
     void Clip(CalendarRect r){target->PushAxisAlignedClip(Rect(r),D2D1_ANTIALIAS_MODE_ALIASED);}
@@ -64,27 +75,29 @@ public:
     void Text(const std::wstring& text,CalendarRect r,float size,D2D1_COLOR_F color,DWRITE_FONT_WEIGHT weight=DWRITE_FONT_WEIGHT_NORMAL,bool center=true,bool ellipsis=false) {
         if(!ready||r.width<=0||r.height<=0) return;
         Com<IDWriteTextFormat> format;
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),nullptr,weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"ru-RU",format.put()))) return;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put()))) return;
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP); format->SetTextAlignment(center?DWRITE_TEXT_ALIGNMENT_CENTER:DWRITE_TEXT_ALIGNMENT_LEADING);
         Com<IDWriteInlineObject> sign;
         if(ellipsis&&SUCCEEDED(write->CreateEllipsisTrimmingSign(format.get(),sign.put()))){
             const DWRITE_TRIMMING trimming{DWRITE_TRIMMING_GRANULARITY_CHARACTER,0,0};
             format->SetTrimming(&trimming,sign.get());
         }
-        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); brush->SetColor(color);
+        format->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER); brush->SetColor(Toned(color));
         target->DrawText(text.c_str(),static_cast<UINT32>(text.size()),format.get(),Rect(r),brush.get(),D2D1_DRAW_TEXT_OPTIONS_CLIP);
     }
     void Rounded(CalendarRect r,float radius,D2D1_COLOR_F c,float stroke=0) {
         if(!ready) return;
-        brush->SetColor(c); auto rect=D2D1::RoundedRect(Rect(r),radius,radius);
+        brush->SetColor(Toned(c)); radius=style::Corner(radius,r.width,r.height); auto rect=D2D1::RoundedRect(Rect(r),radius,radius);
         if(stroke) target->DrawRoundedRectangle(rect,brush.get(),stroke); else target->FillRoundedRectangle(rect,brush.get());
     }
     void Ellipse(CalendarRect r,D2D1_COLOR_F c,float stroke=0) {
-        if(!ready)return;brush->SetColor(c);
+        if(!ready)return;brush->SetColor(Toned(c));
+        // A theme without round shapes marks its days with squares.
+        if(style::Themed()&&!style::Current().pills&&r.width>=12){const auto box=Rect(r);if(stroke)target->DrawRectangle(box,brush.get(),stroke);else target->FillRectangle(box,brush.get());return;}
         const auto ellipse=D2D1::Ellipse(D2D1::Point2F(r.x+r.width/2,r.y+r.height/2),r.width/2,r.height/2);
         if(stroke)target->DrawEllipse(ellipse,brush.get(),stroke);else target->FillEllipse(ellipse,brush.get());
     }
-    void Line(float x,float y,float x2,float y2,D2D1_COLOR_F c,float thickness=1) { if(!ready) return; brush->SetColor(c); target->DrawLine(D2D1::Point2F(x,y),D2D1::Point2F(x2,y2),brush.get(),thickness); }
+    void Line(float x,float y,float x2,float y2,D2D1_COLOR_F c,float thickness=1) { if(!ready) return; brush->SetColor(Toned(c)); target->DrawLine(D2D1::Point2F(x,y),D2D1::Point2F(x2,y2),brush.get(),thickness); }
     void Shadow(CalendarRect panel,const CalendarCssShadow& shadow,unsigned dpi) {
         if(!ready||shadow.pixels.empty())return;
         Com<ID2D1Bitmap> image;
@@ -224,13 +237,13 @@ void DrawIslandCalendar(Canvas& c,CalendarLayout& l,const calendar::CalendarMode
         if(cell.today)c.Ellipse(circle,Color(accent));
         else if(cell.date==day||view.hover==i+3)c.Ellipse(circle,Color(foreground,cell.date==day?.16f:.08f));
         const bool weekend=i%7>=5,past=cell.date<today;
-        c.Text(std::to_wstring(cell.date.day),r,l.dayFont,cell.today?D2D1::ColorF(1,1,1,1):Color(foreground,past?.68f:weekend?.82f:.96f),
+        c.Text(std::to_wstring(cell.date.day),r,l.dayFont,cell.today?OnMark():Color(foreground,past?.68f:weekend?.82f:.96f),
             cell.today?DWRITE_FONT_WEIGHT_BOLD:DWRITE_FONT_WEIGHT_MEDIUM);
         const auto cellMark=IslandDateMark(cell.date);
         if(!cellMark.first.empty()){
             // On the strip the dot sits on the cell's lower edge, clear of the digits.
             const float dot=(strip?2.5f:3)*s,dotTop=strip?r.Bottom()-dot-.5f:cy+8*s;
-            c.Ellipse({cx-dot/2,dotTop,dot,dot},cell.today?D2D1::ColorF(1,1,1,1):cellMark.second?Color(accent):dim);
+            c.Ellipse({cx-dot/2,dotTop,dot,dot},cell.today?OnMark():cellMark.second?Color(accent):dim);
         }
         if(view.keyboardFocus&&view.focus==i+3)c.Ellipse(circle,Color(accent),1.5f*s);
     }
@@ -341,7 +354,7 @@ void DrawBoardMonth(Canvas& c,const CalendarLayout& l,const calendar::CalendarMo
         const float nw=std::max(18.0f,c.Measure(number,13)+6);
         const CalendarRect badge{r.x+3,r.y+3,nw,18};
         if(cell.today)c.Rounded(badge,9,accent);
-        c.Text(number,badge,13,cell.today?D2D1::ColorF(1,1,1,1):Color(prefs.TextColor(),alpha),DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        c.Text(number,badge,13,cell.today?OnMark():Color(prefs.TextColor(),alpha),DWRITE_FONT_WEIGHT_SEMI_BOLD);
         const bool festival=!lunar.festivals.empty()||!lunar.solarTerm.empty();
         if(r.width>70)c.Text(TodoWide(std::string(lunar.label)),{badge.Right()+4,r.y+3,std::max(0.0f,r.Right()-badge.Right()-8),18},10,
             festival?D2D1::ColorF(0x409cffu,alpha):Color(prefs.TextColor(),.55f*alpha),DWRITE_FONT_WEIGHT_NORMAL,false,true);
@@ -597,7 +610,7 @@ void DrawBoard(Canvas& c,const CalendarLayout& l,const calendar::CalendarModel& 
         if(cell.today)c.Rounded(circle,d/2,accent);
         else if(cell.date==selected)c.Rounded(circle,d/2,accent,1.6f);
         const int weekday=calendar::Weekday(cell.date);
-        c.Text(std::to_wstring(cell.date.day),circle,l.dayFont,cell.today?D2D1::ColorF(1,1,1,1):Color(prefs.TextColor(),weekday==0||weekday==6?.72f:1),DWRITE_FONT_WEIGHT_SEMI_BOLD);
+        c.Text(std::to_wstring(cell.date.day),circle,l.dayFont,cell.today?OnMark():Color(prefs.TextColor(),weekday==0||weekday==6?.72f:1),DWRITE_FONT_WEIGHT_SEMI_BOLD);
         if(!tasksOn(cell.date).empty())c.Rounded({r.x+r.width/2-2,std::min(circle.Bottom()+2,r.Bottom()-4),4,4},2,accent);
         if(view.keyboardFocus&&view.focus==i+3)c.Rounded(circle,d/2,text,1.5f);
     }
@@ -678,7 +691,7 @@ void DrawSquareCalendar(Canvas& c,float w,float h,const calendar::CalendarModel&
             const float d=std::min(r.width,r.height)-1*k;
             const CalendarRect circle{r.x+(r.width-d)/2,r.y+(r.height-d)/2,d,d};
             if(cell.today)c.Ellipse(circle,accent);
-            c.Text(std::to_wstring(cell.date.day),r,9*k,cell.today?D2D1::ColorF(1,1,1,1):Color(prefs.TextColor(),cell.currentMonth?1.f:.34f),semi);
+            c.Text(std::to_wstring(cell.date.day),r,9*k,cell.today?OnMark():Color(prefs.TextColor(),cell.currentMonth?1.f:.34f),semi);
         }
         break;}
     case calendar::Theme::Countdown:{
@@ -765,7 +778,7 @@ bool CalendarRenderer::Render(const calendar::Preferences& prefs,const calendar:
     };
     if(calendar::IsSquare(prefs.theme)) {
         c.Rounded({0,0,w,h},l.cornerRadius,D2D1::ColorF(0,0,0,1.f/255));
-        if(prefs.MaterialChoice()==calendar::Material::Solid)c.Rounded({0,0,w,h},l.cornerRadius,Color(prefs.PanelColor()));
+        if(ShownMaterial(prefs)==calendar::Material::Solid)c.Rounded({0,0,w,h},l.cornerRadius,Color(prefs.PanelColor()));
         DrawSquareCalendar(c,w,h,model,prefs);
         if(outputLayout)*outputLayout=l;
         if(agenda)*agenda={};
@@ -775,7 +788,7 @@ bool CalendarRenderer::Render(const calendar::Preferences& prefs,const calendar:
         const auto today=model.Today();
         if(model.Selected()==today&&date.year==today.year&&date.month==today.month)l.islandToday={};
         c.Rounded({0,0,w,h},l.cornerRadius,D2D1::ColorF(0,0,0,1.f/255));
-        if(prefs.MaterialChoice()==calendar::Material::Solid)c.Rounded({0,0,w,h},l.cornerRadius,Color(prefs.PanelColor()));
+        if(ShownMaterial(prefs)==calendar::Material::Solid)c.Rounded({0,0,w,h},l.cornerRadius,Color(prefs.PanelColor()));
         DrawIslandCalendar(c,l,model,prefs,view);
         if(outputLayout)*outputLayout=l;
         if(agenda)*agenda={};
@@ -796,7 +809,7 @@ bool CalendarRenderer::Render(const calendar::Preferences& prefs,const calendar:
     l=CalculateCalendarLayout(prefs.theme,w,h,titleWidth,view.agendaOpen,prefs.boardView,rows); l.cornerRadius=panelCorner(l.cornerRadius); if(outputLayout) *outputLayout=l;
     // The same rounded body accepts input for every material, including none.
     c.Rounded({0,0,w,h},l.cornerRadius,D2D1::ColorF(0,0,0,1.0f/255));
-    if(prefs.MaterialChoice()==calendar::Material::Solid){
+    if(ShownMaterial(prefs)==calendar::Material::Solid){
         c.Rounded({0,0,w,h},l.cornerRadius,Color(prefs.PanelColor()));
         c.Rounded({.5f,.5f,w-1,h-1},l.cornerRadius-.5f,D2D1::ColorF(1,1,1,.08f),1);
     }
@@ -811,7 +824,7 @@ bool CalendarRenderer::Render(const calendar::Preferences& prefs,const calendar:
         if(active||hover){
             c.Rounded(r,r.width/2,active?D2D1::ColorF(0,0,0,.12f):D2D1::ColorF(1,1,1,.08f));
             c.Rounded(r,r.width/2,D2D1::ColorF(1,1,1,active?.3f:.4f),1);
-        }else if(prefs.MaterialChoice()!=calendar::Material::None&&!view.materialReady){
+        }else if(ShownMaterial(prefs)!=calendar::Material::None&&!view.materialReady){
             c.Rounded(r,r.width/2,D2D1::ColorF(.706f,.773f,.788f,.14f));
             c.Rounded(r,r.width/2,D2D1::ColorF(1,1,1,.18f),1);
         }
@@ -920,8 +933,8 @@ bool CalendarRenderer::RenderPicker(const calendar::Preferences& prefs,const Cal
     // Layered HWNDs need nonzero alpha in blank controls for mouse hit testing.
     // Reaching past its calendar (a strip) there is no glass under the lower
     // part, so the picker brings a panel of its own.
-    c.Rounded({.5f,.5f,width-1,height-1},8,prefs.MaterialChoice()==calendar::Material::Solid?Color(prefs.PanelColor()):
-        prefs.MaterialChoice()==calendar::Material::Acrylic?D2D1::ColorF(0,0,0,1.f/255):
+    c.Rounded({.5f,.5f,width-1,height-1},8,ShownMaterial(prefs)==calendar::Material::Solid?Color(prefs.PanelColor()):
+        ShownMaterial(prefs)==calendar::Material::Acrylic?D2D1::ColorF(0,0,0,1.f/255):
         v.opaque?D2D1::ColorF(.11f,.11f,.12f,.94f):v.materialReady?D2D1::ColorF(0,0,0,1.f/255):D2D1::ColorF(.706f,.773f,.788f,.14f));
     c.Rounded({.5f,.5f,width-1,height-1},8,D2D1::ColorF(1,1,1,.24f),1);
     const auto text=Color(prefs.TextColor()); const float available=width-2*p;

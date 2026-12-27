@@ -1,3 +1,4 @@
+import { applyTheme } from "./themes.js";
 import { createBridge } from "./bridge.js";
 import { prepareInitialView } from "./startup.js";
 import {mountSettingsSelect} from './settings-frame.js';
@@ -244,6 +245,7 @@ const applicationSettings = mountApplicationSettings(content, {
   },
   onAccountBusyChange: (busy) => titlebar.setAccountBusy(busy),
   onBack: () => dispatch({ type: "back" }),
+  onTheme: applyTheme,
   onLanguage: (language) => {
     setLanguage(language);
     document.documentElement.lang = language;
@@ -253,7 +255,7 @@ const applicationSettings = mountApplicationSettings(content, {
   },
 });
 function showApplicationSettings(section = "general") {
-  applicationSettingsSection = ["general", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
+  applicationSettingsSection = ["general", "themes", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
   if (state.view === "applicationSettings") applicationSettings.show(applicationSettingsSection);
   else dispatch({ type: "navigate", view: "applicationSettings" });
 }

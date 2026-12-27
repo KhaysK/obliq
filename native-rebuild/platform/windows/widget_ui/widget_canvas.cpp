@@ -1,5 +1,7 @@
 #include "platform/windows/widget_ui/widget_canvas.h"
 #include "platform/windows/widget_ui/ui_font.h"
+#include "platform/windows/widget_ui/style.h"
+#include "platform/windows/widget_ui/theme_font.h"
 #include <windows.h>
 #include <d2d1_1.h>
 #include <dwrite.h>
@@ -33,6 +35,13 @@ std::shared_ptr<Factories> AcquireFactories(){
     thread_local std::weak_ptr<Factories> shared;
     auto result=shared.lock();
     if(!result){result=std::make_shared<Factories>();if(!result->Initialize())return {};shared=result;}
+    return result;
+}
+// A theme written in capitals.
+std::wstring Capitals(const std::wstring& text){
+    std::wstring result(text.size(),L'\0');
+    if(text.empty()||LCMapStringEx(LOCALE_NAME_INVARIANT,LCMAP_UPPERCASE,text.data(),static_cast<int>(text.size()),
+        result.data(),static_cast<int>(result.size()),nullptr,nullptr,0)!=static_cast<int>(text.size()))return text;
     return result;
 }
 D2D1_RECT_F Rect(WidgetRect r){return D2D1::RectF(r.x,r.y,r.x+r.width,r.y+r.height);}
@@ -74,9 +83,13 @@ struct WidgetCanvas::State {
     bool drawing=false;
     float scale=1,offsetX=0,offsetY=0;
     unsigned clips=0;
+    bool raw=false;
+    std::wstring words,measured;
+    std::uint32_t look=0;
+    bool Themed()const{return !raw&&style::Themed();}
     std::uint64_t generation=0;
     ~State(){if(drawing){while(clips){target->PopAxisAlignedClip();--clips;}target->EndDraw();}}
-    void Color(std::uint32_t rgb,float alpha){brush->SetColor(D2D1::ColorF(rgb,std::clamp(alpha,0.f,1.f)));}
+    void Color(std::uint32_t rgb,float alpha){brush->SetColor(D2D1::ColorF(raw?rgb:style::Tone(rgb),std::clamp(alpha,0.f,1.f)));}
     IDWriteTextFormat* Format(float size,WidgetTextWeight weight,WidgetTextAlign align,std::wstring_view text,bool serif=false){
         const bool wide=ui_font::IsWide(text);
         const Key key{size,weight,align,wide,serif};
@@ -86,8 +99,9 @@ struct WidgetCanvas::State {
             auto format=std::make_unique<Com<IDWriteTextFormat>>();
             // Lining figures keep every day/count digit on the same baseline.
             const auto face=serif?L"Times New Roman":ui_font::Family();
-            if(FAILED(factories->write->CreateTextFormat(face,nullptr,static_cast<DWRITE_FONT_WEIGHT>(weight),
-                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size,L"ru-RU",format->Put())))return nullptr;
+            const auto collection=serif?nullptr:theme_font::Collection(factories->write.value,face);
+            if(FAILED(factories->write->CreateTextFormat(face,collection,static_cast<DWRITE_FONT_WEIGHT>(weight),
+                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,serif?size:size*style::Current().fontScale,L"ru-RU",format->Put())))return nullptr;
             (*format)->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             (*format)->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             (*format)->SetTextAlignment(align==WidgetTextAlign::Center?DWRITE_TEXT_ALIGNMENT_CENTER:align==WidgetTextAlign::Right?DWRITE_TEXT_ALIGNMENT_TRAILING:DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -95,8 +109,9 @@ struct WidgetCanvas::State {
         }
         return found->second->value;
     }
-    const WrappedLayout* Wrapped(const std::wstring& text,float wrapWidth,float maxHeight,float size,
+    const WrappedLayout* Wrapped(const std::wstring& given,float wrapWidth,float maxHeight,float size,
                                  WidgetTextWeight weight,WidgetTextAlign align){
+        const auto& text=style::Current().capitals?measured=Capitals(given):given;
         const WrappedKey key{text,wrapWidth,maxHeight,size,weight,align};
         if(const auto found=wrappedLayouts.find(key);found!=wrappedLayouts.end())return found->second.get();
         const auto format=Format(size,weight,align,text);if(!format)return nullptr;
@@ -137,6 +152,8 @@ bool WidgetCanvas::Begin(float width,float height,unsigned dpi){
         }
         s.width=w;s.height=h;s.dpi=dpi;++s.generation;
     }
+    s.raw=false;
+    if(s.look!=style::Generation()){s.look=style::Generation();s.formats.clear();s.metrics.clear();s.wrappedLayouts.clear();}
     s.scale=1;s.offsetX=s.offsetY=0;
     s.target->BeginDraw();s.target->SetTransform(D2D1::Matrix3x2F::Identity());s.target->Clear(D2D1::ColorF(0,0,0,0));
     for(auto& image:s.preparedImages)image.used=false;
@@ -165,13 +182,13 @@ bool WidgetCanvas::Finish(WidgetBitmap& out){
 void WidgetCanvas::Text(const std::wstring& text,WidgetRect r,float size,std::uint32_t rgb,float alpha,bool semibold,WidgetTextAlign align){
     Text(text,r,size,rgb,alpha,semibold?WidgetTextWeight::Semibold:WidgetTextWeight::Normal,align);
 }
-void WidgetCanvas::Text(const std::wstring& text,WidgetRect r,float size,std::uint32_t rgb,float alpha,WidgetTextWeight weight,WidgetTextAlign align){
-    auto& s=*state_;if(!s.drawing||text.empty()||r.width<=0||r.height<=0||!std::isfinite(size)||size<=0)return;
+void WidgetCanvas::Text(const std::wstring& given,WidgetRect r,float size,std::uint32_t rgb,float alpha,WidgetTextWeight weight,WidgetTextAlign align){
+    auto& s=*state_;const auto& text=style::Current().capitals?s.words=Capitals(given):given;if(!s.drawing||text.empty()||r.width<=0||r.height<=0||!std::isfinite(size)||size<=0)return;
     const auto format=s.Format(size,weight,align,text);if(!format)return;
     const auto draw=[&](WidgetRect bounds){s.target->DrawText(text.data(),static_cast<UINT32>(text.size()),format,Rect(bounds),s.brush.value,D2D1_DRAW_TEXT_OPTIONS_CLIP);};
     // Keep glyph edges crisp at small sizes; the transparent surface already
     // provides enough contrast without a second offset glyph pass.
-    s.Color(0,.12f*alpha);auto shadow=r;shadow.y+=1;draw(shadow);
+    if(!style::Themed()){s.Color(0,.12f*alpha);auto shadow=r;shadow.y+=1;draw(shadow);}
     s.Color(rgb,alpha);draw(r);
 }
 void WidgetCanvas::SerifText(const std::wstring& text,WidgetRect r,float size,std::uint32_t rgb,float alpha,WidgetTextWeight weight,WidgetTextAlign align){
@@ -206,8 +223,8 @@ void WidgetCanvas::FoldText(const std::wstring& text,WidgetRect bounds,float siz
 float WidgetCanvas::MeasureText(const std::wstring& text,float size,bool semibold){
     return MeasureText(text,size,semibold?WidgetTextWeight::Semibold:WidgetTextWeight::Normal);
 }
-float WidgetCanvas::MeasureText(const std::wstring& text,float size,WidgetTextWeight weight){
-    auto& s=*state_;if(!s.drawing||text.empty()||!std::isfinite(size)||size<=0)return 0;
+float WidgetCanvas::MeasureText(const std::wstring& given,float size,WidgetTextWeight weight){
+    auto& s=*state_;const auto& text=style::Current().capitals?s.measured=Capitals(given):given;if(!s.drawing||text.empty()||!std::isfinite(size)||size<=0)return 0;
     const auto key=State::MetricKey{text,size,weight,WidgetTextAlign::Left,ui_font::IsWide(text)};
     if(const auto found=s.metrics.find(key);found!=s.metrics.end())return found->second;
     const auto format=s.Format(size,weight,WidgetTextAlign::Left,text);if(!format)return 0;
@@ -233,8 +250,10 @@ void WidgetCanvas::WrappedText(const std::wstring& text,WidgetRect r,float size,
        !std::isfinite(size)||size<=0||!std::isfinite(alpha)||alpha<=0)return;
     const auto layout=s.Wrapped(text,r.width,trim?r.height:0,size,weight,align);if(!layout)return;
     s.target->PushAxisAlignedClip(Rect(r),D2D1_ANTIALIAS_MODE_ALIASED);
-    s.Color(0,.12f*alpha);
-    s.target->DrawTextLayout(D2D1::Point2F(r.x,r.y+1),layout->layout.value,s.brush.value,D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    if(!style::Themed()){
+        s.Color(0,.12f*alpha);
+        s.target->DrawTextLayout(D2D1::Point2F(r.x,r.y+1),layout->layout.value,s.brush.value,D2D1_DRAW_TEXT_OPTIONS_CLIP);
+    }
     s.Color(rgb,alpha);
     s.target->DrawTextLayout(D2D1::Point2F(r.x,r.y),layout->layout.value,s.brush.value,D2D1_DRAW_TEXT_OPTIONS_CLIP);
     s.target->PopAxisAlignedClip();
@@ -269,10 +288,46 @@ void WidgetCanvas::PopClip(){
 }
 void WidgetCanvas::Rounded(WidgetRect r,float radius,std::uint32_t rgb,float alpha){
     auto& s=*state_;if(!s.drawing||r.width<=0||r.height<=0)return;
+    if(s.Themed()){
+        const auto& look=style::Current();
+        // A long thin bar with round ends is a meter: its filled part takes the accent of the theme.
+        const bool meter=r.height<=8&&radius>0&&radius>=r.height/2-.6f&&(r.width>=40||alpha>.5f)&&r.width>=r.height;
+        if(meter&&alpha>.5f&&rgb==0xffffff&&r.width>12)rgb=look.accent;
+        if(meter&&look.meters==style::Meters::Segments&&r.height>=3&&r.width>12){
+            // Blocks on one grid from the left edge, so that the filled part lies exactly on the track.
+            const float gap=1.5f,block=std::max(3.f,r.height*1.1f);
+            s.Color(rgb,alpha);
+            for(float x=0;x<r.width-.5f;x+=block+gap)
+                s.target->FillRectangle(D2D1::RectF(r.x+x,r.y,r.x+std::min(r.width,x+block),r.y+r.height),s.brush.value);
+            return;
+        }
+        radius=style::Corner(radius,r.width,r.height);
+    }
     s.Color(rgb,alpha);s.target->FillRoundedRectangle(D2D1::RoundedRect(Rect(r),radius,radius),s.brush.value);
+}
+void WidgetCanvas::Raw(bool on){state_->raw=on;}
+void WidgetCanvas::Frame(WidgetRect r,float radius,std::uint32_t from,std::uint32_t to,float alpha,float thickness){
+    auto& s=*state_;if(!s.drawing||thickness<=0||r.width<=2*thickness||r.height<=2*thickness)return;
+    alpha=std::clamp(alpha,0.f,1.f);
+    const auto inside=D2D1::RectF(r.x+thickness/2,r.y+thickness/2,r.x+r.width-thickness/2,r.y+r.height-thickness/2);
+    const float round=std::max(0.f,radius-thickness/2);
+    const D2D1_ROUNDED_RECT shape=D2D1::RoundedRect(inside,round,round);
+    if(from!=to){
+        const D2D1_GRADIENT_STOP stops[2]{{0,D2D1::ColorF(from,alpha)},{1,D2D1::ColorF(to,alpha)}};
+        Com<ID2D1GradientStopCollection> collection;Com<ID2D1LinearGradientBrush> run;
+        if(SUCCEEDED(s.target->CreateGradientStopCollection(stops,2,collection.Put()))&&
+           SUCCEEDED(s.target->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(
+               D2D1::Point2F(inside.left,inside.top),D2D1::Point2F(inside.right,inside.bottom)),collection.value,run.Put()))){
+            if(round>0)s.target->DrawRoundedRectangle(shape,run.value,thickness);else s.target->DrawRectangle(inside,run.value,thickness);
+            return;
+        }
+    }
+    s.Color(from,alpha);
+    if(round>0)s.target->DrawRoundedRectangle(shape,s.brush.value,thickness);else s.target->DrawRectangle(inside,s.brush.value,thickness);
 }
 void WidgetCanvas::DashedRounded(WidgetRect r,float radius,std::uint32_t rgb,float alpha,float thickness){
     auto& s=*state_;if(!s.drawing||r.width<=0||r.height<=0||thickness<=0)return;
+    if(!s.raw)radius=style::Corner(radius,r.width,r.height);
     if(!s.dashedStroke.value){
         const float dashes[]{4,3};
         const auto style=D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND,D2D1_CAP_STYLE_ROUND,
@@ -383,6 +438,7 @@ bool WidgetCanvas::ImageBitmap(std::shared_ptr<const WidgetBitmap> pixels,Widget
     bounds.x+=(bounds.width-width)/2;bounds.y+=(bounds.height-height)/2;
     bounds.width=width;bounds.height=height;
     const auto alpha=std::clamp(opacity,0.f,1.f);const auto destination=Rect(bounds);
+    if(!s.raw)radius=style::Corner(radius,bounds.width,bounds.height);
     if(radius>0){
         Com<ID2D1BitmapBrush> imageBrush;
         const auto brushProperties=D2D1::BrushProperties(alpha,

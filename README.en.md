@@ -36,6 +36,15 @@ The page "Tools" under "Desktop styles"; each has a switch of its own.
 
 Notifications, limits and screen time stay on your computer.
 
+## Themes
+
+Settings → Themes. One click changes the Dock, the island, widgets, quick settings and the settings window itself. The usual look is the default, and you can return to it at any time.
+
+- **Material** and **Caelestia** take their colours from your wallpaper. Caelestia also draws a frame around the screen, and the island grows out of it.
+- **Race:** a pit wall on race day.
+- **Tokyo Night, Edge Runner, Gruvbox, Catppuccin Mocha, Decay Green, Synth Wave, Graphite, Sakura.**
+- **Andrea, Z0mbi3, Jan, H4ck3r.**
+
 ## Included wallpapers
 
 They are in "My wallpapers". Live: Northern Lights, Mountains in the Mist, Sunset at Sea, House in the Snow, Waves. Still, 4K: Mountain Sunset, Milky Way, Dunes, Pines in the Mist, Dark Waves, Light Waves. All of them were made for this project.

@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/style.h"
 #include "core/localization/localization.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/radial/radial_window.h"
@@ -82,12 +83,12 @@ struct RadialWindow::Impl {
         const int y=std::clamp(static_cast<int>(point.y)-size/2,static_cast<int>(info.rcWork.top),static_cast<int>(info.rcWork.bottom)-size);
         if(!SetWindowPos(window,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE)||!Region())return false;
         if(!canvas)canvas=std::make_unique<WidgetCanvas>();
-        frosted=nextFrosted;transparent=nextTransparent;acrylic=nextAcrylic;hover=pressed=-1;visible=true;
+        frosted=nextFrosted;transparent=nextTransparent;acrylic=nextAcrylic||(style::Themed()&&!nextTransparent);hover=pressed=-1;visible=true;
         if(!Paint(frosted,transparent,acrylic)){Hide();return false;}
         ShowWindow(window,SW_SHOWNOACTIVATE);Notify();return true;
     }
     bool Paint(bool nextFrosted,bool nextTransparent,bool nextAcrylic){
-        frosted=nextFrosted;transparent=nextTransparent;acrylic=nextAcrylic;if(!window||!visible)return true;
+        frosted=nextFrosted;transparent=nextTransparent;acrylic=nextAcrylic||(style::Themed()&&!nextTransparent);if(!window||!visible)return true;
         if(!canvas||!canvas->Begin(320,320,dpi))return false;
         if(acrylic) PaintAcrylic(*canvas,window,glass_scope::Radial,{Center-Outer,Center-Outer,2*Outer,2*Outer},Outer,nullptr,Inner);
         else { ForgetAcrylicWindow(window); canvas->AnnularSector(Center,Center,Inner,Outer,0,360,0xffffff,1.f/255); }

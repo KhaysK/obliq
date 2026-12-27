@@ -1,3 +1,4 @@
+#include "core/theme/names.h"
 #include "core/application_settings/application_settings.h"
 #include "core/application_settings/json_codec.h"
 #include <algorithm>
@@ -102,7 +103,7 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         if (hasTheme) {
             if (!json.at("uiTheme").is_string()) return {{}, "preferences-invalid"};
             preferences.uiTheme = json.at("uiTheme").get<std::string>();
-            if (preferences.uiTheme != "dark-violet" && preferences.uiTheme != "light-blue")
+            if (!lume::theme::Valid(preferences.uiTheme))
                 return {{}, "preferences-invalid"};
         }
         if (hasScale) {

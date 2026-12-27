@@ -1,4 +1,6 @@
 #include "platform/windows/material/acrylic_background.h"
+#include "platform/windows/widget_ui/theme_paint.h"
+#include "core/tools/landing.h"
 
 #include "platform/windows/material/glass_scope.h"
 #include "platform/windows/wallpaper/static_image.h"
@@ -445,6 +447,8 @@ AcrylicSettings AcrylicSettingsFor(std::uint32_t scope) { return Runtime().Setti
 void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
     WidgetRect bounds, float radius, const POINT* screenOrigin, float innerRadius,
     unsigned dpiOverride, unsigned rasterLimit) {
+    // A whole theme paints its own panels wherever a window asks for a background.
+    if (style::Themed()) { theme_paint::Surface(canvas, bounds, radius, innerRadius); return; }
     if (!window || !std::isfinite(bounds.x) || !std::isfinite(bounds.y) || !std::isfinite(radius) ||
         !std::isfinite(innerRadius) || !std::isfinite(bounds.width) || !std::isfinite(bounds.height) ||
         bounds.width <= 0 || bounds.height <= 0) return;
@@ -481,6 +485,21 @@ void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
 
 void ForgetAcrylicWindow(HWND window) { if (window) Runtime().Forget(window); }
 void InvalidateAcrylicWallpaper() { Runtime().Invalidate(); }
+std::wstring WallpaperPath() {
+    ComPtr<IDesktopWallpaper> desktop;
+    MONITORINFO main{sizeof(main)};
+    if (FAILED(CoCreateInstance(CLSID_DesktopWallpaper, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&desktop))) ||
+        !GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &main)) return {};
+    return WallpaperFor(*desktop.Get(), ScreenRect{main.rcMonitor.left, main.rcMonitor.top, main.rcMonitor.right, main.rcMonitor.bottom});
+}
+std::uint32_t WallpaperColour(const std::wstring& path) {
+    // As for the panes: never a file on another computer.
+    if (path.size() < 3 || path[1] != L':' || path[2] != L'\\' || GetDriveTypeW(path.substr(0, 3).c_str()) != DRIVE_FIXED) return 0;
+    wallpaper::StaticImage image;
+    std::string error;
+    if (wallpaper::LoadStaticImage(path, nullptr, 64, 64, false, nullptr, image, error) != wallpaper::StaticImageLoad::Loaded) return 0;
+    return lume::tools::Tint(image.pixels);
+}
 
 struct AcrylicPreviewBackdrop {
     std::shared_ptr<const WallpaperAtlas> atlas;
