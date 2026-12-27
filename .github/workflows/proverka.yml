@@ -23,12 +23,12 @@ jobs:
       - name: Готовый архив
         shell: bash
         run: |
-          gh release download "sborka-russkaya-versiya" --pattern uyut-desktop.zip
-          mkdir -p out && 7z x -y -oout uyut-desktop.zip > /dev/null
-          bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
+          gh release download "sborka-russkaya-versiya" --pattern obliq.zip
+          mkdir -p out && 7z x -y -oout obliq.zip > /dev/null
+          bash native-rebuild/tools/get-player.sh out/obliq/wallpaper-runtime
       - name: Пробный запуск
         shell: pwsh
-        run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics -Only '${{ inputs.only }}'
+        run: native-rebuild/tests/launch/run.ps1 out/obliq pics -Only '${{ inputs.only }}'
       - name: Снимки экрана в Releases
         if: always()
         shell: pwsh

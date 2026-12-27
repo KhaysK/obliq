@@ -188,7 +188,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
                 style.flags = DT_NOPREFIX | (centered ? DT_SINGLELINE | DT_CENTER | DT_VCENTER : DT_WORDBREAK);
                 direct_write::Draw(g, value, rect, Gdiplus::Color(alpha, 255, 255, 255), style);
             };
-            text(lume::Tr(L"Уют"), false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
+            text(lume::Tr(L"Облик"), false, {14.f, 17.f, closeRect.X - 22.f, 24.f}, 240);
             text(Title(), true, titleRect, 255);
             const auto clip = g.Save();
             g.SetClip(detailRect);
@@ -348,7 +348,7 @@ struct UpdatePresenter::Impl : std::enable_shared_from_this<Impl> {
             }
         }
         if (!window || stopped || !Layout() || !Render()) { Close(); return false; }
-        SetWindowTextW(window, (std::wstring(lume::Tr(L"Уют")) + L" - " + Title()).c_str());
+        SetWindowTextW(window, (std::wstring(lume::Tr(L"Облик")) + L" - " + Title()).c_str());
         if (dismissTimer) KillTimer(window, dismissTimer);
         dismissAt = GetTickCount64() + lifetimeMs;
         dismissTimer = SetTimer(window, ++nextTimer, lifetimeMs, nullptr);
@@ -498,7 +498,7 @@ void UpdatePresenter::SetLanguage(bool english) {
     if (!self->OnThread() || self->stopped || self->english == english) return;
     self->english = english;
     if (self->window && (!self->Layout() || !self->Render())) self->Close();
-    if (self->window) SetWindowTextW(self->window, (std::wstring(lume::Tr(L"Уют")) + L" - " + self->Title()).c_str());
+    if (self->window) SetWindowTextW(self->window, (std::wstring(lume::Tr(L"Облик")) + L" - " + self->Title()).c_str());
 }
 bool UpdatePresenterTestAccess::Environment(UpdatePresenter& presenter, RECT work, UINT dpi, UINT lifetime, UINT materialTimeout) {
     const auto self = presenter.impl_;

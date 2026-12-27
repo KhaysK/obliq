@@ -47,9 +47,9 @@ function Memory($when) {
 function Desktop($name) {
   (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 5
   Shot $name; Memory $name
-  Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
+  Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 5
 }
-$p = Start-Process "$Program/LumeShell.exe" -PassThru -WorkingDirectory $Program
+$p = Start-Process "$Program/Obliq.exe" -PassThru -WorkingDirectory $Program
 Start-Sleep 25
 Shot zapusk
 if ($Only -eq 'tools') { Look russian; Look widgets; . "$PSScriptRoot/tools.ps1" } else {
@@ -80,13 +80,13 @@ Start-Sleep 5
 Shot stol-oboi
 Get-Process mpv -ErrorAction SilentlyContinue | Format-Table Id, CPU, WorkingSet64
 # A second start brings the window of the running program back.
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program
 Start-Sleep 6
 Look widgets
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 5
 Shot stol-vidzhety
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program
 Start-Sleep 5
 . "$PSScriptRoot/tools.ps1"
 # A minute minimized: the settings window closes and frees its memory, the program stays.
@@ -96,7 +96,7 @@ $pages = (Invoke-RestMethod http://127.0.0.1:9222/json -ErrorAction SilentlyCont
 "Open pages: $($pages -join ' ')"
 if ($pages -match 'index\.html') { $bad += 'the settings window is still open after a minute' }
 if ($p.HasExited) { $bad += 'program closed with its window' }
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program
 Start-Sleep 12
 Look english
 (New-Object -ComObject Shell.Application).MinimizeAll()
@@ -107,5 +107,5 @@ Shot stol-english
 $p.Refresh()
 if ($p.HasExited) { $bad += "program closed with code $($p.ExitCode)" } else { "Running, window: $($p.MainWindowTitle)" }
 Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 25 }
-Get-Process LumeShell, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process Obliq, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force
 if ($bad) { throw "Not passed: $($bad -join ', ')" }

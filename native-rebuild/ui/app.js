@@ -938,7 +938,7 @@ const unsubscribe = bridge.subscribe((message) => {
     : [issue.module||'',issue.kind||'',issue.expected||'',issue.actual||'',issue.error||''].join('|')):'';
   if(issue&&!showedMismatchNotice&&!announcedDiagnosticFaults.has(issueKey)) {
     announcedDiagnosticFaults.add(issueKey);
-    showNotice(t('Обнаружен сбой, подробности сохранены. Откройте «Диагностика».','Uyut detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
+    showNotice(t('Обнаружен сбой, подробности сохранены. Откройте «Диагностика».','Obliq detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
   }
   if(message.type==='diagnostics-state'&&diagnosticsRecorder.native().events.length===0&&
       diagnosticsRecorder.native().mismatches.length===0)announcedDiagnosticFaults.clear();

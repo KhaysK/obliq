@@ -111,7 +111,7 @@ const workspaceList=(state,off)=>{
     `<div class="setting-row"><label>${t('Обои','Wallpaper')}</label>${settingsSelect(`tools-work-wallpaper-${index}`,t('Обои','Wallpaper'),row.wallpaper,wallpaperOptions(state,t('Не менять','Leave as it is'),row.wallpaper),off)}</div>`,row.name)).join('');
 };
 const taken=p=>t('Эту клавишу уже занимает другая программа: ','Another app already uses this key: ')+[p.micKeyTaken?micOptions().find(([key])=>key===p.micKeyChoice)[1]:'',p.textKeyTaken?'Ctrl + Alt + T':''].filter(Boolean).join(', ');
-const codexHint=p=>p.codex==='on'?t('Подключён. Если вопросы не приходят, наберите в Codex /hooks и разрешите команды Уюта','Connected. If questions do not arrive, type /hooks in Codex and trust the commands of Uyut'):
+const codexHint=p=>p.codex==='on'?t('Подключён. Если вопросы не приходят, наберите в Codex /hooks и разрешите команды Облика','Connected. If questions do not arrive, type /hooks in Codex and trust the commands of Obliq'):
   t('Лимиты и конец работы видны и так. Подключите, чтобы приходили и его вопросы','Its limits and finished work show anyway. Connect it to get its questions too');
 const signature=(state,off)=>JSON.stringify([state.tools.phrases,state.tools.workspaces,(state.wallpaper?.library||[]).map(item=>[item.id,item.title,item.missing]),off]);
 export function toolsPage(state,tab='settings') {

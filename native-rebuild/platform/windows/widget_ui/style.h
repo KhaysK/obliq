@@ -5,7 +5,7 @@
 // The look of our own panels, in one place. Windows drawn by hand (the control
 // center, search, the window switcher, tool widgets) take every colour, radius
 // and weight from here, so another style is another set of these values and
-// nothing else. The values below are the look Uyut has always had.
+// nothing else. The values below are the look Obliq has always had.
 namespace lume::platform::windows::style {
 struct Style {
     const char* id = "uyut";

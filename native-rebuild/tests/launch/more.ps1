@@ -4,7 +4,7 @@ Add-Type -Name Place -Namespace Uyut -MemberDefinition '[DllImport("user32.dll")
 function Clip { Start-Sleep -Milliseconds 400; [Windows.Forms.Clipboard]::GetText() }
 function Note { Get-Process notepad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
 function RectOf($w) { $q = New-Object Uyut.Hand+RECT; $null = $hand::GetWindowRect($w, [ref]$q); "$($q.L) $($q.T) $($q.R) $($q.B)" }
-$shell = (Resolve-Path "$Program/LumeShell.exe").Path
+$shell = (Resolve-Path "$Program/Obliq.exe").Path
 Get-Process notepad, mspaint -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Process $shell -WorkingDirectory $Program; Start-Sleep 4
 Look tools-more

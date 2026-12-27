@@ -29,7 +29,7 @@ const copy = {
     login: "Sign in",
     confirm: "OK",
     updateTitle: "Update available",
-    updateVersion: version => `Uyut ${version}`,
+    updateVersion: version => `Obliq ${version}`,
     updateBody: "A new version is ready to download.",
     updateReady: "The update is downloaded and ready to install.",
     updateDownloading: "Downloading update",
@@ -67,7 +67,7 @@ export function createLumeModalController(document, {
   dialog.innerHTML = `
     <div class="lume-modal__surface">
       <div class="lume-modal__header">
-        <div class="lume-modal__brand">${LUME_LOGO}<span>Уют</span></div>
+        <div class="lume-modal__brand">${LUME_LOGO}<span>Облик</span></div>
         <button type="button" class="lume-modal__close" data-lume-modal-close><span aria-hidden="true">&#xE8BB;</span></button>
       </div>
       <h2 class="lume-modal__title" data-lume-modal-title></h2>

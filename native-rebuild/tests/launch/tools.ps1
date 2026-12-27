@@ -30,7 +30,7 @@ Look tools-on
 $settings = Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw; "Claude settings: $settings"
 Need 'claude status line connected' ($settings -match '--claude-statusline' -and $settings -match '"theme"')
 $in = "{""model"":{""display_name"":""Opus""},""rate_limits"":{""five_hour"":{""used_percentage"":42,""resets_at"":$soon},""seven_day"":{""used_percentage"":15,""resets_at"":$($soon + 400000)}}}"
-$line = $in | cmd /c "`"$((Resolve-Path "$Program/LumeShell.exe").Path)`" --claude-statusline"
+$line = $in | cmd /c "`"$((Resolve-Path "$Program/Obliq.exe").Path)`" --claude-statusline"
 "Status line: $line"; Need 'the earlier status line still answers' ("$line" -match 'earlier line')
 Need 'limits written down' (Test-Path "$Program/Data/Tools/claude-limits.json")
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
@@ -65,7 +65,7 @@ $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml('<toast><visual><bi
 '@
 powershell.exe -NoProfile -Command $toast; Start-Sleep 7; Shot ostrov-kod
 Set-ItemProperty $mic LastUsedTimeStop 133000000000000001 -Type QWord
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 4
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 4
 Look tools-island; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; Shot stol-instrumenty
 
 # The control center, from the right end of the Dock.
@@ -100,7 +100,7 @@ $log = Get-ChildItem "$Program/Data", $env:LOCALAPPDATA -Recurse -Filter lume.lo
 $log -match 'display-gate|capsule-start' | Select-Object -Last 45
 foreach ($type in 'tools-event', 'tools-timer', 'tools-shot', 'tools-privacy', 'tools-color', 'tools-agent-claude', 'tools-agent-codex', 'tools-mic', 'tools-text', 'tools-set') { Need "the island shows $type" ([bool]($log -match "capsule-start type=$type")) }
 Get-Process notepad, mspaint -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 5
 Look tools-off
 Need 'claude status line put back' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -match 'echo earlier line')
 Need 'claude hooks taken away' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -notmatch 'agent-event')

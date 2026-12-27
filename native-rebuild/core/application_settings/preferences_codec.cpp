@@ -214,14 +214,16 @@ StartupEntryKind ClassifyStartupEntry(const StartupEntry& entry, std::wstring_vi
         const auto directoryEnd = path.find_last_of(L"\\/");
         const auto name = path.substr(directoryEnd + 1);
         // Accept only known old file names with a single-dash argument.
-        if (SamePath(name, L"lume.exe") && arguments == L" -tray-only") {
+        // The program was called LumeShell.exe before it became Obliq.exe.
+        if ((SamePath(name, L"lume.exe") && arguments == L" -tray-only") ||
+            (SamePath(name, L"LumeShell.exe") && arguments == L" --tray-only")) {
             const auto executableEnd = executable.find_last_of(L"\\/");
             if (executableEnd != std::wstring_view::npos &&
                 SamePath(path.substr(0, directoryEnd + 1), executable.substr(0, executableEnd + 1)))
                 return StartupEntryKind::Legacy;
             return StartupEntryKind::OtherInstallation;
         }
-        if (SamePath(name, L"LumeShell.exe") && arguments == L" --tray-only")
+        if (SamePath(name, L"Obliq.exe") && arguments == L" --tray-only")
             return StartupEntryKind::OtherInstallation;
     } catch (...) {}
     return StartupEntryKind::Foreign;

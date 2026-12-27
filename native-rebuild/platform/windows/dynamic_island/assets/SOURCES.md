@@ -1,7 +1,6 @@
 # Lume island navigation assets
 
-`lume-mark-white.svg` is the letter of Uyut from `packaging/uyut.svg` without its
-tile. The file kept its old name so that nothing else had to change.
+`lume-mark-white.svg` is the Obliq icon from `packaging/obliq.svg` in white only. The file kept its old name so that nothing else had to change.
 
 `tool-clipboard.svg` and `tool-files.svg` are Lume's clipboard and file-staging
 navigation drawings. Their PNGs are rendered at 128 × 128; inactive variants

@@ -348,7 +348,7 @@ public:
         if (!std::filesystem::create_directories(fresh, error) || error) return "update-folder";
         wchar_t system[MAX_PATH]{}; if (!GetSystemDirectoryW(system, MAX_PATH)) return "update-installer";
         if (!Run(std::filesystem::path(system) / L"tar.exe", L"-xf \"" + prepared_.wstring() + L"\" -C \"" + fresh.wstring() + L"\"", 180000)) return "update-unpack";
-        const auto program = fresh / L"uyut-desktop" / L"LumeShell.exe";
+        const auto program = fresh / L"obliq" / L"Obliq.exe";
         if (!std::filesystem::is_regular_file(program, error)) return "update-unpack";
         // The new program waits for this one to close and takes its place.
         if (!Run(program, std::wstring(UpdateApplyArgument) + L" \"" + install.wstring() + L"\"", 0)) return "update-installer";

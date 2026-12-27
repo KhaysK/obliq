@@ -30,10 +30,10 @@ int ApplyUpdate(const std::wstring& commandLine) {
     const fs::path install = count == 3 ? fs::path(list[2]) : fs::path{}; LocalFree(list);
     std::wstring own(32768, L'\0'); own.resize(GetModuleFileNameW(nullptr, own.data(), static_cast<DWORD>(own.size()))); const auto fresh = fs::path(own).parent_path(); std::error_code error;
     // Only from the folder made for it, and only over a folder with this program.
-    if (install.empty() || !install.is_absolute() || !fs::equivalent(fresh, install / UpdateWorkFolder / L"new" / L"uyut-desktop", error) || !fs::is_regular_file(install / L"LumeShell.exe", error)) return 2;
+    if (install.empty() || !install.is_absolute() || !fs::equivalent(fresh, install / UpdateWorkFolder / L"new" / L"obliq", error) || !fs::is_regular_file(install / L"Obliq.exe", error)) return 2;
     const auto work = install / UpdateWorkFolder; std::ofstream log(work / L"log.txt", std::ios::app);
     const auto stopped = StopInstalledLume(install); log << "stopped " << static_cast<int>(stopped) << "\n";
-    const auto program = install / L"LumeShell.exe";
+    const auto program = install / L"Obliq.exe";
     if (stopped != InstallShutdownResult::Stopped && stopped != InstallShutdownResult::Forced) { Start(program); return 3; }
     std::vector<Step> steps; bool ok = true;
     for (fs::recursive_directory_iterator at(fresh, error), end; !error && at != end; at.increment(error)) if (at->is_regular_file(error)) {

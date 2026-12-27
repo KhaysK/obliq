@@ -22,7 +22,7 @@ int Today() { SYSTEMTIME now{}; GetLocalTime(&now); return calendar::DaysSinceUn
 struct Handle { HINTERNET value = nullptr; ~Handle() { if (value) WinHttpCloseHandle(value); } explicit operator bool() const { return value != nullptr; } };
 // The status and the page, or zero when there was no answer.
 int Download(const wchar_t* server, const std::wstring& path, std::string& out, const std::function<bool()>& cancelled) {
-    Handle session{WinHttpOpen(L"Uyut", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)};
+    Handle session{WinHttpOpen(L"Obliq", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0)};
     if (!session || !WinHttpSetTimeouts(session.value, 8000, 8000, 10000, 10000)) return 0;
     Handle host{WinHttpConnect(session.value, server, INTERNET_DEFAULT_HTTPS_PORT, 0)}; if (!host) return 0;
     Handle request{WinHttpOpenRequest(host.value, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)};

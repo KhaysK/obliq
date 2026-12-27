@@ -1,4 +1,6 @@
-# Uyut
+<img src="native-rebuild/ui/assets/obliq.png" width="96" alt="The icon of Obliq">
+
+# Obliq
 
 [Русский](README.md) · English
 
@@ -8,9 +10,9 @@ Based on [Lume Desktop 1.1.7](https://github.com/HLoongDev/Lumedesktop) (commit 
 
 ## Install
 
-1. Open the [latest build](https://github.com/KhaysK/uyut-desktop/releases/tag/sborka-russkaya-versiya) and download `uyut-desktop.zip`.
-2. Unpack it into an ordinary folder, for example `C:\Uyut`. Not into `Program Files`: the program cannot write there.
-3. Run `LumeShell.exe`. Windows may warn about an unknown publisher, because the program has no paid signature.
+1. Open the [latest build](https://github.com/KhaysK/uyut-desktop/releases/tag/sborka-russkaya-versiya) and download `obliq.zip`.
+2. Unpack it into an ordinary folder, for example `C:\Obliq`. Not into `Program Files`: the program cannot write there.
+3. Run `Obliq.exe`. Windows may warn about an unknown publisher, because the program has no paid signature.
 
 The player for live wallpapers is included.
 
@@ -70,4 +72,4 @@ The wallpaper catalogue and the account work through the server of Lume's author
 
 ## Licence
 
-[AGPL-3.0](LICENSE), the same as the original program. Parts by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The Lume name, logo and icon belong to the author of Lume and are not covered by the licence. This program has an icon of its own, temporary for now.
+[AGPL-3.0](LICENSE), the same as the original program. Parts by other people are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The Lume name, logo and icon belong to the author of Lume and are not covered by the licence. Obliq has a name and an icon of its own.

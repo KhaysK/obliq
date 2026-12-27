@@ -26,7 +26,7 @@ constexpr Order Orders[]{
     {L"Выйти из учётной записи", L"Sign out", L"signout", FoundIcon::SignOut}, {L"Снимок экрана", L"Screenshot", L"screenshot", FoundIcon::Screenshot},
     {L"Цвет с экрана (пипетка)", L"Colour picker", L"color", FoundIcon::Color}, {L"Диспетчер задач", L"Task Manager", L"tasks", FoundIcon::Tasks},
     {L"Выключить или включить микрофон", L"Mute or unmute the microphone", L"microphone", FoundIcon::Microphone}, {L"Скопировать текст с экрана", L"Copy text from the screen", L"text", FoundIcon::Text},
-    {L"Настройки Уюта", L"Uyut settings", L"settings", FoundIcon::Settings}};
+    {L"Настройки Облика", L"Obliq settings", L"settings", FoundIcon::Settings}};
 std::wstring AppIcon(const SearchApp& app) { return app.id.rfind(L"steam:", 0) == 0 ? app.target : L"shell:AppsFolder\\" + app.id; }
 int Used(const SearchInput& in, const std::wstring& id) {
     if (!in.used) return 0;

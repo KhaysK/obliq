@@ -48,7 +48,7 @@ std::wstring Detail(const Notice& notice, bool english) {
         return english ? L"A newer native version is listed on the official website. Direct installation is not enabled in this build. You can visit the official website for details. Nothing has been downloaded."
             : L"На сайте есть новая версия, но установка из программы выключена. Ничего не скачано.";
     case NoticeKind::Available:
-        return english ? L"A new version is available. Download and install it directly in Lume." : L"Есть новая версия.";
+        return english ? L"A new version is available. Download and install it directly in Obliq." : L"Есть новая версия.";
     case NoticeKind::Error:
         if (notice.error == "update-offline" || notice.error == "update-timeout")
             return english ? L"Could not reach the official update service. Check your connection and try again."

@@ -3800,7 +3800,7 @@ IslandPreviewFrame IslandWindow::Preview(const IslandDisplay& display,bool expan
     if(!impl_->preview) {
         impl_->preview=std::make_unique<Impl>(impl_->instance,Act{});
         auto& sample=impl_->preview->view.media;
-        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Lume";
+        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Obliq";
         sample.position=35;sample.duration=180;sample.energy=.35f;
         sample.spectrum={.3f,.45f,.7f,.5f,.8f,.6f,.4f,.55f,.7f,.45f,.6f,.35f,.5f,.8f,.65f,.4f};
         wchar_t executable[32768]{};

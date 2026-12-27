@@ -29,7 +29,7 @@ void Copy(HWND owner, const std::wstring& text) {
 }
 SearchWindow::SearchWindow(HINSTANCE instance, SearchPorts ports) : FlyoutWindow(instance, L"UyutSearch"), ports_(std::move(ports)) {}
 SearchWindow::~SearchWindow() { worker_.reset(); icons_.Stop(); }
-std::wstring SearchWindow::Title() const { return English() ? L"Uyut search" : L"Поиск Уюта"; }
+std::wstring SearchWindow::Title() const { return English() ? L"Obliq search" : L"Поиск Облика"; }
 SIZE SearchWindow::Measure(SIZE room) {
     const float height = std::min(ListTop + 8 * RowHeight + Footer, static_cast<float>(room.cy));
     visible_ = static_cast<std::size_t>(std::max(1.f, (height - ListTop - Footer) / RowHeight));
