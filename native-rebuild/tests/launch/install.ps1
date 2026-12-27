@@ -36,9 +36,11 @@ $null = Start-Process $Setup -ArgumentList '/LANG=ru' -PassThru
 $page = $null
 for ($i = 0; $i -lt 90 -and -not $page; ++$i) { Start-Sleep 1; $page = Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | Select-Object -First 1 }
 "The installer after $i s: $($page.MainWindowTitle)"; Need 'the installer shows its window' ([bool]$page); Start-Sleep 2
-if ($page) { $null = (New-Object -ComObject WScript.Shell).AppActivate($page.Id) }; Start-Sleep 1; Shot ustanovka-1
 $see = Add-Type -PassThru -Name See -Namespace Uyut -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr w);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint f);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, int d, UIntPtr e);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -53,7 +55,11 @@ public static string All(int[] ids) { var o = new System.Text.StringBuilder(); E
   o.AppendLine(p + " " + c + " '" + t + "' visible=" + IsWindowVisible(w) + " minimized=" + IsIconic(w) + " " + string.Join(",", r) + (w == GetForegroundWindow() ? " front" : "")); } return true; }, IntPtr.Zero); return o.ToString(); }
 '@
 $ids = [int[]](Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' } | ForEach-Object Id)
-($see | Where-Object Name -eq 'See')::All($ids)
+$see = $see | Where-Object Name -eq 'See'; $see::All($ids)
+# Started by a script the window stays behind; a person clicks it to the front.
+if ($page) { $null = $see::SetWindowPos($page.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x43); Start-Sleep 1; $b = [int[]]::new(4); $null = $see::GetWindowRect($page.MainWindowHandle, $b)
+  $null = $see::SetCursorPos($b[0] + 200, $b[1] + 15); $see::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); $see::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 1 }
+Shot ustanovka-1
 [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-2
 [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-3
 Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' } | Stop-Process -Force; Start-Sleep 2

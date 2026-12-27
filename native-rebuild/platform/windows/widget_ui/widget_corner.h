@@ -28,7 +28,9 @@ inline UINT Message() {
 }
 // natural: the radius at 100% size when nothing was chosen. scale: the
 // widget's own size factor (the time widget's 50-300%), applied to both.
+// A whole theme has corners of its own.
 inline float Resolve(uint32_t scope,float natural,float scale=1) {
+    if(style::Themed())return style::Current().window*scale;
     const float stored=scope<Scopes?Stored()[scope].load():0;
     return stored<1?natural:(stored-1)*scale;
 }

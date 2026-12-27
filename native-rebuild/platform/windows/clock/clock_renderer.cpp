@@ -157,7 +157,7 @@ bool DrawCard(IDWriteFactory* write, ID2D1Factory* factory, ID2D1RenderTarget* t
                             static_cast<float>(rgb&255)/255.0f,alpha*opacity);
     };
     Com<ID2D1SolidColorBrush> brush;
-    if (FAILED(target->CreateSolidColorBrush(tint(1),brush.put()))) return false;
+    if (FAILED(target->CreateSolidColorBrush(Toned(tint(1)),brush.put()))) return false;
     const auto text=[&](const std::wstring& value,float points,DWRITE_FONT_WEIGHT weight,float centerX,float centerY,
                         float boxWidth,float alpha,const wchar_t* family=L"Segoe UI",bool leading=false) {
         Com<IDWriteTextFormat> format;
@@ -473,7 +473,7 @@ bool ClockRenderer::Render(clock::Style style, const clock::Appearance& appearan
     }
     for (const auto& prepared:lines) {
         Com<ID2D1SolidColorBrush> brush;
-        if (FAILED(target->CreateSolidColorBrush(prepared->tint,brush.put()))) { success=false; break; }
+        if (FAILED(target->CreateSolidColorBrush(Toned(prepared->tint),brush.put()))) { success=false; break; }
         target->DrawTextLayout(D2D1::Point2F(drawX,prepared->y+drawY),prepared->layout.get(),brush.get(),D2D1_DRAW_TEXT_OPTIONS_NONE);
     }
     if (FAILED(target->EndDraw()) || !success) return false;

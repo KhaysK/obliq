@@ -187,7 +187,7 @@ struct ToolsSession::Impl {
                 PostMessageW(window, Arrived, 0, 0); });
         } else { agents.Stop(); board.Clear(); }
         {
-            std::vector<std::wstring> list; if (On(Tool::Phrases)) for (const auto& phrase : phrases) list.push_back(phrase.key);
+            std::vector<lume::tools::Phrase> list; if (On(Tool::Phrases)) list = phrases;
             keys->Phrases(std::move(list));
         }
         std::vector<lume::tools::SearchSet> sets; if (On(Tool::Workspaces)) for (const auto& set : workspaces) sets.push_back({lume::text::Wide(set.id), lume::text::Wide(set.name)});
@@ -282,22 +282,6 @@ struct ToolsSession::Impl {
         if (text->empty()) { Say(Notice("tools-text", T(L"Попробуйте выделить чуть больше", L"Try a slightly larger area"), T(L"Текст не найден", L"No text found"), IslandGlyph::Text, 3000), 2000); return; }
         if (!PutText(window, *text, false)) return;
         auto line = text->substr(0, text->find(L'\r')); auto notice = Notice("tools-text", T(L"Текст скопирован", L"Text copied"), line, IslandGlyph::Text, 4000); notice.tint = style::Current().good; Say(std::move(notice), 2000);
-    }
-    // --- phrases --------------------------------------------------------------------
-    void TypePhrase(std::size_t index) {
-        if (index >= phrases.size() || !On(Tool::Phrases)) return;
-        SYSTEMTIME now{}; GetLocalTime(&now); const auto text = lume::tools::FillPhrase(phrases[index].text, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute);
-        std::vector<INPUT> input; const auto press = [&](WORD key, WORD scan, DWORD flags) {
-            for (const DWORD up : {0ul, static_cast<unsigned long>(KEYEVENTF_KEYUP)}) { INPUT one{}; one.type = INPUT_KEYBOARD; one.ki.wVk = key; one.ki.wScan = scan; one.ki.dwFlags = flags | up; one.ki.dwExtraInfo = win::ToolKeys::Ours; input.push_back(one); } };
-        // The last letter never arrived, so there is one less to take back.
-        for (std::size_t i = 1; i < phrases[index].key.size(); ++i) press(VK_BACK, 0, 0);
-        for (const wchar_t c : text) {
-            if (c == L'\r') continue;
-            if (c != L'\n') { press(0, c, KEYEVENTF_UNICODE); continue; }
-            // Shift+Enter: in a chat a plain Enter would send the first line.
-            INPUT shift{}; shift.type = INPUT_KEYBOARD; shift.ki.wVk = VK_SHIFT; shift.ki.dwExtraInfo = win::ToolKeys::Ours; input.push_back(shift); press(VK_RETURN, 0, 0); shift.ki.dwFlags = KEYEVENTF_KEYUP; input.push_back(shift);
-        }
-        for (std::size_t from = 0; from < input.size(); from += 200) SendInput(static_cast<UINT>(std::min<std::size_t>(200, input.size() - from)), input.data() + from, sizeof(INPUT));
     }
     // --- workspaces -------------------------------------------------------------------
     void OpenWorkspace(const std::string& id) {
@@ -513,7 +497,7 @@ struct ToolsSession::Impl {
         case ToolKey::Switch: case ToolKey::SwitchBack: if (On(Tool::Switcher)) { search->Close(); switcher->Step(look, key == ToolKey::SwitchBack); } break;
         case ToolKey::SwitchKey: switcher->Press(code); break;
         case ToolKey::SwitchDone: switcher->Accept(); break;
-        case ToolKey::Phrase: TypePhrase(code); break;
+        case ToolKey::Phrase: break;  // The thread that sees the keys types it.
         default: break;
         }
     }

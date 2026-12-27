@@ -30,7 +30,7 @@ Style Tonal(const char* id, std::uint32_t wallpaper, bool caelestia) {
 }
 Style Race() {
     auto s = Base("race", kRace);
-    s.panel = 0x050a1e; s.popup = 0x0b1433; s.raised = 0x0e1634; s.panelAlpha = .95f;
+    s.panel = 0x050a1e; s.popup = 0x0b1433; s.raised = 0x0e1634;
     s.text = s.ink = 0xe8edf7; s.accent = s.focus = 0xdb0a40; s.onAccent = 0xffffff;
     s.good = s.camera = 0x5fd08a; s.danger = 0xff5a5f; s.warning = s.microphone = 0xffc906;
     s.secondary = .8f; s.faint = .6f;
@@ -54,7 +54,7 @@ constexpr Hyde kHyde[]{
 };
 Style FromHyde(const Hyde& h) {
     auto s = Base(h.id, kMono);
-    s.panel = h.panel; s.popup = h.panel; s.panelAlpha = .96f; s.text = s.ink = h.text; s.accent = s.focus = h.accent; s.onAccent = h.onAccent;
+    s.panel = h.panel; s.popup = h.panel; s.text = s.ink = h.text; s.accent = s.focus = h.accent; s.onAccent = h.onAccent;
     s.raised = lume::theme::Mix(h.panel, h.text, .9);
     s.good = s.camera = h.good; s.danger = h.danger; s.warning = s.microphone = h.warning;
     s.panels = style::Panels::Framed; s.frame = h.frame; s.frameEnd = h.frameEnd; s.frameWidth = h.width; s.fontScale = .92f;
@@ -79,7 +79,7 @@ Style Andrea() {
 }
 Style Jan() {
     auto s = Rice("jan", 0x070219, 0x140a33, 0x27fbfe, 0xfb007a, 0xffffff, 0xa6e22e, 0xfb007a, 0xf3e430, 0xb026ff, 0);
-    s.panels = style::Panels::Framed; s.frame = 0x6800d2; s.frameEnd = 0xfb007a; s.frameWidth = 2; s.panelAlpha = .92f; return s;
+    s.panels = style::Panels::Framed; s.frame = 0x6800d2; s.frameEnd = 0xfb007a; s.frameWidth = 2; return s;
 }
 Style Hacker() {
     // The blue text of this rice is not readable in small print; its green carries the text here.

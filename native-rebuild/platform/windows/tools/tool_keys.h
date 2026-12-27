@@ -1,5 +1,6 @@
 #pragma once
 #include "core/tools/key_machine.h"
+#include "core/tools/phrases.h"
 #include <windows.h>
 #include <memory>
 #include <string>
@@ -18,9 +19,9 @@ public:
     ToolKeys& operator=(const ToolKeys&) = delete;
     // Nothing wanted removes the hook altogether.
     void Want(bool search, bool switcher, bool screenshots);
-    // Phrases to watch for while somebody types. ToolKey::Phrase comes with the
-    // index of the finished one; its last letter reaches nobody.
-    void Phrases(std::vector<std::wstring> keys);
+    // Phrases to watch for while somebody types. The thread of the hook types
+    // the text of the finished one; its last letter reaches nobody.
+    void Phrases(std::vector<lume::tools::Phrase>);
     // The switcher is open: every key goes to it until Alt is let go.
     void Switching(bool);
     bool Running() const;

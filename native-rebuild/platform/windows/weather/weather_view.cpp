@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/style.h"
 #include "core/localization/localization.h"
 #include "platform/windows/weather/weather_view.h"
 #include <windows.h>
@@ -71,8 +72,7 @@ namespace {
 // The icons are flat shapes drawn in a square of side u, so they stay sharp at
 // every widget size and share one weight and palette.
 constexpr float kPi=3.14159265f;
-constexpr std::uint32_t kSun=0xffc83c,kMoon=0xffe7a3,kCloud=0xffffff,kGreyCloud=0xc9d2dd,kStorm=0xd3dae3,
-    kRain=0x6ccbff,kSnow=0xe3f3ff,kMist=0xe4e9ee;
+constexpr std::uint32_t kSun=0xffc83c,kMoon=0xffe7a3,kRain=0x6ccbff;
 struct IconBox {
     WidgetCanvas& canvas;float x,y,u;
     float X(float v)const{return x+v*u;}
@@ -116,6 +116,11 @@ void Cloud(const IconBox& b,float x,float y,float c,std::uint32_t rgb){
 }
 }
 void DrawWeatherIcon(WidgetCanvas& canvas,unsigned resource,WidgetRect area){
+    // Snow is white and the sun yellow under every theme; only on a light panel what is white must be dark.
+    struct True{WidgetCanvas& c;explicit True(WidgetCanvas& canvas):c(canvas){c.Raw(style::Themed());}~True(){c.Raw(false);}}exact{canvas};
+    const bool light=style::Themed()&&style::Light();
+    const auto kCloud=light?style::Current().ink:0xffffffu;
+    const auto kGreyCloud=light?0x9aa4b2u:0xc9d2ddu,kStorm=light?0x6d7888u:0xd3dae3u,kSnow=light?0x7fa3bfu:0xe3f3ffu,kMist=light?0x9aa4b2u:0xe4e9eeu;
     const float u=std::min(area.width,area.height);
     const IconBox b{canvas,area.x+(area.width-u)/2,area.y+(area.height-u)/2,u};
     switch(resource){
