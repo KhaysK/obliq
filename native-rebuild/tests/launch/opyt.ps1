@@ -26,14 +26,15 @@ public static class Spy {
 '@
 function Hand($text) { foreach ($c in $text.ToCharArray()) { $v = if ($c -eq ';') { 0xBA } elseif ($c -eq ' ') { 0x20 } else { [byte][char]::ToUpper($c) }; [Spy]::keybd_event($v, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 50; [Spy]::keybd_event($v, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 } }
 function Said($what) { Start-Sleep 1; "== $what"; [Spy]::Take(); [Windows.Forms.SendKeys]::SendWait('^a'); Start-Sleep 1; [Windows.Forms.SendKeys]::SendWait('^c'); Start-Sleep 1; "TEXT[$what]: " + ([Windows.Forms.Clipboard]::GetText() -replace "`r?`n", '|'); [Windows.Forms.SendKeys]::SendWait('{DEL}'); Start-Sleep 1; $null = [Spy]::Take() }
+New-Item -ItemType Directory -Force "$env:USERPROFILE/.codex", "$env:USERPROFILE/.claude" | Out-Null; "{}" | Set-Content "$env:USERPROFILE/.claude/settings.json"
 $p = Start-Process "$Program/Obliq.exe" -PassThru -WorkingDirectory $Program; Start-Sleep 25
 node "$PSScriptRoot/look.mjs" tools-more $Pictures
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 Start-Process notepad; Start-Sleep 4; [Spy]::Start(); Start-Sleep 1
-Hand 'one ;zz'; Said 'by hand'
+1..3 | ForEach-Object { Hand 'one ;zz'; Said "by hand $_" }
 Hand 'one ;zz'; Hand ' two'; Said 'by hand and on'
 [Windows.Forms.SendKeys]::SendWait('one ;zz'); Said 'SendKeys'
 [Windows.Forms.SendKeys]::SendWait('one ;zz'); Said 'SendKeys again'
 [Spy]::Blocked(); Said 'blocked'
-Get-ChildItem "$Program/Data/logs" | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 30 }
+Get-ChildItem "$Program/Data/logs" -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_ -Tail 30 }
 Get-Process Obliq, LumeIconHost, LumeTaskbarCore, mpv -ErrorAction SilentlyContinue | Stop-Process -Force
