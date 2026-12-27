@@ -22,7 +22,7 @@ const text={
     supportChecks:'Проверка при запуске',supportChecking:'Проверяем…',supportCheckOk:'В порядке',supportCheckProblem:'Проблема',supportCheckUnknown:'Неизвестно',supportFix:'Совет: ',
     supportHelp:'Решения смотрите здесь:',supportDocument:'Справка автора программы (на китайском)',
     supportDone:'Сохранено на рабочем столе: {file}.',supportFailed:'Не удалось создать отчёт: {error}',supportUnavailable:'Сейчас создать отчёт нельзя.',
-    brandName:'Облик',language:'Язык',languageDescription:'Язык программы.',
+    brandName:'Облик',copyrightOwn:'Облик © 2026 KhaysK',copyrightBase:'Сделан на основе открытой программы Lume © 2026 LumeDesktop. Лицензия AGPL-3.0',language:'Язык',languageDescription:'Язык программы.',
     interfaceScale:'Размер интерфейса',interfaceScaleRatio:'Масштаб',
     interfaceScaleDescription:'Меняет размер окна настроек, текста и кнопок. По умолчанию 75%.',
     pauseWhenFullscreen:'Когда другая программа на весь экран',pauseWhenFocused:'Когда активна другая программа',pauseOnBattery:'При работе от батареи',
@@ -80,7 +80,7 @@ const text={
     supportChecks:'Startup self-check',supportChecking:'Checking…',supportCheckOk:'OK',supportCheckProblem:'Problem',supportCheckUnknown:'Unknown',supportFix:'Suggestion: ',
     supportHelp:'For solutions, see',supportDocument:'Official bug troubleshooting guide',
     supportDone:'Saved to your desktop: {file}. Please send this file to us.',supportFailed:'Could not create the report: {error}',supportUnavailable:'The diagnostic report is not available right now.',
-    brandName:'Obliq',language:'Language',languageDescription:'Choose the display language for Obliq.',
+    brandName:'Obliq',copyrightOwn:'Obliq © 2026 KhaysK',copyrightBase:'Based on the open-source program Lume © 2026 LumeDesktop. License: AGPL-3.0',language:'Language',languageDescription:'Choose the display language for Obliq.',
     interfaceScale:'Interface scale',interfaceScaleRatio:'Scale',
     interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
     pauseWhenFullscreen:'When another app is fullscreen',pauseWhenFocused:'When another app is in focus',pauseOnBattery:'When running on battery',
@@ -244,7 +244,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <div class="application-settings__version"><span data-settings-text="version"></span> <span data-app-version>1.1.7</span></div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
-    <div class="application-settings__copyright">© 2026 LumeDesktop, KhaysK · AGPL-3.0</div></div></div>
+    <div class="application-settings__copyright"><span data-settings-text="copyrightOwn"></span><br><span data-settings-text="copyrightBase"></span></div></div></div>
     <p class="application-settings__message" data-settings-message role="status" aria-live="polite"></p></section>`;
   host.replaceChildren(root);
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
