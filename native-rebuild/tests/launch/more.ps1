@@ -26,9 +26,11 @@ $file = "$env:USERPROFILE/.codex/sessions/$(Get-Date -Format 'yyyy/MM/dd')/rollo
 # The microphone key. The test machine has no microphone: the island has to say so.
 Press 0x11 0x12 0x4D; Start-Sleep 2; Shot nov-mikrofon; Start-Sleep 2
 
-# A phrase, typed into Notepad.
+# A phrase, typed into Notepad key by key: SendKeys locks the input (BlockInput) while it
+# types, and Windows then drops what anybody else types. No person's keyboard does that.
+function Hand($text) { foreach ($c in $text.ToCharArray()) { Press $(if ($c -eq ';') { 0xBA } elseif ($c -eq ' ') { 0x20 } else { [byte][char]::ToUpper($c) }) } }
 Start-Process notepad; Start-Sleep 4; $note = Note; $null = [Uyut.Place]::SetWindowPos($note.MainWindowHandle, [IntPtr]::Zero, 120, 90, 700, 420, 0); $null = $hand::SetCursorPos(400, 300); Click 400 300
-Keys 'one ;zz'; Start-Sleep 1; Keys 'two ;zx'; Keys '^a'; Keys '^c'; $said = Clip; "Notepad: $($said -replace "`r?`n", '|')"
+Hand 'one ;zz'; Hand ' two ;zx'; Start-Sleep 1; Keys '^a'; Keys '^c'; $said = Clip; "Notepad: $($said -replace "`r?`n", '|')"
 Need 'a phrase becomes its text' ($said -match "^one Hello $(Get-Date -Format 'dd\.MM\.yyyy')\r?\nsecond line" -and $said -match 'two ;zx$' -and $said -notmatch ';zz'); Shot nov-fraza
 
 # Text from the screen.
