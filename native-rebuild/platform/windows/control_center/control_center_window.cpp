@@ -424,8 +424,8 @@ Text(std::to_wstring(value)+L"%",{300,y,44,40},12,style::Themed()?1.f:.7f,false,
         if(std::string(key)=="volume")Hit({20,y+4,32,32},"mute",!muted);
     }
     void Main(){
-        Text(T(L"Центр управления",L"Control center"),{16,16,130,32},style::Themed()?14.f:15.f,1,true);Glyph("settings",329,22);Hit({322,16,34,32},"settings","home");
-        const auto wifi=Group("wifi");Panel({148,17,112,30},15,.08f);Text(settingsFailed?T(L"Не удалось открыть параметры",L"Settings unavailable"):state.value("ethernet",false)?T(L"Кабель",L"Ethernet"):Wide(wifi.value("ssid",std::string{})),{157,16,94,32},12,.8f);
+        Text(T(L"Центр управления",L"Control center"),{16,16,146,32},style::Themed()?14.f:15.f,1,true);Glyph("settings",329,22);Hit({322,16,34,32},"settings","home");
+        const auto wifi=Group("wifi");Panel({164,17,96,30},15,.08f);Text(settingsFailed?T(L"Не удалось открыть параметры",L"Settings unavailable"):state.value("ethernet",false)?T(L"Кабель",L"Ethernet"):Wide(wifi.value("ssid",std::string{})),{173,16,79,32},12,.8f);
         const auto battery=Group("battery");if(battery.value("available",false))Text(std::to_wstring(battery.value("percent",0))+L"%",{269,16,50,32},12,.75f);
         const auto sub=[&](const char* key){
             if(!fresh)return T(L"Читаем…",L"Loading…");

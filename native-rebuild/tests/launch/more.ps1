@@ -16,7 +16,7 @@ $hooks = Get-Content "$env:USERPROFILE/.codex/hooks.json" -Raw -ErrorAction Sile
 function Hook($agent, $json) { $out = $json | cmd /c "`"$shell`" --agent-event $agent"; if ("$out") { Need "the hook of $agent stays silent" $false } }
 Hook claude '{"session_id":"t1","cwd":"C:\\Work\\uyut-desktop","transcript_path":"","hook_event_name":"UserPromptSubmit","prompt":"x"}'; Start-Sleep 2
 Hook claude '{"session_id":"t1","cwd":"C:\\Work\\uyut-desktop","hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission to use Bash"}'; Start-Sleep 2; Shot nov-claude-vopros; Start-Sleep 2
-Look tools-island; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Shot nov-ostrov-zanyat
+Start-Process $shell -WorkingDirectory $Program; Start-Sleep 5; Look tools-island; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; Shot nov-ostrov-zanyat
 Hook claude '{"session_id":"t1","cwd":"C:\\Work\\uyut-desktop","hook_event_name":"Stop","last_assistant_message":"Done: all tests pass.\nMore."}'; Start-Sleep 2; Shot nov-claude-gotovo; Start-Sleep 8
 # Codex without any hook: only the file it writes.
 $file = "$env:USERPROFILE/.codex/sessions/$(Get-Date -Format 'yyyy/MM/dd')/rollout-live.jsonl"; $utf = New-Object Text.UTF8Encoding $false
@@ -47,5 +47,11 @@ $opened = if ($again) { RectOf $again.MainWindowHandle } else { 'nothing' }; "Op
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 6; Shot nov-formula
 
 # Whole themes: the desktop in each kind of look, then back to the usual one.
-foreach ($theme in 'material', 'caelestia', 'race', 'tokyo-night', 'sakura', 'andrea', 'jan') { Look "theme-$theme"; Shot "tema-$theme" }
-Look theme-dark-violet; Shot tema-obychnaya
+foreach ($theme in 'material', 'caelestia', 'race', 'tokyo-night', 'sakura', 'andrea', 'jan') {
+  # The settings window closes itself after a minute out of sight, so it is opened again each time.
+  Start-Process $shell -WorkingDirectory $Program; Start-Sleep 5; Look "theme-$theme"; Shot "tema-$theme-okno"
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+  $null = $hand::GetWindowRect($dock, [ref]$r); Click ($r.R - 50) (($r.T + $r.B) / 2); Start-Sleep 3
+  Need "the control center opens in $theme" (Shown 'LumeControlCenter'); Shot "tema-$theme"; Click 500 400; Start-Sleep 1
+}
+Start-Process $shell -WorkingDirectory $Program; Start-Sleep 5; Look theme-dark-violet; Shot tema-obychnaya

@@ -31,7 +31,12 @@ Remove-Item "$env:LOCALAPPDATA/Lume" -Recurse -Force -ErrorAction SilentlyContin
 
 # What a person sees: the folder, the switches, the summary. Then away without installing.
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
-$null = Start-Process $Setup -ArgumentList '/LANG=ru' -PassThru; Start-Sleep 8; Shot ustanovka-1
+$null = Start-Process $Setup -ArgumentList '/LANG=ru' -PassThru
+# Windows checks a large new file before it lets it start.
+$page = $null
+for ($i = 0; $i -lt 90 -and -not $page; ++$i) { Start-Sleep 1; $page = Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' -and $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | Select-Object -First 1 }
+"The installer after $i s: $($page.MainWindowTitle)"; Need 'the installer shows its window' ([bool]$page); Start-Sleep 2
+if ($page) { $null = (New-Object -ComObject WScript.Shell).AppActivate($page.Id) }; Start-Sleep 1; Shot ustanovka-1
 [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-2
 [Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-3
 Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' } | Stop-Process -Force; Start-Sleep 2

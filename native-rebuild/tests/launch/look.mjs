@@ -177,6 +177,8 @@ if (step === 'site') {
   await pause(8000);
   console.log('Site:', await ask('location.href+" | "+document.title'));
   await shot('sait.png');
+  // The site sometimes asks this rented computer to prove that it is a person. That says nothing about the program.
+  if (/just a moment/i.test(await ask('document.title'))) { console.log('The site did not let the check in'); site.close(); socket.onclose = null; process.exit(0); }
   // Leaving the site is refused, a wallpaper of the site opens.
   await ask(`location.href='https://example.com/'`); await pause(3000);
   const stayed = await ask('location.host');
