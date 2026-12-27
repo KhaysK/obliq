@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <objbase.h>
 
 namespace lume::platform::windows::tools {
 namespace {

@@ -10,6 +10,7 @@
 #include <atomic>
 #include <map>
 #include <mutex>
+#include <algorithm>
 
 namespace lume::shell {
 using namespace platform::windows;
