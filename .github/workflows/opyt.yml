@@ -1,0 +1,23 @@
+name: Опыт с фразой
+on:
+  push:
+    branches: [opyt]
+permissions:
+  contents: read
+jobs:
+  opyt:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - shell: bash
+        run: |
+          gh release download "sborka-russkaya-versiya" --pattern obliq.zip
+          mkdir -p out && 7z x -y -oout obliq.zip > /dev/null
+      - shell: pwsh
+        run: native-rebuild/tests/launch/opyt.ps1 out/obliq pics
