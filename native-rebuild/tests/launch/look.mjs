@@ -47,8 +47,10 @@ const check = async where => { const t = await text(); if (foreign.test(t)) thro
 
 if (step.startsWith('theme-')) {
   const value = step.slice('theme-'.length);
-  if (!await send('applicationSettings', 'uiTheme', {value})) throw new Error(`The theme ${value} was not sent`);
-  await pause(2500);
+  // As a person does it: the settings, Themes, a click on the picture.
+  await run(`document.querySelector('[data-titlebar-settings]').click()`); await pause(1200);
+  await run(`document.querySelector('button[data-settings-section="themes"]').click()`); await pause(800);
+  await run(`document.querySelector('[data-theme-choice="${value}"]').click()`); await pause(3000);
   const put = await run('return document.documentElement.dataset.wholeTheme||"dark-violet"');
   if (put !== value) throw new Error(`Asked for ${value}, got ${put}`);
 }
