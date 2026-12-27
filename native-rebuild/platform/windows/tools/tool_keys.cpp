@@ -22,6 +22,7 @@ struct ToolKeys::Impl {
     std::mutex phraseMutex; std::vector<lume::tools::Phrase> newPhrases, known;   // known: hook thread only.
     std::atomic<bool> phrasesChanged{false}, phrases{false}; bool other = false;
     lume::tools::PhraseMatcher matcher; HWND typedIn = nullptr; DWORD phraseKey = 0; bool ownWindow = false;   // Hook thread only.
+    std::vector<INPUT> input; std::size_t sent = 0; int tries = 0; UINT_PTR retry = 0;   // What is being typed; hook thread only.
     inline static thread_local Impl* current = nullptr;
 
     void Tell(lume::tools::ToolKey key, WPARAM value = 0) const { PostMessageW(target, message, static_cast<WPARAM>(key), static_cast<LPARAM>(value)); }
@@ -37,10 +38,10 @@ struct ToolKeys::Impl {
     }
     // Here and not in the window of the program: that one may be busy for a moment,
     // and by then something else is already being typed.
-    void TypePhrase(std::size_t index) const {
+    void TypePhrase(std::size_t index) {
         if (index >= known.size()) return;
         SYSTEMTIME now{}; GetLocalTime(&now); const auto text = lume::tools::FillPhrase(known[index].text, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute);
-        std::vector<INPUT> input; const auto press = [&](WORD key, WORD scan, DWORD flags) {
+        const auto press = [&](WORD key, WORD scan, DWORD flags) {
             for (const DWORD up : {0ul, static_cast<unsigned long>(KEYEVENTF_KEYUP)}) { INPUT one{}; one.type = INPUT_KEYBOARD; one.ki.wVk = key; one.ki.wScan = scan; one.ki.dwFlags = flags | up; one.ki.dwExtraInfo = Ours; input.push_back(one); } };
         // The last letter never arrived, so there is one less to take back.
         for (std::size_t i = 1; i < known[index].key.size(); ++i) press(VK_BACK, 0, 0);
@@ -50,7 +51,19 @@ struct ToolKeys::Impl {
             // Shift+Enter: in a chat a plain Enter would send the first line.
             INPUT shift{}; shift.type = INPUT_KEYBOARD; shift.ki.wVk = VK_SHIFT; shift.ki.dwExtraInfo = Ours; input.push_back(shift); press(VK_RETURN, 0, 0); shift.ki.dwFlags = KEYEVENTF_KEYUP; input.push_back(shift);
         }
-        for (std::size_t from = 0; from < input.size(); from += 200) SendInput(static_cast<UINT>(std::min<std::size_t>(200, input.size() - from)), input.data() + from, sizeof(INPUT));
+        tries = 0; SendRest();
+    }
+    // Windows takes nothing while another program holds the input (BlockInput),
+    // so what was not taken is offered again a moment later.
+    void SendRest() {
+        while (sent < input.size()) {
+            const UINT taken = SendInput(static_cast<UINT>(std::min<std::size_t>(200, input.size() - sent)), input.data() + sent, sizeof(INPUT));
+            if (taken) { sent += taken; tries = 0; continue; }
+            if (++tries <= 100) { if (!retry) retry = SetTimer(nullptr, 0, 15, nullptr); if (retry) return; }
+            diag::Log("tools", "phrase-input-refused code=" + std::to_string(GetLastError())); break;
+        }
+        if (retry) { KillTimer(nullptr, retry); retry = 0; }
+        input.clear(); sent = 0;
     }
     bool PhraseEvent(const KBDLLHOOKSTRUCT& event, bool down) {
         if (phrasesChanged.exchange(false)) {
@@ -115,7 +128,13 @@ struct ToolKeys::Impl {
             const auto hook = SetWindowsHookExW(WH_KEYBOARD_LL, Hook, GetModuleHandleW(nullptr), 0);
             if (!hook) diag::Log("tools", "keys-hook-failed code=" + std::to_string(GetLastError()));
             if (ready) SetEvent(ready);
-            if (hook) { while (GetMessageW(&queue, nullptr, 0, 0) > 0) if (!queue.hwnd && queue.message == TypeIt) TypePhrase(queue.wParam); UnhookWindowsHookEx(hook); }
+            if (hook) { while (GetMessageW(&queue, nullptr, 0, 0) > 0) {
+                if (queue.hwnd) continue;
+                if (queue.message == TypeIt) TypePhrase(queue.wParam);
+                else if (queue.message == WM_TIMER && retry && queue.wParam == retry) SendRest();
+            } UnhookWindowsHookEx(hook); }
+            if (retry) KillTimer(nullptr, retry);
+            retry = 0; input.clear(); sent = 0;
             current = nullptr;
         });
         if (ready) { WaitForSingleObject(ready, 2000); CloseHandle(ready); }
