@@ -13,4 +13,7 @@ inline constexpr wchar_t UpdateWorkFolder[] = L".uyut-update";
 int ApplyUpdate(const std::wstring& commandLine);
 // On the next start. Only after a finished swap; not for the UI thread.
 void CleanAfterUpdate(const std::filesystem::path& install);
+// An update swaps files without the installer: Windows' list of programs would
+// go on showing the version that was installed first.
+void ShowInstalledVersion(const std::filesystem::path& install, const std::wstring& version);
 }

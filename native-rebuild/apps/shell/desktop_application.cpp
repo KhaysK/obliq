@@ -27,6 +27,7 @@
 #include "apps/shell/activity_session.h"
 #include "apps/shell/tools_session.h"
 #include "platform/windows/dock/dock_window.h"
+#include "platform/windows/application_settings/startup_task.h"
 #include "platform/windows/application_settings/update_apply.h"
 #include "platform/windows/tools/agent_files.h"
 #include "platform/windows/tools/ai_limits_files.h"
@@ -1714,6 +1715,16 @@ int RunDesktopApplication(HINSTANCE instance){
         return lume::platform::windows::tools::RunClaudeLine(std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
     if(wcsstr(GetCommandLineW(),lume::platform::windows::UpdateApplyArgument))
         return lume::platform::windows::ApplyUpdate(GetCommandLineW());
+    // The uninstaller, while the program is still there: it takes itself out of
+    // the settings of Claude Code and Codex and out of Task Scheduler.
+    if(wcsstr(GetCommandLineW(),L"--before-uninstall")) {
+        namespace tools=lume::platform::windows::tools;
+        try {
+            if(tools::ClaudeLineState()!=tools::ClaudeLine::NoClaude)tools::DisconnectClaudeLine(std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
+            if(tools::CodexHooksState()==tools::CodexHooks::On)tools::DisconnectCodex();
+        } catch(...) {}
+        return lume::platform::windows::RemoveStartupTask()?0:1;
+    }
     // The same for the hooks of Claude Code and Codex.
     if(wcsstr(GetCommandLineW(),lume::platform::windows::tools::AgentHookArgument))
         return lume::platform::windows::tools::RunAgentHook(GetCommandLineW(),std::filesystem::u8path(lume::platform::windows::GetUserDataRootPath())/L"Tools");
@@ -1741,7 +1752,11 @@ int RunDesktopApplication(HINSTANCE instance){
     lume::platform::windows::diag::InstallCrashHandler();
     std::thread([]{
         std::wstring program(32768,L'\0');program.resize(GetModuleFileNameW(nullptr,program.data(),static_cast<DWORD>(program.size())));
-        try{lume::platform::windows::CleanAfterUpdate(std::filesystem::path(program).parent_path());}catch(...){}
+        try{
+            const auto install=std::filesystem::path(program).parent_path();const std::string version=lume::application_settings::CurrentVersion;
+            lume::platform::windows::ShowInstalledVersion(install,std::wstring(version.begin(),version.end()));
+            lume::platform::windows::CleanAfterUpdate(install);
+        }catch(...){}
     }).detach();
     if(!dataMoveError.empty())lume::platform::windows::diag::Log("app","data directory: "+dataMoveError);
     lume::platform::windows::diag::Log("app",std::string("Obliq ")+lume::application_settings::CurrentVersion+" started"+

@@ -55,6 +55,13 @@ int ApplyUpdate(const std::wstring& commandLine) {
     if (ok) std::ofstream(work / L"done.txt") << "1";
     return Start(program) && ok ? 0 : 1;
 }
+void ShowInstalledVersion(const fs::path& install, const std::wstring& version) {
+    constexpr wchar_t Key[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Obliq_is1";
+    std::wstring folder(32768, L'\0'); DWORD size = static_cast<DWORD>(folder.size() * sizeof(wchar_t)); std::error_code error;
+    if (RegGetValueW(HKEY_CURRENT_USER, Key, L"InstallLocation", RRF_RT_REG_SZ, nullptr, folder.data(), &size) != ERROR_SUCCESS) return;
+    if (!fs::equivalent(fs::path(folder.c_str()), install, error)) return;
+    RegSetKeyValueW(HKEY_CURRENT_USER, Key, L"DisplayVersion", REG_SZ, version.c_str(), static_cast<DWORD>((version.size() + 1) * sizeof(wchar_t)));
+}
 void CleanAfterUpdate(const fs::path& install) {
     std::error_code error; const auto work = install / UpdateWorkFolder;
     if (!fs::exists(work / L"done.txt", error)) return;
