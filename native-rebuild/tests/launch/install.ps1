@@ -1,0 +1,72 @@
+# The installer on a real Windows: its pages, a silent installation, one more over
+# it and the removal. Usage: install.ps1 <Obliq-Setup.exe> <picture folder>
+# Never on a real computer: it starts as a new user and clears this user's settings.
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Pictures)
+if (-not $env:GITHUB_ACTIONS) { throw 'Only for the test machine of GitHub' }
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+New-Item -ItemType Directory -Force $Pictures | Out-Null
+$Setup = (Resolve-Path $Setup).Path; $bad = @()
+function Shot($name) {
+  $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = [Drawing.Bitmap]::new($b.Width, $b.Height)
+  [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+  $i.Save((Join-Path (Resolve-Path $Pictures) "$name.png"))
+}
+function Need($what, $ok) { "$(if ($ok) { 'ok  ' } else { 'FAIL' }) $what"; if (-not $ok) { $script:bad += $what } }
+function Run($file, $list) {
+  $r = Start-Process $file -ArgumentList $list -PassThru; $null = $r.Handle
+  if (-not $r.WaitForExit(240000)) { $r | Stop-Process -Force; return -1 }
+  $r.ExitCode
+}
+function Reg($path, $name) { (Get-ItemProperty $path -ErrorAction SilentlyContinue).$name }
+$log = Join-Path ([IO.Path]::GetTempPath()) 'obliq-setup.log'
+$run = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Run'
+$app = "$env:LOCALAPPDATA\Programs\Obliq"
+$desktop = [Environment]::GetFolderPath('Desktop'); $menu = [Environment]::GetFolderPath('Programs')
+
+# The trial before this one left its settings: here a new user begins.
+Get-Process Obliq, LumeIconHost, LumeTaskbarCore, mpv, frame-tools -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+Remove-Item 'HKCU:/Software/Lume' -Recurse -Force -ErrorAction SilentlyContinue
+Remove-ItemProperty $run Lume -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA/Lume" -Recurse -Force -ErrorAction SilentlyContinue
+
+# What a person sees: the folder, the switches, the summary. Then away without installing.
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+$null = Start-Process $Setup -ArgumentList '/LANG=ru' -PassThru; Start-Sleep 8; Shot ustanovka-1
+[Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-2
+[Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 2; Shot ustanovka-3
+Get-Process | Where-Object { $_.Name -like 'Obliq-Setup*' } | Stop-Process -Force; Start-Sleep 2
+Need 'looking at the pages installs nothing' (-not (Test-Path "$app/Obliq.exe"))
+
+$code = Run $Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/LANG=ru', '/TASKS=desktopicon,autostart', "/LOG=`"$log`"")
+"Installation: code $code"; if ($code -ne 0) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue }
+Need 'the installation succeeds' ($code -eq 0)
+foreach ($part in 'Obliq.exe', 'ui/index.html', 'wallpaper-runtime/mpv.exe', 'included-wallpapers', 'LICENSE', 'THIRD-PARTY.md') { Need "installed: $part" (Test-Path "$app/$part") }
+Need 'shortcuts on the desktop and in the menu' ((Test-Path "$desktop/Облик.lnk") -and (Test-Path "$menu/Облик.lnk"))
+Need 'it starts with Windows' ((Reg $run Lume) -eq "`"$app\Obliq.exe`" --tray-only")
+$p = Start-Process "$app/Obliq.exe" -WorkingDirectory $app -PassThru; Start-Sleep 25; Shot ustanovka-zapusk
+Need 'the installed program runs' (-not $p.HasExited)
+Need 'the language chosen in the installer is used' ((Get-Content "$app/Data/application-settings.json" -Raw -ErrorAction SilentlyContinue) -match '"language":\s*"ru"')
+Need 'it still starts with Windows' ([bool](Reg $run Lume))
+Set-Content "$app/Data/mine.txt" 'mine'; Set-Content "$app/README.md" 'old'; Set-Content "$app/LumeShell.exe" 'the former name'
+
+# Once more, over the running program.
+$code = Run $Setup @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/LANG=ru', "/LOG=`"$log`"")
+"Over it: code $code"; if ($code -ne 0) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue }
+Need 'installing over succeeds' ($code -eq 0)
+Need 'it closes the running program' $p.HasExited
+Need 'it renews the files' ((Get-Content "$app/README.md" -TotalCount 1) -ne 'old')
+Need 'the data stay' ((Get-Content "$app/Data/mine.txt" -ErrorAction SilentlyContinue) -eq 'mine')
+Need 'the program under its former name goes' (-not (Test-Path "$app/LumeShell.exe"))
+
+# Removal while the program runs. The data stay unless a person asks to remove them.
+$p = Start-Process "$app/Obliq.exe" -WorkingDirectory $app -PassThru; Start-Sleep 15
+$code = Run "$app/unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES'); Start-Sleep 8; "Removal: code $code"
+Need 'the removal succeeds' ($code -eq 0)
+Need 'it closes the program' (-not (Get-Process Obliq -ErrorAction SilentlyContinue))
+Need 'it takes the files' (-not (Test-Path "$app/Obliq.exe") -and -not (Test-Path "$app/ui"))
+Need 'no start with Windows after it' (-not (Reg $run Lume) -and -not (Get-ScheduledTask -TaskName 'Lume Startup*' -ErrorAction SilentlyContinue))
+Need 'the shortcuts are gone' (-not (Test-Path "$desktop/Облик.lnk") -and -not (Test-Path "$menu/Облик.lnk"))
+Need 'the data stay after it' ((Get-Content "$app/Data/mine.txt" -ErrorAction SilentlyContinue) -eq 'mine')
+"Left: $((Get-ChildItem $app -ErrorAction SilentlyContinue | ForEach-Object Name) -join ', ')"
+Shot ustanovka-posle
+if ($bad) { throw "Not passed: $($bad -join ', ')" }

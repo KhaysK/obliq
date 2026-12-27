@@ -1,8 +1,11 @@
-﻿; Установщик «Облика». Собирается на GitHub: ISCC /DSource=<папка с программой> /DVersion=1.1.7.N obliq.iss
+﻿; Установщик «Облика». Собирается на GitHub: ISCC /DSource=<папка с программой> /DHelper=<LumeSetupShutdown.exe> /DVersion=1.1.7.N obliq.iss
 ; Ставит программу только для текущего пользователя, поэтому права администратора не нужны:
 ; программа обновляет себя сама и должна иметь право писать в свою папку.
 #ifndef Source
   #error Source: the folder with the program
+#endif
+#ifndef Helper
+  #error Helper: LumeSetupShutdown.exe
 #endif
 #ifndef Version
   #define Version "1.1.7.0"

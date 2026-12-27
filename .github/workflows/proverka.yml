@@ -24,11 +24,16 @@ jobs:
         shell: bash
         run: |
           gh release download "sborka-russkaya-versiya" --pattern obliq.zip
+          gh release download "sborka-russkaya-versiya" --pattern Obliq-Setup.exe
           mkdir -p out && 7z x -y -oout obliq.zip > /dev/null
           bash native-rebuild/tools/get-player.sh out/obliq/wallpaper-runtime
       - name: Пробный запуск
         shell: pwsh
         run: native-rebuild/tests/launch/run.ps1 out/obliq pics -Only '${{ inputs.only }}'
+      - name: Проверка установщика
+        timeout-minutes: 15
+        shell: pwsh
+        run: native-rebuild/tests/launch/install.ps1 Obliq-Setup.exe pics
       - name: Снимки экрана в Releases
         if: always()
         shell: pwsh

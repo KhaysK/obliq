@@ -31,7 +31,7 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cmake --preset windows-release || exit /b 1
           cmake --build --preset windows-release --target lume-minimize-animation-payload || exit /b 1
-          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-core-tests lume-desktop-icons-session-test -- -k 0 || exit /b 1
+          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeSetupShutdown LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-core-tests lume-desktop-icons-session-test -- -k 0 || exit /b 1
       - name: Тесты
         working-directory: native-rebuild
         run: ctest --preset windows-release -E "desktop-icons-(session|persistence)-test"
@@ -61,6 +61,13 @@ jobs:
           Copy-Item wallpapers/* "$o/included-wallpapers" -Recurse -Exclude source
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
           Copy-Item LICENSE, THIRD-PARTY.md, README.md, README.en.md, CHANGELOG.md $o
+      - name: Установщик
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          & $iscc /Qp "/DSource=$PWD\out\obliq" "/DHelper=$PWD\build-artifacts\native-rebuild\release\LumeSetupShutdown.exe" "/DVersion=1.1.7.$env:UYUT_BUILD" "/O$PWD" native-rebuild\packaging\installer\obliq.iss
+          exit $LASTEXITCODE
       - name: Архив в Releases
         shell: pwsh
         env:
@@ -83,7 +90,19 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: native-rebuild/tests/launch/run.ps1 out/obliq pics
+      # Без continue-on-error: если проверка не прошла, сборка неудачная и установщик не выкладывается.
+      - name: Проверка установщика
+        id: setup
+        timeout-minutes: 15
+        shell: pwsh
+        run: native-rebuild/tests/launch/install.ps1 Obliq-Setup.exe pics
+      - name: Установщик в Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "sborka-russkaya-versiya" Obliq-Setup.exe --clobber
       - name: Снимки экрана в Releases
+        if: always() && steps.setup.outcome != 'skipped'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
