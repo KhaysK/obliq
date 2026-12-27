@@ -29,7 +29,7 @@ void Copy(HWND owner, const std::wstring& text) {
 }
 SearchWindow::SearchWindow(HINSTANCE instance, SearchPorts ports) : FlyoutWindow(instance, L"UyutSearch"), ports_(std::move(ports)) {}
 SearchWindow::~SearchWindow() { worker_.reset(); icons_.Stop(); }
-std::wstring SearchWindow::Title() const { return English() ? L"Uyut search" : L"Поиск Уюта"; }
+std::wstring SearchWindow::Title() const { return English() ? L"Obliq search" : L"Поиск Облика"; }
 SIZE SearchWindow::Measure(SIZE room) {
     const float height = std::min(ListTop + 8 * RowHeight + Footer, static_cast<float>(room.cy));
     visible_ = static_cast<std::size_t>(std::max(1.f, (height - ListTop - Footer) / RowHeight));
@@ -60,6 +60,7 @@ void SearchWindow::Fill(bool keep) {
     SYSTEMTIME now{}; GetLocalTime(&now);
     lume::tools::SearchInput in; in.query = edit_.Text(); in.english = English(); in.engine = ports_.engine ? ports_.engine() : lume::tools::Engine::Yandex;
     in.today = {now.wYear, now.wMonth, now.wDay}; in.apps = answer.apps.get(); in.windows = &windows_; in.used = used_;
+    in.sets = &sets_; in.microphone = microphone_; in.screenText = screenText_;
     if (answer.query == in.query) in.files = &answer.files;
     found_ = lume::tools::Words(in.query).empty() ? lume::tools::SearchStart(in, visible_) : lume::tools::Search(in);
     if (!before.empty()) for (std::size_t i = 0; i < found_.size(); ++i) if (found_[i].value + found_[i].title == before) { selected_ = i; break; }
@@ -141,6 +142,9 @@ void SearchWindow::Glyph(FoundIcon icon, float x, float y, float alpha) {
     case FoundIcon::Screenshot: line(3, 8, 3, 4); line(3, 4, 7, 4); line(17, 4, 21, 4); line(21, 4, 21, 8); line(21, 16, 21, 20); line(21, 20, 17, 20); line(7, 20, 3, 20); line(3, 20, 3, 16); ring(2.6f, 4.2f); break;
     case FoundIcon::Color: line(5, 19, 14, 10, 3); line(12, 7, 17, 12, 2.4f); c.Ellipse({x + 14, y + 4, 6, 6}, ink, alpha); break;
     case FoundIcon::Tasks: frame(3, 5, 21, 19); line(6, 14, 9.5f, 10); line(9.5f, 10, 13, 15); line(13, 15, 18, 9); break;
+    case FoundIcon::Workspace: c.Rounded({x + 4, y + 5, 7, 14}, 2, ink, alpha); c.Rounded({x + 13, y + 5, 7, 6}, 2, ink, alpha); c.Rounded({x + 13, y + 13, 7, 6}, 2, ink, alpha); break;
+    case FoundIcon::Microphone: c.Rounded({x + 9, y + 3, 6, 11}, 3, ink, alpha); c.AnnularSector(x + 12, y + 11, 5, 6.6f, 90, 180, ink, alpha); line(12, 17.5f, 12, 21); line(9, 21, 15, 21); break;
+    case FoundIcon::Text: line(3, 8, 3, 4); line(3, 4, 7, 4); line(17, 4, 21, 4); line(21, 4, 21, 8); line(21, 16, 21, 20); line(21, 20, 17, 20); line(7, 20, 3, 20); line(3, 20, 3, 16); line(8, 8.5f, 16, 8.5f); line(12, 8.5f, 12, 16.5f); break;
     case FoundIcon::Folder: line(3, 6, 10, 6); line(10, 6, 12, 8.5f); line(12, 8.5f, 21, 8.5f); line(21, 8.5f, 21, 19); line(21, 19, 3, 19); line(3, 19, 3, 6); break;
     default: frame(5, 3, 19, 21); line(8.5f, 9, 15.5f, 9); line(8.5f, 13, 15.5f, 13); break;
     }

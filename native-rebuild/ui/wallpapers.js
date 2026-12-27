@@ -307,7 +307,7 @@ export function wallpaperError(error) {
     "WALLPAPER_IMPORT_FORMAT":t('Такой формат обоев не поддерживается.',"This wallpaper format is not supported."),
     "WALLPAPER_IMPORT_LIMIT":t('За раз можно добавить до 32 файлов обоев.',"You can import up to 32 wallpaper files at a time."),
     "WALLPAPER_COMES_WITH_PROGRAM":t('Эти обои идут вместе с программой, их нельзя удалить.',"This wallpaper comes with the program and cannot be removed."),
-    "WALLPAPER_SCENE_PLAYER_MISSING":t('Нет программы для сцен (папка wallpaper-runtime/scenes). Скачайте «Уют» заново.',"The scene player is missing (folder wallpaper-runtime/scenes). Download the program again."),
+    "WALLPAPER_SCENE_PLAYER_MISSING":t('Нет программы для сцен (папка wallpaper-runtime/scenes). Скачайте «Облик» заново.',"The scene player is missing (folder wallpaper-runtime/scenes). Download the program again."),
     "WALLPAPER_SCENE_FAILED":t('Эту сцену показать не получилось. Попробуйте другие обои.',"This scene could not be shown. Try another wallpaper."),
     "WALLPAPER_STEAM_ITEM":t('Эти обои хранит Steam. Чтобы убрать их, отпишитесь от них в Мастерской.',"Steam keeps this wallpaper. To remove it, unsubscribe from it in the Workshop."),
     "WALLPAPER_LIBRARY_NOT_FOUND":t('Этих обоев больше нет на компьютере. Выберите другие.',"This wallpaper is no longer on the computer. Choose another one."),

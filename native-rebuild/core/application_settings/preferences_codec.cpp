@@ -1,3 +1,4 @@
+#include "core/theme/names.h"
 #include "core/application_settings/application_settings.h"
 #include "core/application_settings/json_codec.h"
 #include <algorithm>
@@ -24,11 +25,12 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         if (!json.contains("version") || !json["version"].is_number_integer())
             return {{}, "preferences-invalid"};
         // Version 3 adds interfaceScale, version 4 adds the interface theme,
-        // version 5 adds update reminders, and version 6 adds performance settings.
+        // version 5 adds update reminders, version 6 adds performance settings, and
+        // version 7 is ours: from it on the reminders are about our own updates.
         if (json["version"] != 1 && json["version"] != 2 && json["version"] != 3 &&
-            json["version"] != 4 && json["version"] != 5 && json["version"] != 6)
+            json["version"] != 4 && json["version"] != 5 && json["version"] != 6 && json["version"] != 7)
             return {{}, "preferences-version"};
-        const bool current = json["version"] == 6;
+        const bool current = json["version"] >= 6;
         const bool hasDirectory = json.contains("wallpaperDirectory");
         const bool hasScale = json.contains("interfaceScale");
         const bool hasTheme = json.contains("uiTheme");
@@ -96,11 +98,12 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         // original app or its first Russian build and follow the system instead.
         if (preferences.language == "english") preferences.language = "en";
         else if (preferences.language != "ru") preferences.language = SystemLanguage();
-        preferences.updateReminders = false; // The upstream feed offers the original app.
+        // Before that they were always off, because the feed offered the original app.
+        if (json["version"] < 7) preferences.updateReminders = true;
         if (hasTheme) {
             if (!json.at("uiTheme").is_string()) return {{}, "preferences-invalid"};
             preferences.uiTheme = json.at("uiTheme").get<std::string>();
-            if (preferences.uiTheme != "dark-violet" && preferences.uiTheme != "light-blue")
+            if (!lume::theme::Valid(preferences.uiTheme))
                 return {{}, "preferences-invalid"};
         }
         if (hasScale) {
@@ -125,7 +128,7 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
 }
 std::string EncodePreferences(const Preferences& preferences) {
     const auto& performance = preferences.performanceSettings;
-    auto json=nlohmann::json{{"version", 6}, {"language", preferences.language == "en" ? "english" : "ru"},
+    auto json=nlohmann::json{{"version", 7}, {"language", preferences.language == "en" ? "english" : "ru"},
         {"autostart", preferences.autostart},
         {"wallpaperDirectory", preferences.wallpaperDirectory}, {"interfaceScale", preferences.interfaceScale},
         {"uiTheme", preferences.uiTheme}, {"updateReminders", preferences.updateReminders},
@@ -149,7 +152,7 @@ std::wstring SerializeSnapshot(const Snapshot& state) {
             {"restartAfterLockScreen", performance.restartAfterLockScreen},
             {"displayPausePolicy", performance.displayPausePolicy}, {"algorithm", performance.algorithm}}},
         {"autostart", state.preferences.autostart},
-        {"updateReminders", state.preferences.updateReminders},
+        {"updateReminders", state.preferences.updateReminders}, {"appVersion", CurrentVersion},
         {"interfaceScale", state.preferences.interfaceScale}, {"gamePrograms", state.preferences.gamePrograms},
         {"uiTheme", state.preferences.uiTheme},
         {"dataDirectory", state.dataDirectory}, {"wallpaperDirectory", state.wallpaperDirectory},
@@ -212,14 +215,16 @@ StartupEntryKind ClassifyStartupEntry(const StartupEntry& entry, std::wstring_vi
         const auto directoryEnd = path.find_last_of(L"\\/");
         const auto name = path.substr(directoryEnd + 1);
         // Accept only known old file names with a single-dash argument.
-        if (SamePath(name, L"lume.exe") && arguments == L" -tray-only") {
+        // The program was called LumeShell.exe before it became Obliq.exe.
+        if ((SamePath(name, L"lume.exe") && arguments == L" -tray-only") ||
+            (SamePath(name, L"LumeShell.exe") && arguments == L" --tray-only")) {
             const auto executableEnd = executable.find_last_of(L"\\/");
             if (executableEnd != std::wstring_view::npos &&
                 SamePath(path.substr(0, directoryEnd + 1), executable.substr(0, executableEnd + 1)))
                 return StartupEntryKind::Legacy;
             return StartupEntryKind::OtherInstallation;
         }
-        if (SamePath(name, L"LumeShell.exe") && arguments == L" --tray-only")
+        if (SamePath(name, L"Obliq.exe") && arguments == L" --tray-only")
             return StartupEntryKind::OtherInstallation;
     } catch (...) {}
     return StartupEntryKind::Foreign;

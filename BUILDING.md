@@ -17,7 +17,7 @@ cmake --build --preset windows-release --target lume-minimize-animation-payload
 cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets
 ```
 
-Программа появится в `build-artifacts/native-rebuild/release/`. Рядом с `LumeShell.exe` нужны ещё две папки:
+Программа появится в `build-artifacts/native-rebuild/release/`. Рядом с `Obliq.exe` нужны ещё две папки:
 `included-wallpapers` (копия `wallpapers` без `source`) и `wallpaper-runtime` с `mpv.exe`.
 
 Проверки: `cmake --build --preset windows-release --target lume-core-tests`, затем `ctest --preset windows-release`.

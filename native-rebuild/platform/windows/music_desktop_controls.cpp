@@ -485,7 +485,7 @@ struct MusicDesktopControls::Impl {
                 try { callback(action, prefs); } catch (...) {}
             }
         };
-        window = std::make_unique<NativeWidgetWindow>(instance, L"Lume Music",
+        window = std::make_unique<NativeWidgetWindow>(instance, L"Obliq Music",
             MusicDesktopControls::Limits, std::move(ports));
     }
     ~Impl() { Shutdown(); }
@@ -519,7 +519,7 @@ struct MusicDesktopControls::Impl {
         // SMTC GetForWindow requires a top-level HWND, not HWND_MESSAGE.
         // No WS_VISIBLE, owner, taskbar entry, activation or desktop material.
         dispatcher = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            wc.lpszClassName, L"Lume Music Media", WS_POPUP, 0, 0, 1, 1,
+            wc.lpszClassName, L"Obliq Music Media", WS_POPUP, 0, 0, 1, 1,
             nullptr, nullptr, instance, this);
         return dispatcher != nullptr;
     }
@@ -651,7 +651,7 @@ struct MusicDesktopControls::Impl {
             Tr(L"Предыдущая"), state.playing ? Tr(L"Пауза") : Tr(L"Играть"),
             Tr(L"Следующая"), Tr(L"Перемотка"),
             state.title + L"\n" + state.artist + L"\n" + state.album};
-        SetWindowTextW(window->Handle(), (L"Lume Music: "+state.title).c_str());
+        SetWindowTextW(window->Handle(), (L"Obliq Music: "+state.title).c_str());
         for (UINT_PTR id = 1; id <= 5; ++id) {
             const auto r = id <= 3 ? layout.buttons[id-1] : id == 4 ? layout.seek :
                 WidgetRect{layout.title.x, layout.title.y, layout.title.width,

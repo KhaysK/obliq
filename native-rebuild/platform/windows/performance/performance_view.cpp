@@ -103,8 +103,9 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
         const float pad=18,gap=22,column=(width-2*pad-gap)/2,top=13,title=18,rowGap=8;
         const float first=top+title+7,row=(height-first-12-rowGap)/2;
         c.Text(Tr(L"Система"),{pad,top,column,title},12,0xffffff,alpha,true);
-        c.Text(failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем"),{width-pad-84,top,84,title},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
-        const float statusWidth=failed?40.f:snapshot?20.f:30.f;
+        const std::wstring status=failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем");
+        c.Text(status,{width-pad-84,top,84,title},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
+        const float statusWidth=std::min(84.f,c.MeasureText(status,10));
         c.Rounded({width-pad-statusWidth-9,top+7,4,4},2,failed?0xffb875:0x79e6b3,alpha);
         const auto metric=[&](const wchar_t* label,std::optional<double> value,const std::wstring& detail,float x,float y,std::uint32_t color){
             y+=std::max(0.f,(row-42)/2);
@@ -131,8 +132,9 @@ void DrawPerformance(WidgetCanvas& c,float width,float height,const std::optiona
     // The original #widget keeps its 1 DIP transparent border in native-glass mode.
     const float gap=30,column=(width-42-gap)/2,row=(height-38-20-16-16)/2;
     c.Text(Tr(L"Система"),{21,19,column,20},13,0xffffff,alpha,true);
-    c.Text(failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем"),{width-105,19,84,20},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
-    const float statusWidth=failed?40.f:snapshot?20.f:30.f;
+    const std::wstring status=failed?Tr(L"Недоступно"):snapshot?Tr(L"Сейчас"):Tr(L"Измеряем");
+    c.Text(status,{width-105,19,84,20},10,0xffffff,.64f*alpha,false,WidgetTextAlign::Right);
+    const float statusWidth=std::min(84.f,c.MeasureText(status,10));
     c.Rounded({width-21-statusWidth-9,27,4,4},2,failed?0xffb875:0x79e6b3,alpha);
     const auto metric=[&](const wchar_t* label,std::optional<double> value,const std::wstring& detail,float x,float y,std::uint32_t color){
         // CSS content: 23.1px label, 7px gap, 4px meter, 7px gap, 12px detail.

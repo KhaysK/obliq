@@ -13,6 +13,7 @@
 | mpv с FFmpeg и libplacebo | GPL-2.0+ и LGPL | только в готовом архиве, `wallpaper-runtime/mpv.exe`. Отдельная программа, сборка [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261210) 20261210, коммит mpv `afd386480c`. Исходный код: <https://github.com/mpv-player/mpv>, <https://ffmpeg.org>, <https://code.videolan.org/videolan/libplacebo> |
 | frame-rust 3.3.0 | GPL-3.0 | только в готовом архиве, `wallpaper-runtime/scenes/frame-tools.exe`. Отдельная программа, готовый файл автора без изменений. Исходный код: <https://github.com/aliumutidiz/frame-rust/tree/v3.3.0>. Описание обоев «Сейчас играет» в `wallpapers/now-playing/` взято оттуда же |
 | Smooth 0.5.0 | GPL-3.0 | логика инструментов переписана с Rust на C++ в декабре 2026 года: `core/tools/`, `platform/windows/tools/`, `apps/shell/tools_session.cpp`. Исходный код: <https://github.com/fursonek/smooth>, коммит `54532c4` |
+| Данные jolpica-f1 | CC BY-NC-SA 4.0 | виджет Формулы 1 загружает их с <https://api.jolpi.ca>, в программу они не входят |
 | Меню, выбор цвета и положения виджетов | GPL | `platform/windows/widget_ui/` |
 
 ## MIT, ISC, Apache и другие свободные
@@ -28,6 +29,18 @@
 | @neteasecloudmusicapienhanced/api 4.41.1 | MIT | `platform/windows/music_providers/netease_playback.cpp` |
 | ybouane/liquidglass, iyinchao/liquid-glass-studio | MIT | `platform/windows/material/` |
 | macos-minimize-animation (мод Windhawk) | MIT | `platform/windows/minimize_animation/` |
+
+## Темы
+
+Цвета, скругления и формы взяты из готовых тем, код рисования в этой программе свой. Картинок и обоев из этих тем здесь нет.
+
+| Тема | Откуда | Лицензия |
+|---|---|---|
+| Material | [end-4/dots-hyprland](https://github.com/end-4/dots-hyprland) | GPL-3.0 |
+| Caelestia | [caelestia-dots/shell](https://github.com/caelestia-dots/shell) | GPL-3.0 |
+| Гонка | [Sjengstah/rbr-desktop](https://github.com/Sjengstah/rbr-desktop), без названий и знаков команды | GPL-3.0-or-later |
+| Tokyo Night, Edge Runner, Gruvbox, Catppuccin Mocha, Decay Green, Synth Wave, Graphite, Sakura | [HyDE](https://github.com/prasanthrangan/hyprdots), [hyde-themes](https://github.com/prasanthrangan/hyde-themes) | GPL-3.0 |
+| Andrea, Z0mbi3, Jan, H4ck3r | [gh0stzk/dotfiles](https://github.com/gh0stzk/dotfiles) | GPL-3.0 |
 
 ## Данные
 
@@ -45,8 +58,9 @@
 | Обои в папке `wallpapers` | нарисованы для этого проекта программой `wallpapers/source/wallpapers.c`, AGPL-3.0 |
 | Font Awesome Free 7.1.0 | CC BY 4.0 |
 | Шрифты Allura, Quicksand | SIL OFL 1.1 |
+| Шрифты тем: Google Sans, Sofia Sans Condensed, JetBrains Mono (уменьшены и переименованы в Obliq Material, Obliq Race, Obliq Mono) | SIL OFL 1.1, тексты в `ui/assets/fonts/themes` |
 | Шрифты GeosansLight, Ruthligos, Anurati, Futurist Fixed-width и раскладки часов Welfare, Mond, Inside Dream | принадлежат своим авторам, в AGPL не входят. Перед публикацией для других проверьте их условия |
-| Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят. В этой программе вместо них свой значок (`native-rebuild/packaging/uyut.svg`) |
+| Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят. В этой программе вместо них свой значок (`native-rebuild/packaging/obliq.svg`) |
 
 ## Microsoft
 

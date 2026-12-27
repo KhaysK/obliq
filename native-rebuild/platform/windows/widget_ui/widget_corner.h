@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include "platform/windows/material/glass_scope.h"
+#include "platform/windows/widget_ui/style.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -27,13 +28,15 @@ inline UINT Message() {
 }
 // natural: the radius at 100% size when nothing was chosen. scale: the
 // widget's own size factor (the time widget's 50-300%), applied to both.
+// A whole theme has corners of its own.
 inline float Resolve(uint32_t scope,float natural,float scale=1) {
+    if(style::Themed())return style::Current().window*scale;
     const float stored=scope<Scopes?Stored()[scope].load():0;
     return stored<1?natural:(stored-1)*scale;
 }
 // Default shape for resizable desktop panels. The override is a radius in DIP.
 inline float PanelRadius(uint32_t scope,float width,float height) {
-    const float natural=std::max(Default,std::min(width*.064705882353f,height*.061111111111f));
+    const float natural=style::Themed()?style::Current().window:std::max(Default,std::min(width*.064705882353f,height*.061111111111f));
     return std::clamp(Resolve(scope,natural),0.f,std::min(width,height)/2);
 }
 // radius null: back to the layout's own. Call on the thread that owns the

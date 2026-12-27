@@ -63,7 +63,7 @@ bool FlyoutWindow::Open(Look look, POINT point) {
         if (!window_) return false;
         window_layer::Register(window_, window_layer::Kind::ExplicitTool);
     }
-    look_ = look; near_ = point; fallback_ = false; hover_ = pressed_ = Nothing; shown_ = true;
+    look_ = style::Themed() ? Look::Acrylic : look; near_ = point; fallback_ = false; hover_ = pressed_ = Nothing; shown_ = true;
     SetWindowTextW(window_, Title().c_str());
     ConfigureRoundedWindow(window_, style::Current().window * static_cast<float>(Dpi()) / 96.f, true);
     GetCursorPos(&pointer_);

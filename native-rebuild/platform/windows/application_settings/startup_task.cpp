@@ -55,8 +55,8 @@ bool EnsureStartupTask(const std::wstring& executable, const std::wstring& argum
 
         ComPtr<IRegistrationInfo> info;
         if (SUCCEEDED(task->get_RegistrationInfo(&info))) {
-            info->put_Author(_bstr_t(L"Lume"));
-            info->put_Description(_bstr_t(L"Starts Lume and its wallpaper as soon as you sign in."));
+            info->put_Author(_bstr_t(L"Obliq"));
+            info->put_Description(_bstr_t(L"Starts Obliq and its wallpaper as soon as you sign in."));
         }
         ComPtr<IPrincipal> principal;
         if (FAILED(task->get_Principal(&principal)) ||

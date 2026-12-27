@@ -146,7 +146,7 @@ function Assert-LumeIdentityManifest([Xml.XmlDocument]$Manifest, $Config, [strin
         $Manifest.SelectNodes('/p:Package/p:Applications/p:Application', $namespaces).Count -ne 1 -or
         -not $identity -or -not $app -or $identity.Name -cne $Config.name -or
         $identity.Publisher -cne $Config.publisher -or $identity.Version -cne $ExpectedVersion -or
-        $app.Id -cne $Config.applicationId -or $app.Executable -cne 'LumeShell.exe') {
+        $app.Id -cne $Config.applicationId -or $app.Executable -cne 'Obliq.exe') {
         throw 'The identity package does not match this Lume build.'
     }
     foreach ($required in @(

@@ -418,7 +418,7 @@ Json RelatedSoftware() {
 
 Json Installation(const fs::path& install) {
     Json result{{"directory", install.u8string()}};
-    for (const auto* name : {L"LumeShell.exe",L"LumeGlass.dll", L"wallpaper-runtime\\mpv.exe", L"LumeMusicHost.exe", L"WebView2Loader.dll"}) {
+    for (const auto* name : {L"Obliq.exe",L"LumeGlass.dll", L"wallpaper-runtime\\mpv.exe", L"LumeMusicHost.exe", L"WebView2Loader.dll"}) {
         const auto file = install / name;
         std::error_code error;
         if (!fs::is_regular_file(file, error)) { result["files"][Utf8(name)] = "missing"; continue; }
@@ -780,7 +780,7 @@ std::string DiagnosticText(const DiagnosticReportInput& input) {
         for (const auto& problem : Problems(input.modules)) problems.push_back(problem);
         return Summary(input, system, problems, 0, CrashEvents().rows, {}, RunSelfChecks(input.installDirectory, input.modules), false);
     } catch (const std::exception& error) {
-        return std::string("Lume ") + input.version + Tr(" Не удалось собрать сведения: ") + error.what();
+        return std::string("Obliq ") + input.version + Tr(" Не удалось собрать сведения: ") + error.what();
     }
 }
 

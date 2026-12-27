@@ -171,6 +171,7 @@ std::string GetRadialPreferencesPath() { return PreferencesPath(L"radial-prefere
 std::string GetToolsPreferencesPath() { return PreferencesPath(L"tools-preferences.json"); }
 std::string GetScreenTimePreferencesPath() { return PreferencesPath(L"screen-time-preferences.json"); }
 std::string GetGitHubPreferencesPath() { return PreferencesPath(L"github-preferences.json"); }
+std::string GetFormulaPreferencesPath() { return PreferencesPath(L"formula-preferences.json"); }
 std::string GetRetiredPanelPath() { return PreferencesPath(L"panel-preferences.json"); }
 std::string GetDockPreferencesPath() { return PreferencesPath(L"dock-preferences.json"); }
 std::string GetDynamicIslandPreferencesPath() { return PreferencesPath(L"dynamic-island-preferences.json"); }

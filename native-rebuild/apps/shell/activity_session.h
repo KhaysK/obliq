@@ -8,9 +8,9 @@
 #include <string>
 
 namespace lume::shell {
-// Two desktop widgets: time in front of each program, counted here while the
-// widget is on, and the public activity of a GitHub profile.
-enum class ActivityKind { ScreenTime, GitHub };
+// Three desktop widgets: time in front of each program, counted here while the
+// widget is on, the public activity of a GitHub profile, and Formula 1.
+enum class ActivityKind { ScreenTime, GitHub, Formula };
 struct ActivityOptions {
     std::string path;                               // Widget preferences; the counted time lies beside them.
     std::function<bool()> english;

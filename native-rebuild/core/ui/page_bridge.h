@@ -67,6 +67,7 @@ enum class PageCommand {
     ToolsEnable, ToolsDisable,
     ScreenTimeEnable, ScreenTimeDisable, ScreenTimeLiquidGlass, ScreenTimeFrostedGlass, ScreenTimeAcrylic, ScreenTimeMaterialNone, ScreenTimeReset,
     GitHubEnable, GitHubDisable, GitHubLiquidGlass, GitHubFrostedGlass, GitHubAcrylic, GitHubMaterialNone, GitHubReset,
+    FormulaEnable, FormulaDisable, FormulaLiquidGlass, FormulaFrostedGlass, FormulaAcrylic, FormulaMaterialNone, FormulaReset,
     TaskbarEnable, TaskbarDisable, TaskbarTransparentOn, TaskbarTransparentOff,
     TaskbarAutoHideOn, TaskbarAutoHideOff, TaskbarHideFully, TaskbarHideAuto, TaskbarReset,
     MinimizeEnable, MinimizeDisable, MinimizeRestoreOn, MinimizeRestoreOff,

@@ -10,6 +10,11 @@ if(MSVC)
   add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 endif()
 
+# The number of the build on GitHub: later builds are newer versions.
+if(DEFINED ENV{UYUT_BUILD} AND "$ENV{UYUT_BUILD}" MATCHES "^[0-9]+$")
+  add_compile_definitions(UYUT_BUILD="$ENV{UYUT_BUILD}")
+endif()
+
 include(CTest)
 include(cmake/NativeWarnings.cmake)
 include(cmake/WebView2Sdk.cmake)

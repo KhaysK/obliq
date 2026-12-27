@@ -7,7 +7,7 @@ import {t} from './localization.js';
 const themes=()=>[['spacious',t('Стиль 1','Style 1')],['split',t('Стиль 2','Style 2')],['todo',t('Стиль 3','Style 3')],['island',t('Стиль 4','Style 4')],['tile',t('Стиль 5','Style 5')],['grid',t('Стиль 6','Style 6')],['countdown',t('Стиль 7','Style 7')],['remaining',t('Стиль 8','Style 8')]];
 const calendarDefaultWidth=theme=>theme==='todo'?820:['tile','grid','countdown','remaining'].includes(theme)?190:400;
 const materials=()=>[['solid',t('Обычный','Standard')],['liquid-glass',t('Жидкое стекло','Liquid glass')],['frosted-glass',t('Матовое стекло','Frosted glass')],['acrylic',t('Акрил','Acrylic')],['none',t('Без эффекта','No material')]];
-const stageNote=state=>t('События хранятся только на этом компьютере. Напоминания работают, пока программа запущена, даже если календарь закрыт. ','Events are stored only on this device. Reminders work while Uyut is running, even with the calendar closed. Exiting Uyut from the tray stops reminders. Event forms and reminder windows currently use solid colors. ')+({
+const stageNote=state=>t('События хранятся только на этом компьютере. Напоминания работают, пока программа запущена, даже если календарь закрыт. ','Events are stored only on this device. Reminders work while Obliq is running, even with the calendar closed. Exiting Obliq from the tray stops reminders. Event forms and reminder windows currently use solid colors. ')+({
   'native-ready':t('Эффект стекла включён.','Native calendar glass is enabled.'),'native-starting':t('Готовим эффект фона.','Preparing the calendar material.'),
   'transparent-fallback':t('Используется совместимый эффект.','Calendar is using a compatible material.'),inactive:t('Эффект загрузится, когда вы включите календарь.','The material loads when the calendar is enabled.'),
 }[['solid','acrylic'].includes(state.calendar?.material)?'':state.calendarMaterialStatus]||'');
@@ -46,7 +46,7 @@ export function calendarPage(state,tab='settings') {
     settingsGroup(colorControl('panelColor',t('Цвет виджета','Component color'),p.panelColor??'#2c2c2e',disabled)+
     colorControl('textColor',t('Цвет текста','Text color'),p.textColor,disabled)+colorControl('highlightColor',t('Цвет акцента','Accent color'),p.highlightColor,disabled),t('Цвета','Colors'))+
     settingsReset('calendar-reset',disabled,{currentStyle:true}) :
-    `<div class="settings-details"><h3>${t('О виджете','About this widget')}</h3><p>${description}</p><p>${t('Виджет включается отдельно. Место запоминается после перетаскивания. При выходе из программы виджет закроется.','Enable the widget independently. Its position is saved when dragged. The widget closes when you exit Uyut.')}</p>${note}</div>`;
+    `<div class="settings-details"><h3>${t('О виджете','About this widget')}</h3><p>${description}</p><p>${t('Виджет включается отдельно. Место запоминается после перетаскивания. При выходе из программы виджет закроется.','Enable the widget independently. Its position is saved when dragged. The widget closes when you exit Obliq.')}</p>${note}</div>`;
   return settingsFrame({title:t('Календарь','Calendar'),description,tab,body,status:calendarStatus(state),error:state.calendarStatus==='error',scope:'calendar'});
 }
 export function syncCalendarControls(root,state) {

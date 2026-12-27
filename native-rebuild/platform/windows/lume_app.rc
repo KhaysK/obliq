@@ -14,10 +14,10 @@ BEGIN
  BEGIN
   BLOCK "040904b0"
   BEGIN
-   VALUE "CompanyName", "Uyut (based on Lume)"
-   VALUE "FileDescription", "Uyut"
+   VALUE "CompanyName", "KhaysK"
+   VALUE "FileDescription", "Obliq"
    VALUE "FileVersion", "1.1.7"
-   VALUE "ProductName", "Uyut"
+   VALUE "ProductName", "Obliq"
    VALUE "ProductVersion", "1.1.7"
   END
  END

@@ -599,7 +599,7 @@ void RemoveRetiredBundledFoliaRuntime(const fs::path& installRoot) noexcept {
     try {
         CleanupDirectoryGuard root;
         if (root.Open(installRoot) != CleanupDirectory::Opened) return;
-        Handle shell(Open(installRoot / L"LumeShell.exe"));
+        Handle shell(Open(installRoot / L"Obliq.exe"));
         if (shell.value == INVALID_HANDLE_VALUE) return;
         const auto descriptor = Describe(installRoot);
         // Elevated setup may only consume release inventories known to Lume.

@@ -65,7 +65,7 @@ export function pomodoroPage(state,tab='settings'){
     `<div class="settings-details"><h3>${t('О виджете','About this widget')}</h3><p>${h(description)}</p>
       <p>${t('На виджете есть кнопки «Старт», «Пауза» и «Сначала». «Пропустить» и «Сбросить всё» находятся на этой странице. Пропущенный отрезок не засчитывается.','The widget has buttons to start or pause and to start the phase again. Skip and Reset all (back to the first round, today’s count cleared) are under Timer on this page. A finished focus session counts as one tomato; a skipped one does not.')}</p>
       <p>${t('Стиль 1 — полоска, стиль 2 — квадрат. Цвет текста задаётся в «Цвет виджета».','Style 1 is a strip, style 2 a square; the window takes the matching size when the shape changes. Text is white by default and set with Component color.')}</p>
-      <p>${t('Таймер идёт, только пока виджет на экране. После перезапуска программы отрезок начнётся заново на паузе, счётчик за день сохранится.','The timer runs only while the widget is shown: closing it pauses. After Uyut restarts, a phase under way goes back to its start, paused; today’s count is kept until the day ends.')}</p>
+      <p>${t('Таймер идёт, только пока виджет на экране. После перезапуска программы отрезок начнётся заново на паузе, счётчик за день сохранится.','The timer runs only while the widget is shown: closing it pauses. After Obliq restarts, a phase under way goes back to its start, paused; today’s count is kept until the day ends.')}</p>
     </div>`;
   return settingsFrame({title:t('Помодоро','Tomato timer'),description,tab,body,status:pomodoroStatus(state),error:state.pomodoroStatus==='error',scope:'pomodoro'});
 }

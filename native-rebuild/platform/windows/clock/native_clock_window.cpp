@@ -1,5 +1,6 @@
 #include "platform/windows/clock/native_clock_window.h"
 #include "platform/windows/widget_ui/widget_corner.h"
+#include "platform/windows/widget_ui/shown_material.h"
 #include "platform/windows/clock/clock_window_bounds.h"
 #include "platform/windows/clock/clock_renderer.h"
 #include "platform/windows/material/acrylic_foreground.h"
@@ -74,7 +75,7 @@ bool NativeClockWindow::Start() {
     cls.hCursor=LoadCursorW(nullptr,IDC_ARROW); cls.lpszClassName=kClass;
     if(!RegisterClassExW(&cls) && GetLastError()!=ERROR_CLASS_ALREADY_EXISTS) { renderer_.reset(); return false; }
     suspended_=false;
-    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,kClass,L"Lume Clock",WS_POPUP,
+    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,kClass,L"Obliq Clock",WS_POPUP,
         appearance_.x,appearance_.y,1,1,nullptr,nullptr,instance_,this);
     if(!window_) { renderer_.reset(); return false; }
     if(!window_layer::Register(window_,window_layer::Kind::Desktop)){Stop();return false;}
@@ -167,7 +168,7 @@ bool NativeClockWindow::Paint() {
     SYSTEMTIME time{}; GetLocalTime(&time);
     ClockBitmap bitmap;
     const auto look=resize_ ? resize_->preview : appearance_;
-    const bool acrylic=look.material==clock::kMaterialAcrylic;
+    const bool acrylic=ShownMaterial(look)==clock::kMaterialAcrylic;
     renderer_->SetGlassScope(glassScope_);
     if(!renderer_->Render(style_,look,time,dpi_,bitmap,true)) return false;
     const auto guides=snapEdges_|dragSnap_.Edges();
@@ -292,7 +293,8 @@ void NativeClockWindow::EndResize(bool accept) {
 }
 
 void NativeClockWindow::UpdateMaterial(float cornerRadius) {
-    if(appearance_.material==clock::kMaterialNone || appearance_.material==clock::kMaterialAcrylic) {
+    const int shown=ShownMaterial(appearance_);
+    if(shown==clock::kMaterialNone || shown==clock::kMaterialAcrylic) {
         if(material_.State()!=WidgetMaterialState::Detached) material_.Detach();
         return;
     }

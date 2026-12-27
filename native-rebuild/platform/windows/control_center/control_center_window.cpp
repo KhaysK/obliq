@@ -10,6 +10,7 @@
 #include "platform/windows/organizer/organizer_icons.h"
 #include "platform/windows/widget_ui/layered_surface.h"
 #include "platform/windows/widget_ui/style.h"
+#include "platform/windows/widget_ui/theme_paint.h"
 #include "platform/windows/widget_ui/window_layer_policy.h"
 #include "platform/windows/calendar/calendar_todo_ui.h"
 #include "platform/windows/rounded_window_surface.h"
@@ -300,6 +301,9 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         return found->second.value;
     }
     bool On(const std::string& key){const auto group=Group(key.c_str());return Value(key,group.value("on",false)).get<bool>();}
+    // The colour of the next words and signs, where a theme fills what lies under them.
+    std::optional<std::uint32_t> words;
+    std::uint32_t Ink()const{return words.value_or(style::Current().text);}
     std::uint32_t Accent()const{
         if(const auto own=style::Current().accent)return own;
         const auto text=state.value("accent",std::string{});
@@ -356,11 +360,13 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         }
         const auto& s=style::Current();
         if(s.textShadow&&UseGlass()&&look==Material::Liquid){auto shadow=rect;shadow.y+=1;canvas->Text(display,shadow,size,0x000000,alpha*.5f,bold,align);}
-        canvas->Text(display,rect,size,s.text,alpha,bold,align);
+        canvas->Raw(words.has_value());canvas->Text(display,rect,size,Ink(),alpha,bold,align);canvas->Raw(false);
     }
-    void Panel(WidgetRect rect,float radius,float alpha=.075f){const auto& s=style::Current();const bool veil=UseGlass()&&look==Material::Liquid;canvas->Rounded(rect,radius,veil?s.veil:s.ink,veil?s.veilAlpha:alpha*(s.row/.075f));}
+    void Panel(WidgetRect rect,float radius,float alpha=.075f){const auto& s=style::Current();
+        if(s.themed){canvas->Rounded(rect,radius,s.raised,alpha<.05f?.5f:1.f);return;}
+        const bool veil=UseGlass()&&look==Material::Liquid;canvas->Rounded(rect,radius,veil?s.veil:s.ink,veil?s.veilAlpha:alpha*(s.row/.075f));}
     void Glyph(const std::string& key,float x,float y,float alpha=1,int level=4){
-        auto& c=*canvas;const auto ink=style::Current().text;const auto line=[&](float a,float b,float d,float e,float thickness=1.6f){c.Line(x+a,y+b,x+d,y+e,ink,alpha,thickness);};
+        auto& c=*canvas;const auto ink=Ink();c.Raw(words.has_value());struct Usual{WidgetCanvas& c;~Usual(){c.Raw(false);}}usual{c};const auto line=[&](float a,float b,float d,float e,float thickness=1.6f){c.Line(x+a,y+b,x+d,y+e,ink,alpha,thickness);};
         if(key=="wifi"){
             for(int i=0;i<3;++i)c.AnnularSector(x+10,y+16,static_cast<float>(3+i*4),static_cast<float>(4.6+i*4),-45,90,ink,alpha*(level>=i+2?1.f:.28f));
             c.Ellipse({x+8.4f,y+14.4f,3.2f,3.2f},ink,alpha);
@@ -379,6 +385,16 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
     }
     void Tile(float x,float y,const std::string& key,const std::wstring& title,const std::wstring& subtitle,bool detail){
         const bool available=Available(key.c_str()),on=On(key);const float alpha=available?1.f:.45f;
+        if(style::Themed()){
+            const int index=key=="wifi"?0:key=="bluetooth"?1:key=="hotspot"?2:3;
+            const auto ink=theme_paint::Tile(*canvas,{x,y,165,72},index,on&&available,available,detail?38.f:0.f);
+            words=ink.icon;Glyph(key,x+22,y+26,alpha);
+            words=ink.title;Text(title,{x+62,y+14,detail?66.f:102.f,24},12.5f,alpha,true);
+            words=ink.text;Text(subtitle,{x+62,y+40,detail?64.f:100.f,18},11.f,alpha*.85f);
+            Hit({x,y,detail?127.f:165.f,72},key,!on,available);
+            if(detail){words=style::Current().tiles==style::Tiles::Blocks?std::optional<std::uint32_t>(0xffffff):ink.title;Glyph("right",x+136,y+26,1.f);Hit({x+127,y,38,72},"page",key);}
+            words.reset();return;
+        }
         if(on&&available)canvas->Rounded({x,y,165,72},style::Current().tile,Accent());else Panel({x,y,165,72},style::Current().tile);
         canvas->Ellipse({x+12,y+19,34,34},style::Current().ink,.10f*alpha);Glyph(key,x+19,y+26,alpha);
         Text(title,{x+56,y+14,detail?70.f:100.f,24},13.5f,alpha,true);
@@ -388,8 +404,9 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
             Hit({x+127,y,38,72},"page",key);}
     }
     // Every slider here runs from x=64 for 225 units: SetSlider counts on it.
-    void Track(float y,int value,float alpha){
+    void Track(float y,int value,float alpha,int index=0){
         const auto& s=style::Current();
+        if(s.themed){theme_paint::Slider(*canvas,{64,y,225,6},static_cast<float>(value)/100,index,alpha);return;}
         canvas->Rounded({64,y,225,6},3,s.ink,s.track*alpha);canvas->Rounded({64,y,225*value/100.f,6},3,Accent(),alpha);
         canvas->Ellipse({55+225*value/100.f,y-6,18,18},s.text,alpha<1?.6f:1);
     }
@@ -400,14 +417,15 @@ struct ControlCenterWindow::Impl : std::enable_shared_from_this<Impl> {
         Glyph(muted?"muted":glyph,28,y+10,available?1.f:.45f);
         if(!available){Text(std::string(key)=="volume"?T(L"Нет устройства вывода звука",L"No audio output"):T(L"Яркость экрана не регулируется",L"Brightness unavailable"),{62,y,280,40},12,.45f);return;}
         const int value=std::clamp(Value(key,info.value(std::string(key)=="volume"?"volume":"level",0)).get<int>(),0,100);
-        Track(y+17,value,1);
-Text(std::to_wstring(value)+L"%",{300,y,44,40},12,.7f,false,WidgetTextAlign::Right);
+        Track(y+17,value,1,std::string(key)=="volume"?0:1);
+        if(style::Current().meters==style::Meters::Segments&&style::Themed())words=style::Current().extra[0];
+Text(std::to_wstring(value)+L"%",{300,y,44,40},12,style::Themed()?1.f:.7f,false,WidgetTextAlign::Right);words.reset();
         Hit({55,y+3,243,34},std::string("slider:")+key,{},available);
         if(std::string(key)=="volume")Hit({20,y+4,32,32},"mute",!muted);
     }
     void Main(){
-        Text(T(L"Центр управления",L"Control center"),{16,16,96,32},15,1,true);Glyph("settings",329,22);Hit({322,16,34,32},"settings","home");
-        const auto wifi=Group("wifi");Panel({115,17,145,30},15,.08f);Text(settingsFailed?T(L"Не удалось открыть параметры",L"Settings unavailable"):state.value("ethernet",false)?T(L"Кабель",L"Ethernet"):Wide(wifi.value("ssid",std::string{})),{124,16,127,32},12,.8f);
+        Text(T(L"Центр управления",L"Control center"),{16,16,146,32},style::Themed()?14.f:15.f,1,true);Glyph("settings",329,22);Hit({322,16,34,32},"settings","home");
+        const auto wifi=Group("wifi");Panel({164,17,96,30},15,.08f);Text(settingsFailed?T(L"Не удалось открыть параметры",L"Settings unavailable"):state.value("ethernet",false)?T(L"Кабель",L"Ethernet"):Wide(wifi.value("ssid",std::string{})),{173,16,79,32},12,.8f);
         const auto battery=Group("battery");if(battery.value("available",false))Text(std::to_wstring(battery.value("percent",0))+L"%",{269,16,50,32},12,.75f);
         const auto sub=[&](const char* key){
             if(!fresh)return T(L"Читаем…",L"Loading…");
@@ -738,7 +756,7 @@ void ControlCenterWindow::SetEnglish(bool value){english=value;}
 void ControlCenterWindow::SetExtras(Extras extras){SharedExtras()=std::move(extras);}
 bool ControlCenterWindow::Create(HINSTANCE instance,HWND owner,RECT anchor,Material look,bool show,dock::Edge edge){
     if(impl_){impl_->Destroy();impl_.reset();}
-    auto state=std::make_shared<Impl>();state->instance=instance;state->owner=owner;state->anchor=anchor;state->edge=edge;state->look=look;state->worker=worker_?worker_:SharedWorker();
+    auto state=std::make_shared<Impl>();state->instance=instance;state->owner=owner;state->anchor=anchor;state->edge=edge;state->look=style::Themed()?Material::Acrylic:look;state->worker=worker_?worker_:SharedWorker();
     state->bluetoothWorker=worker_?bluetoothWorker_:SharedBluetoothWorker();
     WNDCLASSEXW wc{sizeof(wc)};wc.hInstance=instance;wc.lpfnWndProc=Impl::Proc;wc.lpszClassName=kClass;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     state->openSettings=openSettings_;
@@ -756,7 +774,7 @@ bool ControlCenterWindow::Prewarm(HINSTANCE instance,HWND owner,Material look){
 bool ControlCenterWindow::Toggle(HINSTANCE instance,HWND owner,RECT anchor,Material look,dock::Edge edge){
     if(IsOpen()){Close();return true;}
     if(GetTickCount64()-lastDismiss.load()<350)return true;
-    if(impl_&&impl_->window&&impl_->owner==owner&&impl_->look==look){impl_->anchor=anchor;impl_->edge=edge;return impl_->Show();}
+    if(impl_&&impl_->window&&impl_->owner==owner&&impl_->look==(style::Themed()?Material::Acrylic:look)){impl_->anchor=anchor;impl_->edge=edge;return impl_->Show();}
     return Create(instance,owner,anchor,look,true,edge);
 }
 void ControlCenterWindow::Close(){if(impl_)impl_->Close();}

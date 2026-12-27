@@ -1,15 +1,20 @@
 #include "core/tools/activity.h"
+#include "core/tools/agents.h"
 #include "core/tools/ai_limits.h"
 #include "core/tools/calculator.h"
 #include "core/tools/key_machine.h"
 #include "core/tools/line_edit.h"
 #include "core/tools/match.h"
+#include "core/tools/phrases.h"
 #include "core/tools/quick_event.h"
+#include "core/tools/racing.h"
+#include "core/tools/reading.h"
 #include "core/tools/search_results.h"
 #include "core/tools/sign_in_code.h"
 #include "core/tools/toast_text.h"
 #include "core/tools/tools_preferences.h"
 #include "core/tools/window_order.h"
+#include "core/tools/workspaces.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -182,4 +187,69 @@ static void Windows() {
     const auto five = LayCards(5, 1000, 700, 232, 186, 12); CHECK(five.columns == 3 && five.rows == 2);
     const auto many = LayCards(99, 1000, 700, 232, 186, 12); CHECK(many.columns == 4 && many.rows == 3); CHECK(LayCards(3, 10, 10, 232, 186, 12).Page() == 1);
 }
-int main() { Windows(); Searching(); Toasts(); Editing(); Preferences(); Codes(); Sums(); Events(); Matching(); Limits(); Keys(); Activity(); }
+static void Agents() {
+    const auto hook = [](const char* agent, const char* json, std::int64_t at) { return ReadAgentHook(agent, json, at); };
+    const auto start = hook("claude", R"({"session_id":"a","cwd":"C:\\Work\\uyut-desktop\\","transcript_path":"t.jsonl","hook_event_name":"UserPromptSubmit","prompt":"secret"})", 100);
+    CHECK(start && start->state == AgentState::Working && start->folder == "uyut-desktop" && start->text.empty() && start->transcript == "t.jsonl");
+    const auto done = hook("claude", R"({"session_id":"a","cwd":"/x/uyut","hook_event_name":"Stop","last_assistant_message":"\n## **Готово**: `всё` собрано\nещё"})", 200);
+    CHECK(done && done->state == AgentState::Done && done->text == "Готово: всё собрано");
+    CHECK(hook("claude", R"({"session_id":"a","hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission to use Bash"})", 1)->state == AgentState::Waiting);
+    CHECK(hook("claude", R"({"session_id":"a","hook_event_name":"Notification","message":"Claude needs your permission to use Bash"})", 1)->state == AgentState::Waiting);
+    CHECK(!hook("claude", R"({"session_id":"a","hook_event_name":"Notification","notification_type":"idle_prompt","message":"Claude is waiting"})", 1));
+    CHECK(!hook("claude", R"({"session_id":"a","agent_id":"b","hook_event_name":"Stop"})", 1)); CHECK(!hook("claude", "[]", 1)); CHECK(!hook("claude", R"({"hook_event_name":"Stop"})", 1));
+    const auto ask = hook("codex", R"({"session_id":"c","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"npm publish"}})", 300);
+    CHECK(ask && ask->state == AgentState::Waiting && ask->text == "npm publish");
+    const std::string longer(300, 'x'); const auto cut = hook("claude", ("{\"session_id\":\"a\",\"hook_event_name\":\"Stop\",\"last_assistant_message\":\"" + longer + "\"}").c_str(), 1); CHECK(cut->text.size() == 203);
+    const auto again = DecodeAgentEvent(EncodeAgentEvent(*done)); CHECK(again && again->text == done->text && again->state == AgentState::Done && again->at == 200); CHECK(!DecodeAgentEvent("{}"));
+    const std::string meta = R"({"timestamp":"x","type":"session_meta","payload":{"id":"c","cwd":"D:\\site","source":"cli"}})";
+    const std::string go = "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"1\"}}\n", end = "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"last_agent_message\":\"Done it\"}}\n";
+    CHECK(ReadCodexSession(meta, go, 5)->state == AgentState::Working); CHECK(ReadCodexSession(meta, go + end, 5)->text == "Done it"); CHECK(ReadCodexSession(meta, go + end + go, 5)->state == AgentState::Working);
+    CHECK(ReadCodexSession(meta, "cut\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"turn_aborted\"}}", 5)->state == AgentState::Gone); CHECK(ReadCodexSession(meta, "", 5)->folder == "site");
+    CHECK(!ReadCodexSession(R"({"type":"session_meta","payload":{"id":"s","source":{"subagent":"review"}}})", go, 5));
+    CHECK(ClaudeInterrupted(R"({"type":"user","message":"[Request interrupted by user for tool use]"})")); CHECK(!ClaudeInterrupted("[Request interrupted by user]\n{\"type\":\"assistant\"}")); CHECK(!ClaudeInterrupted("x"));
+    AgentBoard board; CHECK(!board.Take(*start)); CHECK(board.Shown("claude", 110)->state == AgentState::Working);
+    CHECK(board.Take(*done)->text == done->text); CHECK(!board.Take(*done)); CHECK(!board.Take(*start)); CHECK(board.Shown("claude", 210)->state == AgentState::Done); CHECK(!board.Shown("claude", 2000)); CHECK(!board.Shown("codex", 210));
+    // Two sources for one session: the file neither undoes what a hook said nor says it twice.
+    AgentEvent file; file.agent = "codex"; file.session = "c"; file.file = true; file.state = AgentState::Working; file.at = 290; CHECK(!board.Take(file));
+    CHECK(board.Take(*ask)); file.at = 301; CHECK(!board.Take(file)); CHECK(board.Shown("codex", 301)->state == AgentState::Waiting);
+    file.at = 310; CHECK(!board.Take(file)); CHECK(board.Shown("codex", 311)->state == AgentState::Working);
+    file.state = AgentState::Done; file.at = 320; CHECK(board.Take(file)); file.state = AgentState::Working; file.at = 322; CHECK(!board.Take(file)); CHECK(board.Shown("codex", 322)->state == AgentState::Done);
+    AgentBoard late; CHECK(!late.Take(*done, true)); CHECK(late.All().size() == 1); CHECK(late.Tidy(200 + 700)); CHECK(late.All().empty());
+    CHECK(!board.Take(*hook("claude", R"({"session_id":"a","hook_event_name":"SessionEnd"})", 400))); CHECK(!board.Shown("claude", 401));
+    AgentBoard asked; asked.Take(*ask); asked.Touched("codex", "c", 301); CHECK(asked.Shown("codex", 302)->state == AgentState::Waiting); asked.Touched("codex", "c", 305); CHECK(asked.Shown("codex", 306)->state == AgentState::Working);
+}
+static void Phrases() {
+    CHECK(ValidPhraseKey(L";адрес")); CHECK(ValidPhraseKey(L"ад.")); CHECK(!ValidPhraseKey(L"адрес")); CHECK(!ValidPhraseKey(L";")); CHECK(!ValidPhraseKey(L"; а"));
+    PhraseMatcher m; m.SetKeys({L";адрес", L";ад", L"--"}); const auto type = [&](const wchar_t* text) { std::optional<std::size_t> out; for (; *text; ++text) out = m.Feed(*text); return out; };
+    CHECK(type(L"привет ;ад") == std::optional<std::size_t>(1)); CHECK(m.Held().empty()); CHECK(!type(L"обычный текст")); CHECK(m.Held().empty()); CHECK(type(L";;ад") == std::optional<std::size_t>(1));
+    m.SetKeys({L";адрес"}); CHECK(!type(L";адп")); CHECK(m.Held().empty()); CHECK(!type(L";адх")); type(L";адр"); m.Feed(L'к'); CHECK(m.Held().empty()); type(L";адр"); m.Back(); CHECK(m.Held() == L";ад"); CHECK(type(L"рес") == std::optional<std::size_t>(0));
+    type(L";адр"); m.Reset(); CHECK(!type(L"ес"));
+    const std::vector<Phrase> all{{L";адрес", L"Махачкала\nул. 1 \"а\""}, {L";ok", L"x"}}; const auto read = DecodePhrases(EncodePhrases({all[0]})); CHECK(read.size() == 1 && read[0] == all[0]); CHECK(DecodePhrases("x").empty());
+    CHECK(DecodePhrases(R"({"phrases":[{"key":"слово","text":"a"},{"key":";a","text":""},{"key":";b","text":"1"},{"key":";b","text":"2"}]})").size() == 1);
+    CHECK(FillPhrase(L"от {дата}, {time}, {дата}", 2026, 12, 7, 9, 5) == L"от 07.12.2026, 09:05, 07.12.2026");
+}
+static void Workspaces() {
+    CHECK(ValidWorkspaceName("Работа")); CHECK(!ValidWorkspaceName("")); CHECK(!ValidWorkspaceName(" a")); CHECK(!ValidWorkspaceName("a\nb"));
+    Workspace one; one.id = "1"; one.name = "Работа"; one.closeOthers = true; one.windows.push_back({"C:\\a.exe", "A", "\\\\.\\DISPLAY1", {0, 0, .5, 1}, true});
+    const auto read = DecodeWorkspaces(EncodeWorkspaces({one, one})); CHECK(read.size() == 1 && read[0].name == one.name && read[0].closeOthers && read[0].windows[0].maximized && read[0].windows[0].place == one.windows[0].place);
+    CHECK(DecodeWorkspaces("[]").empty()); CHECK(DecodeWorkspaces(R"({"workspaces":[{"id":"1","name":"a","windows":[]},5]})").empty());
+    const Box small{0, 0, 1000, 700}, big{1000, 100, 3000, 1500}; const auto part = PlaceIn({100, 70, 600, 420}, small); const auto there = PlaceOn(part, big);
+    CHECK(there.left == 1200 && there.top == 240 && there.right == 2200 && there.bottom == 940); const auto out = PlaceOn({-.5, .9, .5, 1.9}, small); CHECK(out.left == 0 && out.bottom == 700 && out.right == 1000);
+    CHECK((MatchWindows({"C:\\A.exe", "c:\\a.exe", "b"}, {"x", "c:\\a.exe", "B"}) == std::vector<int>{1, -1, 2}));
+    WallpaperClock clock; CHECK(SlotAt(clock, 10, 7 * 60).night && SlotAt(clock, 10, 7 * 60).number == SlotAt(clock, 9, 23 * 60).number); CHECK(!SlotAt(clock, 10, 8 * 60).night); CHECK(SlotAt(clock, 10, 20 * 60).number == 21);
+    clock.dayStart = 6 * 60; clock.nightStart = 30; CHECK(!SlotAt(clock, 5, 10).night); CHECK(SlotAt(clock, 5, 60).night); CHECK(!SlotAt(clock, 5, 12 * 60).night); CHECK(SlotAt(clock, 6, 10).number == SlotAt(clock, 5, 800).number);
+}
+static void Racing() {
+    CHECK(RaceTime("1970-01-02", "01:30:00Z") == 91800); CHECK(!RaceTime("2026-13-01", "")); CHECK(!RaceTime("", ""));
+    const auto season = ReadSeason(R"({"MRData":{"RaceTable":{"season":"2026","Races":[{"round":"2","raceName":"Chinese Grand Prix","Circuit":{"Location":{"locality":"Shanghai"}},"date":"2026-03-15","time":"07:00:00Z","Sprint":{"date":"2026-03-14","time":"03:00:00Z"}},
+        {"round":"1","raceName":"Australian Grand Prix","date":"2026-03-08","time":"04:00:00Z","Qualifying":{"date":"2026-03-07","time":"05:00:00Z"}}]}}})");
+    CHECK(season.year == 2026 && season.races.size() == 2 && season.races[0].round == 1 && season.races[0].qualifying && season.races[1].sprint); const auto first = season.races[0].start;
+    CHECK(NextRace(season, first + 3600)->round == 1); CHECK(NextRace(season, first + 8000)->round == 2); CHECK(!NextRace(season, first + 30 * 86400)); CHECK(RaceName(season.races[1], false) == L"Гран-при Китая"); CHECK(ReadSeason("x").races.empty());
+    const auto table = ReadStandings(R"({"MRData":{"StandingsTable":{"StandingsLists":[{"season":"2026","round":"23","DriverStandings":[{"position":"1","points":"442.5","Driver":{"driverId":"antonelli","familyName":"Antonelli"},"Constructors":[{"name":"Mercedes"}]},{"points":"3","Driver":{"driverId":"new","familyName":"Néw"}}]}]}}})");
+    CHECK(table.drivers.size() == 2 && table.drivers[1].place == 2 && table.drivers[0].team == "Mercedes"); CHECK(DriverName(table.drivers[0], false) == L"Антонелли" && DriverName(table.drivers[1], false) == L"Néw"); CHECK(PointsText(442.5) == L"442.5" && PointsText(3) == L"3");
+    CHECK(TimeUntil(100, 200, false) == L"идёт сейчас"); CHECK(TimeUntil(86400 * 3 + 4 * 3600, 0, false) == L"3 дня 4 ч"); CHECK(TimeUntil(86400 * 71, 0, false) == L"71 день"); CHECK(TimeUntil(86400 * 12, 0, false) == L"12 дней"); CHECK(TimeUntil(7800, 0, false) == L"2 ч 10 мин"); CHECK(TimeUntil(59, 0, true) == L"1 min");
+}
+static void Reading() {
+    CHECK(BestReading({L"npHBeT, KaK nena 3aBTpa", L"Привет, как дела завтра"}) == L"Привет, как дела завтра"); CHECK(BestReading({L"const value = 5", L"сопзt vа1uе = 5"}) == L"const value = 5"); CHECK(BestReading({L"", L"12:30"}) == L"12:30"); CHECK(BestReading({}).empty());
+}
+int main() { Agents(); Phrases(); Workspaces(); Racing(); Reading(); Windows(); Searching(); Toasts(); Editing(); Preferences(); Codes(); Sums(); Events(); Matching(); Limits(); Keys(); Activity(); }

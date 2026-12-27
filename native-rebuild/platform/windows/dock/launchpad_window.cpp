@@ -1,3 +1,5 @@
+#include "platform/windows/widget_ui/widget_corner.h"
+#include "platform/windows/widget_ui/style.h"
 #include "core/localization/localization.h"
 #include "platform/windows/material/acrylic_background.h"
 #include "platform/windows/dock/launchpad_window.h"
@@ -300,7 +302,7 @@ struct LaunchpadWindow::Impl {
     int panelScale=100,iconScale=100;RECT dockAnchor{};
     bool maximized = false;
     bool Full() const { return MaximizeAvailable && maximized && !compact; }
-    float Radius() const { return Full() ? 0.f : CornerRadius; }
+    float Radius() const { return Full() ? 0.f : style::Themed() ? style::Current().window : CornerRadius; }
     DockSpring presence, spreadX{1, 0}, spreadY{1, 0};
     DockSpring collectionExpand;
     WidgetRect collectionFrom;
@@ -1120,7 +1122,7 @@ struct LaunchpadWindow::Impl {
         FlushDragDiagnostics();
         frosted = nextFrosted;
         transparent = nextTransparent;
-        acrylic = nextAcrylic;
+        acrylic = nextAcrylic || (style::Themed() && !nextTransparent);
         if ((transparent || acrylic) && material.State() != WidgetMaterialState::Detached) material.Detach();
         dockEdge = edge;
         BOOL animate = TRUE;
@@ -1418,8 +1420,8 @@ struct LaunchpadWindow::Impl {
         if (collectionView && !compact) {
             if (collectionSharp) canvas->ImageFrame(collectionSharp, {0, 0, width, height}, 1 - alpha);
             if (collectionBackground) canvas->ImageFrame(collectionBackground, {0, 0, width, height}, alpha);
-            else canvas->Rounded({0, 0, width, height}, Radius(), 0x07111f, .72f);
-            canvas->Rounded({0, 0, width, height}, Radius(), 0x000000, .34f * alpha);
+            else canvas->Rounded({0, 0, width, height}, Radius(), style::Themed() ? style::Current().panel : 0x07111f, .72f);
+            canvas->Rounded({0, 0, width, height}, Radius(), style::Themed() ? style::Current().panel : 0x000000, (style::Themed() ? .8f : .34f) * alpha);
         }
         canvas->Rounded({0, 0, width * s, height * s}, Radius() * s, 0xffffff, 1.f / 255);
         const auto field = R(layout.search);
@@ -2227,6 +2229,7 @@ struct LaunchpadWindow::Impl {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if (!self) return DefWindowProcW(hwnd, message, w, l);
+        if (message == widget_corner::Message()) { if (self->visible) self->Paint(); return 0; }
         switch (message) {
         case WM_CANCELMODE:
             if(window_layer::Suppressed(hwnd)) {
@@ -2321,7 +2324,7 @@ struct LaunchpadWindow::Impl {
         case WM_CTLCOLOREDIT:
             if (self->search && reinterpret_cast<HWND>(l) == self->search) {
                 const auto dc = reinterpret_cast<HDC>(w);
-                SetTextColor(dc, RGB(255, 255, 255));
+                { const auto ink = style::Tone(0xffffff); SetTextColor(dc, RGB((ink >> 16) & 255, (ink >> 8) & 255, ink & 255)); }
                 SetBkColor(dc, self->matte);
                 SetDCBrushColor(dc, self->matte);
                 return reinterpret_cast<LRESULT>(GetStockObject(DC_BRUSH));
@@ -2568,6 +2571,7 @@ void LaunchpadWindow::SetFrosted(bool frosted) { SetMaterial(frosted, false); }
 void LaunchpadWindow::SetMaterial(bool frosted, bool transparent, bool acrylic) {
     impl_->frosted = frosted;
     impl_->transparent = transparent;
+    acrylic = acrylic || (style::Themed() && !transparent);
     impl_->acrylic = acrylic;
     if(!acrylic && impl_->window) ForgetAcrylicWindow(impl_->window);
     if (transparent || acrylic) {

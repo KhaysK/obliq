@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/shown_material.h"
 #include "core/localization/localization.h"
 #include "platform/windows/calendar/native_calendar_window.h"
 #include "platform/windows/material/acrylic_foreground.h"
@@ -80,7 +81,7 @@ bool NativeCalendarWindow::Start(bool preservePosition) {
     WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.hInstance=instance_;wc.lpfnWndProc=WindowProc;wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=kClass;
     if(!RegisterClassExW(&wc)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){renderer_.reset();return false;}
     const auto& profile=*preferences_.Active();
-    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,kClass,L"Lume Calendar",WS_POPUP,profile.x,profile.y,1,1,nullptr,nullptr,instance_,this);
+    window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW,kClass,L"Obliq Calendar",WS_POPUP,profile.x,profile.y,1,1,nullptr,nullptr,instance_,this);
     if(!window_){renderer_.reset();return false;}
     if(!window_layer::Register(window_,window_layer::Kind::Desktop)){Stop();return false;}
     SetPropW(window_,lume::window_ids::DesktopWidgetProp,reinterpret_cast<HANDLE>(1));SetPropW(window_,widget_snap::Capability,reinterpret_cast<HANDLE>(1));dpi_=GetDpiForWindow(window_);if(!dpi_)dpi_=96;
@@ -145,7 +146,7 @@ bool NativeCalendarWindow::Paint() {
     if(view_.cellScrollMonth!=model_.BrowseAnchor()){view_.cellScroll={};view_.cellScrollMonth=model_.BrowseAnchor();}
     view_.pickerVisible=picker_.IsOpen();auto renderState=view_;renderState.alignedEdges|=remoteEdges_;renderState.glassScope=glassScope_;
     renderState.weather=weather_;
-    const auto selection=preferences_.MaterialChoice();
+    const auto selection=ShownMaterial(preferences_);
     const bool acrylic=selection==calendar::Material::Acrylic;
     renderState.materialReady=(selection==calendar::Material::LiquidGlass||
         selection==calendar::Material::FrostedGlass)&&material_.State()==WidgetMaterialState::Ready;
@@ -182,7 +183,7 @@ bool NativeCalendarWindow::Paint() {
 void NativeCalendarWindow::UpdateMaterial() {
     if(!window_||stopping_)return;
     // The "plain" material draws its own opaque panel.
-    const auto selection=preferences_.MaterialChoice();
+    const auto selection=ShownMaterial(preferences_);
     if(selection!=calendar::Material::LiquidGlass&&selection!=calendar::Material::FrostedGlass){
         if(material_.State()!=WidgetMaterialState::Detached)material_.Detach();
         return;
@@ -401,10 +402,10 @@ LRESULT CALLBACK NativeCalendarWindow::WindowProc(HWND w,UINT message,WPARAM wp,
     switch(message) {
     case LumeMaterialStatusChangedMessage:{self->Paint();const auto callback=self->onMaterialChanged_;if(callback)callback();return 0;}
     case LumeAcrylicChangedMessage:
-        if(self->preferences_.MaterialChoice()==calendar::Material::Acrylic)self->Paint();
+        if(ShownMaterial(self->preferences_)==calendar::Material::Acrylic)self->Paint();
         return 0;
     case WM_MOVE:
-        if(self->dragging_&&self->preferences_.MaterialChoice()==calendar::Material::Acrylic&&IsWindowVisible(w))
+        if(self->dragging_&&ShownMaterial(self->preferences_)==calendar::Material::Acrylic&&IsWindowVisible(w))
             self->Paint();
         break;
     case widget_snap::CancelMessage:{
@@ -451,7 +452,7 @@ LRESULT CALLBACK NativeCalendarWindow::WindowProc(HWND w,UINT message,WPARAM wp,
     case WM_TIMECHANGE:self->RefreshToday();return 0;
     case WM_POWERBROADCAST:if(wp==PBT_APMRESUMEAUTOMATIC||wp==PBT_APMRESUMESUSPEND)self->RefreshToday();return TRUE;
     case WM_SETTINGCHANGE:
-        if(wp==SPI_SETDESKWALLPAPER&&self->preferences_.MaterialChoice()==calendar::Material::Acrylic)
+        if(wp==SPI_SETDESKWALLPAPER&&ShownMaterial(self->preferences_)==calendar::Material::Acrylic)
             InvalidateAcrylicWallpaper();
         // Taskbar resized, moved or set to auto-hide: stay in the new work area.
         if(wp==SPI_SETWORKAREA){const auto confirmed=self->confirmedBounds_;if(self->ApplyBounds(true,confirmed?&*confirmed:nullptr))self->confirmedBounds_=self->CurrentBounds();}

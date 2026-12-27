@@ -392,7 +392,7 @@ export function validHostMessage(m) {
     (!Object.hasOwn(m,"generation") || integerIn(m.generation,1,0xffffffff));
   if (m.type === "window") return typeof m.fullscreen === "boolean";
   if (m.type === "navigate") return m.page === "applicationSettings"
-    ? exactKeys(m,["version","type","page","section"]) && ["general","performance","user","autostart","diagnostics","support","about"].includes(m.section)
+    ? exactKeys(m,["version","type","page","section"]) && ["general","themes","performance","user","autostart","diagnostics","support","about"].includes(m.section)
     : m.page==='dynamicIsland'?exactKeys(m,['version','type','page'],['section'])&&
       (!Object.hasOwn(m,'section')||m.section==='notifications'||islandStyleWidgets.includes(m.section))
     : m.page==='radial'?exactKeys(m,['version','type','page'],['section'])&&

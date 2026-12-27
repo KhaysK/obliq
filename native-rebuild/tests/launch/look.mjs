@@ -45,6 +45,15 @@ const send = (...parts) => run(`const {createBridge}=await import('./bridge.js')
 const text = () => run('return document.body.innerText');
 const check = async where => { const t = await text(); if (foreign.test(t)) throw new Error(`Foreign text on ${where}: ${t.match(/[^\n]*[\u3400-\u9fff][^\n]*/)}`); };
 
+if (step.startsWith('theme-')) {
+  const value = step.slice('theme-'.length);
+  // As a person does it: the settings, Themes, a click on the picture.
+  await run(`document.querySelector('[data-titlebar-settings]').click()`); await pause(1200);
+  await run(`document.querySelector('button[data-settings-section="themes"]').click()`); await pause(800);
+  await run(`document.querySelector('[data-theme-choice="${value}"]').click()`); await pause(3000);
+  const put = await run('return document.documentElement.dataset.wholeTheme||"dark-violet"');
+  if (put !== value) throw new Error(`Asked for ${value}, got ${put}`);
+}
 if (step === 'library') {
   await run(`document.querySelector('[data-view="wallpaperLocal"]').click()`);
   let titles = [];
@@ -170,6 +179,8 @@ if (step === 'site') {
   await pause(8000);
   console.log('Site:', await ask('location.href+" | "+document.title'));
   await shot('sait.png');
+  // The site sometimes asks this rented computer to prove that it is a person. That says nothing about the program.
+  if (/just a moment/i.test(await ask('document.title'))) { console.log('The site did not let the check in'); site.close(); socket.onclose = null; process.exit(0); }
   // Leaving the site is refused, a wallpaper of the site opens.
   await ask(`location.href='https://example.com/'`); await pause(3000);
   const stayed = await ask('location.host');
@@ -219,6 +230,19 @@ if (step === 'tools-on') {
   await picture('ekran-tools.png'); await run(`document.querySelector('.settings-body')?.lastElementChild?.scrollIntoView()`); await pause(400); await picture('ekran-tools-2.png');
   await run(`document.querySelector('[data-tab="details"]')?.click()`); await pause(400); await picture('ekran-tools-3.png'); await check('tools');
 }
+const want = (state, what, ok) => { if (state.error || !ok) throw new Error(`${what}: ${JSON.stringify(state)}`); };
+if (step === 'tools-more') {
+  let state = await tools('codex', {value: true}); want(state, 'codex', state.codex === 'on');
+  state = await tools('phrase', {key: ';zz', text: 'Hello {date}\nsecond line', old: ''}); want(state, 'phrase', state.phrases.length === 1);
+  state = await tools('set', {key: 'clockDay', value: 'included-dunes'}); state = await tools('set', {key: 'clockNight', value: 'included-dunes'});
+  state = await tools('set', {key: 'wallpaperClock', value: true}); want(state, 'clock', state.on.wallpaperClock); await pause(4000);
+  state = await tools('set', {key: 'wallpaperClock', value: false});
+  state = await tools('set', {key: 'formulaWidget', value: true}); want(state, 'formula', state.formulaWidget);
+  await run(`document.querySelector('[data-view="desktopBeauty"]')?.click()`); await pause(500); await run(`document.querySelector('[data-open="tools"]')?.click()`); await pause(900);
+  for (const tab of ['phrases', 'workspaces']) { await run(`document.querySelector('[data-tab="${tab}"]')?.click()`); await pause(500); await picture(`ekran-tools-${tab}.png`); }
+}
+if (step === 'set-save') { const state = await tools('workspaceSave', {name: 'Desk'}); want(state, 'workspace', state.workspaces.length === 1); console.log('Workspace:', JSON.stringify(state.workspaces)); }
+if (step === 'set-open') { const {workspaces} = await tools('phraseRemove', {key: 'none'}); want({}, 'nothing remembered', workspaces?.length === 1); await tools('workspaceOpen', {id: workspaces[0].id}); }
 if (step === 'tools-island') { console.log(await send('dynamicIsland', 'expand')); await pause(3000); }
 if (step === 'tools-off') {
   const state = await tools('claude', {value: false}); console.log('Tools:', JSON.stringify(state));

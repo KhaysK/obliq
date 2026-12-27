@@ -77,6 +77,7 @@ void ColorPicker::Follow() {
     auto& c = *canvas_; const auto& s = style::Current();
     if (!c.Begin(Width, Height, dpi)) return;
     c.Rounded({0, 0, Width, Height}, s.item, s.panel, .98f);
+    c.Raw(true);  // From here on true colours, whatever theme is on.
     for (int y = 0; y < Cells; ++y) for (int x = 0; x < Cells; ++x)
         c.Rounded({Margin + static_cast<float>(x * Cell), Margin + static_cast<float>(y * Cell), Cell + .5f, Cell + .5f}, 0, pixels[static_cast<std::size_t>(y * Cells + x)] & 0xffffff);
     const float mid = Margin + static_cast<float>(Cells / 2 * Cell);
@@ -87,6 +88,7 @@ void ColorPicker::Follow() {
     }
     wchar_t text[16]{}; swprintf(text, 16, L"#%06X", color_);
     c.Rounded({Margin, Side + Margin + 9, 18, 18}, 5, color_);
+    c.Raw(false);
     c.Text(text, {Margin + 26, Side + Margin + 6, Side - 26, 24}, 14, s.text, 1, true);
     WidgetBitmap frame; if (!c.Finish(frame)) return;
     const LONG gap = MulDiv(22, static_cast<int>(dpi), 96), w = static_cast<LONG>(frame.width), h = static_cast<LONG>(frame.height);

@@ -17,6 +17,7 @@ inline bool IsGlassMaterialSelection(ui::PageCommand command) noexcept {
     case C::MomentsLiquidGlass: case C::MomentsFrostedGlass:
     case C::ScreenTimeLiquidGlass: case C::ScreenTimeFrostedGlass:
     case C::GitHubLiquidGlass: case C::GitHubFrostedGlass:
+    case C::FormulaLiquidGlass: case C::FormulaFrostedGlass:
     case C::WeatherLiquidGlass: case C::WeatherFrostedGlass:
     case C::OrganizerLiquidGlass: case C::OrganizerFrostedGlass:
     case C::RadialLiquidGlass: case C::RadialFrostedGlass:
@@ -33,7 +34,7 @@ inline bool IsMaterialSelection(ui::PageCommand command) noexcept {
     case C::CalendarAcrylic: case C::TodayTodoAcrylic: case C::ClockMaterialAcrylic:
     case C::WeatherAcrylic: case C::PerformanceAcrylic:
     case C::OrganizerAcrylic: case C::PomodoroAcrylic: case C::CountdownAcrylic:
-    case C::ScreenTimeAcrylic: case C::GitHubAcrylic: case C::MomentsAcrylic: case C::DockAcrylic: case C::IslandMaterialAcrylic:
+    case C::ScreenTimeAcrylic: case C::GitHubAcrylic: case C::FormulaAcrylic: case C::MomentsAcrylic: case C::DockAcrylic: case C::IslandMaterialAcrylic:
     case C::RadialAcrylic:
         return true;
     default: break;
@@ -43,7 +44,7 @@ inline bool IsMaterialSelection(ui::PageCommand command) noexcept {
         command == C::CalendarMaterialNone || command == C::PerformanceMaterialNone ||
         command == C::WeatherMaterialNone || command == C::OrganizerMaterialNone || command == C::RadialMaterialNone ||
         command == C::TodayTodoMaterialNone || command == C::PomodoroMaterialNone || command == C::CountdownMaterialNone ||
-        command == C::MomentsMaterialNone || command == C::ScreenTimeMaterialNone || command == C::GitHubMaterialNone;
+        command == C::MomentsMaterialNone || command == C::ScreenTimeMaterialNone || command == C::GitHubMaterialNone || command == C::FormulaMaterialNone;
 }
 inline bool ShouldRequestMaterialCaptureAccess(ui::PageCommand command, bool verification, int access) noexcept {
     return !verification && IsGlassMaterialSelection(command) && access == MaterialCaptureAccessPromptRequired;

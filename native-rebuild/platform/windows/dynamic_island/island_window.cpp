@@ -1,3 +1,4 @@
+#include "platform/windows/widget_ui/widget_corner.h"
 #include "core/localization/localization.h"
 #include "platform/windows/dynamic_island/island_window.h"
 #include "platform/windows/dynamic_island/compact_widgets.h"
@@ -338,15 +339,19 @@ struct IslandWindow::Impl {
     };
     std::optional<Notice> notice;
     IslandSignals signals;
-    bool Watched() const { return signals.microphone || signals.camera; }
+    bool Watched() const { return signals.microphone || signals.camera || signals.muted || signals.waiting; }
     // The dots get a lane of their own at the right end of the capsule.
-    float SignalLane() const { return Watched() ? 14.f : 0.f; }
+    int SignalCount() const { return (signals.microphone || signals.muted) + signals.camera + signals.waiting; }
+    float SignalLane() const { return Watched() ? SignalCount() > 2 ? 23.f : 14.f : 0.f; }
     void SignalDots(float w, float h, float alpha) {
         if (!Watched() || alpha <= .01f) return;
         const auto& s = style::Current(); const float x = w - 17, cy = h / 2;
-        const bool both = signals.microphone && signals.camera;
-        if (signals.microphone) canvas->Ellipse({x, cy - (both ? 7.5f : 3), 6, 6}, s.microphone, alpha);
-        if (signals.camera) canvas->Ellipse({x, cy + (both ? 1.5f : -3), 6, 6}, s.camera, alpha);
+        std::uint32_t dots[3]{}; int count = 0;
+        if (signals.muted) dots[count++] = s.danger; else if (signals.microphone) dots[count++] = s.microphone;
+        if (signals.camera) dots[count++] = s.camera;
+        if (signals.waiting) dots[count++] = s.focus;
+        // One in the middle, two above each other, the third beside them.
+        for (int i = 0; i < count; ++i) canvas->Ellipse({x - (i == 2 ? 9 : 0), cy + (count == 1 || i == 2 ? -3 : i ? 1.5f : -7.5f), 6, 6}, dots[i], alpha);
     }
     static constexpr int LimitsHit = 160;
     WidgetRect limitsArea{};
@@ -356,15 +361,16 @@ struct IslandWindow::Impl {
         if (signals.limits.empty()) return;
         const auto& s = style::Current(); float right = w - 18;
         for (auto limit = signals.limits.rbegin(); limit != signals.limits.rend(); ++limit) {
-            const auto value = std::to_wstring(limit->used) + L"%"; const auto& name = limit->name;
+            const auto value = limit->state + (limit->used < 0 ? L"" : (limit->state.empty() ? L"" : L" ") + std::to_wstring(limit->used) + L"%"); const auto& name = limit->name;
             const float valueWidth = canvas->MeasureText(value, 11.5f, WidgetTextWeight::Semibold), nameWidth = canvas->MeasureText(name, 11.5f, WidgetTextWeight::Normal);
             if (right - valueWidth - nameWidth - 22 < left) break;
-            const auto color = limit->used >= 90 ? s.danger : limit->used >= 70 ? s.warning : s.text;
-            canvas->Text(value, {right - valueWidth, 5, valueWidth + 2, 18}, 11.5f, color, .95f * alpha, WidgetTextWeight::Semibold);
+            const auto color = limit->used >= 90 ? s.danger : limit->used >= 70 ? s.warning : s.text, stateColor = limit->state.empty() || !limit->tint ? color : limit->tint;
+            canvas->Text(value, {right - valueWidth, 5, valueWidth + 2, 18}, 11.5f, stateColor, .95f * alpha, WidgetTextWeight::Semibold);
             canvas->Text(name, {right - valueWidth - nameWidth - 4, 5, nameWidth + 2, 18}, 11.5f, s.text, (hoverHit == LimitsHit ? .9f : .6f) * alpha, WidgetTextWeight::Normal);
             const float from = right - valueWidth - nameWidth - 4;
             // A ring that fills up, so that it reads without reading.
-            canvas->AnnularSector(from - 11, 14, 4, 6, 0, 360, s.ink, s.track * alpha);
+            if (limit->used < 0) canvas->Ellipse({from - 14, 11, 6, 6}, stateColor, alpha);
+            else canvas->AnnularSector(from - 11, 14, 4, 6, 0, 360, s.ink, s.track * alpha);
             if (limit->used > 0) canvas->AnnularSector(from - 11, 14, 4, 6, 0, 3.6f * static_cast<float>(std::min(limit->used, 100)), color, alpha);
             right = from - 32;
         }
@@ -382,6 +388,13 @@ struct IslandWindow::Impl {
         case IslandGlyph::Timer: c.AnnularSector(cx, cy + 1, 6.6f, 8.4f, 0, 360, 0xffffff, alpha); line(0, 1, 0, -3); line(0, 1, 3, 2.4f); line(-2, -9.6f, 2, -9.6f); break;
         case IslandGlyph::Color: line(-7, 7, 1.5f, -1.5f, 3); line(-1, -5, 5, 1, 2.4f); c.Ellipse({cx + 1.5f, cy - 8.5f, 7, 7}, 0xffffff, alpha); break;
         case IslandGlyph::Copied: line(-6.5f, .5f, -2, 5, 2.2f); line(-2, 5, 7, -5, 2.2f); break;
+        // A prompt with its caret; a question mark; a crossed microphone; letters in a frame; four windows.
+        case IslandGlyph::Agent: line(-7, -5, -2, 0, 2.1f); line(-2, 0, -7, 5, 2.1f); line(1, 5.5f, 7.5f, 5.5f, 2.1f); break;
+        case IslandGlyph::Question: c.AnnularSector(cx, cy - 3.4f, 3.2f, 5.2f, -100, 215, 0xffffff, alpha); line(0, 1, 0, 3.6f, 2); c.Ellipse({cx - 1.4f, cy + 6, 2.8f, 2.8f}, 0xffffff, alpha); break;
+        case IslandGlyph::MicrophoneOff: c.Rounded({cx - 3, cy - 9, 6, 11}, 3, 0xffffff, alpha); c.AnnularSector(cx, cy - 1, 5, 6.6f, 90, 180, 0xffffff, alpha); line(0, 5.4f, 0, 8.6f); line(-3, 8.6f, 3, 8.6f);
+            c.Line(cx - 8, cy - 8, cx + 8, cy + 8, tint ? tint : s.warning, alpha, 4.2f); line(-8, -8, 8, 8); break;
+        case IslandGlyph::Text: line(-8, -4, -8, -8); line(-8, -8, -4, -8); line(4, -8, 8, -8); line(8, -8, 8, -4); line(8, 4, 8, 8); line(8, 8, 4, 8); line(-4, 8, -8, 8); line(-8, 8, -8, 4); line(-3.6f, -3.6f, 3.6f, -3.6f); line(0, -3.6f, 0, 4); break;
+        case IslandGlyph::Workspace: c.Rounded({cx - 8, cy - 7, 7, 14}, 2, 0xffffff, alpha); c.Rounded({cx + 1, cy - 7, 7, 6}, 2, 0xffffff, alpha); c.Rounded({cx + 1, cy + 1, 7, 6}, 2, 0xffffff, alpha); break;
         case IslandGlyph::Calendar: line(-7, -6, 7, -6); line(7, -6, 7, 7); line(7, 7, -7, 7); line(-7, 7, -7, -6); line(-7, -2, 7, -2); line(-3, -8.6f, -3, -5); line(3, -8.6f, 3, -5); break;
         default: break;
         }
@@ -467,10 +480,11 @@ struct IslandWindow::Impl {
         if(targetMonitor){info.rcMonitor=targetMonitor->bounds;info.rcWork=targetMonitor->work;info.dwFlags=targetMonitor->primary?MONITORINFOF_PRIMARY:0;return true;}
         return GetMonitorInfoW(MonitorFromPoint({0,0},MONITOR_DEFAULTTOPRIMARY),&info)!=FALSE;
     }
-    bool Glass() const { return display.material == IslandMaterial::Liquid || display.material == IslandMaterial::Frosted; }
-    bool Acrylic() const { return display.material == IslandMaterial::Acrylic; }
+    bool Glass() const { return !style::Themed() && (display.material == IslandMaterial::Liquid || display.material == IslandMaterial::Frosted); }
+    // A whole theme paints the body where acrylic would be.
+    bool Acrylic() const { return style::Themed() || display.material == IslandMaterial::Acrylic; }
     bool AboveApplications() const { return display.topmost || transientLayer; }
-    bool Attached() const {return display.shape==IslandShape::Standard;}
+    bool Attached() const {return display.shape==IslandShape::Standard||(style::Themed()&&style::Current().screenEdge>0);}
     bool Wanted() const { return !suppressed; }  // The idle pill always shows.
     bool Workspace() const {
         return display.expandedWidgets.size()!=1||display.expandedWidgets.front()!=dynamic_island::ExpandedWidget::Music;
@@ -814,7 +828,8 @@ struct IslandWindow::Impl {
 
     static float RadiusFor(float h) {
         const float e = std::clamp((h - CompactHeight) / (ExpandedHeight - CompactHeight), 0.f, 1.f);
-        return std::min(h / 2, h / 2 + (30 - h / 2) * e);
+        const float own = std::min(h / 2, h / 2 + (30 - h / 2) * e);
+        return style::Themed() ? std::min(own, style::Current().pills ? h / 2 : style::Current().window) : own;
     }
     float Radius() const { return RadiusFor(height.x); }
     // The glass's copy of the trajectory: where Place puts the capsule at each
@@ -1428,7 +1443,8 @@ struct IslandWindow::Impl {
         for(auto& hit:toolHits)hit.rect.x+=viewSlide;
     }
     // --- Calendar module ---------------------------------------------------------
-    static constexpr std::uint32_t CalendarRed=0xff453a;
+    // Marks today: red, or the accent of a whole theme.
+    static std::uint32_t CalendarRed(){return style::Themed()?style::Current().accent:0xff453a;}
     static constexpr double MonthSeconds=.34,DaySeconds=.32,HoverSeconds=.14,PillSeconds=.2;
     void EnsureCalendar() {
         if(calendarYear)return;
@@ -1493,7 +1509,7 @@ struct IslandWindow::Impl {
         const float labelWidth=c.MeasureText(label,10.5f,WidgetTextWeight::Medium);
         const float suffixWidth=suffix.empty()?0:c.MeasureText(suffix,10.5f,WidgetTextWeight::Medium)+5;
         const float tagWidth=labelWidth+suffixWidth+16;
-        c.Rounded({x,y,tagWidth,20},10,hot?CalendarRed:0xffffff,(hot?.16f:.08f)*alpha);
+        c.Rounded({x,y,tagWidth,20},10,hot?CalendarRed():0xffffff,(hot?.16f:.08f)*alpha);
         c.Text(label,{x+8,y,labelWidth+2,20},10.5f,hot?0xff6961:0xffffff,alpha,WidgetTextWeight::Medium);
         if(!suffix.empty())c.Text(suffix,{x+8+labelWidth+5,y,suffixWidth,20},10.5f,0xffffff,.58f*alpha,WidgetTextWeight::Medium);
         return tagWidth;
@@ -1546,8 +1562,11 @@ struct IslandWindow::Impl {
         auto& c=*canvas;
         const bool isToday=d==today;
         const auto weekday=CalendarWeekday(d);
-        c.Text(isToday?(view.english?L"Today · "+weekday:Tr(L"Сегодня · ")+weekday):weekday,{x,y,paneWidth,15},11,
-            isToday?CalendarRed:0xffffff,(isToday?1.f:.58f)*alpha,WidgetTextWeight::Semibold);
+        auto dayName=isToday?(view.english?L"Today · "+weekday:Tr(L"Сегодня · ")+weekday):weekday;
+        // A narrow column leaves room for the day alone.
+        if(isToday&&c.MeasureText(dayName,11,WidgetTextWeight::Semibold)>paneWidth-4)dayName=weekday;
+        c.Text(dayName,{x,y,paneWidth,15},11,
+            isToday?CalendarRed():0xffffff,(isToday?1.f:.58f)*alpha,WidgetTextWeight::Semibold);
         c.Text(std::to_wstring(d.day),{x-1,y+14,paneWidth,48},40,0xffffff,alpha,WidgetTextWeight::Bold);
         const auto& lunar=CachedCalendarInfo(d);
         const std::wstring week=view.english?L"Week "+std::to_wstring(IsoWeek(d)):Tr(L"Неделя ")+std::to_wstring(IsoWeek(d));
@@ -1615,7 +1634,7 @@ struct IslandWindow::Impl {
             const float cx=area.x+cellWidth*(static_cast<float>(column)+.5f),cy=area.y+cellHeight*(static_cast<float>(row)+.5f)-1;
             const bool isToday=date==today,selected=date==calendarSelected&&!isToday;
             const int id=CalendarDayHit+day;
-            if(isToday)c.Ellipse({cx-9.5f,cy-9.5f,19,19},CalendarRed,alpha);
+            if(isToday)c.Ellipse({cx-9.5f,cy-9.5f,19,19},CalendarRed(),alpha);
             else{
                 const float hover=interactive?CalendarHoverAlpha(id):0;
                 const float pop=selected?SpringSettle(Progress(dayMotion.start,DaySeconds)):1;
@@ -1626,10 +1645,10 @@ struct IslandWindow::Impl {
             const bool weekend=column>=5;
             const bool past=date<today;
             const float shade=isToday?1.f:past?.34f:weekend?.58f:.96f;
-            c.Text(std::to_wstring(day),{cx-cellWidth/2,cy-8,cellWidth,16},10.5f,0xffffff,shade*alpha,
+            c.Text(std::to_wstring(day),{cx-cellWidth/2,cy-8,cellWidth,16},10.5f,isToday&&style::Themed()?style::Current().onAccent:0xffffff,shade*alpha,
                 isToday?WidgetTextWeight::Bold:WidgetTextWeight::Medium,WidgetTextAlign::Center);
             if(const auto mark=CalendarMark(date);!mark.first.empty())
-                c.Ellipse({cx-1.5f,cy+7,3,3},isToday?0xffffff:mark.second?CalendarRed:0xffffff,(isToday||mark.second?1.f:.58f)*alpha);
+                c.Ellipse({cx-1.5f,cy+7,3,3},isToday?(style::Themed()?style::Current().onAccent:0xffffff):mark.second?CalendarRed():0xffffff,(isToday||mark.second?1.f:.58f)*alpha);
             if(interactive)workspaceHits.push_back({{cx-cellWidth/2,area.y+cellHeight*static_cast<float>(row),cellWidth,cellHeight},id,{}});
         }
     }
@@ -1668,8 +1687,8 @@ struct IslandWindow::Impl {
             const float scale=.8f+.2f*(calendarPill?SpringSettle(Progress(calendarPillAt,PillSeconds)):1.f);
             const float pw=pillWidth*scale,ph=18*scale,px=right-46-pillWidth+(pillWidth-pw)/2,py=card.y+1+(18-ph)/2;
             const float hover=CalendarHoverAlpha(CalendarTodayHit);
-            c.Rounded({px,py,pw,ph},ph/2,CalendarRed,(.14f+.1f*hover)*pillShown*alpha);
-            c.Text(todayLabel,{px,py,pw,ph},9.5f*scale,CalendarRed,pillShown*alpha,WidgetTextWeight::Semibold,WidgetTextAlign::Center);
+            c.Rounded({px,py,pw,ph},ph/2,CalendarRed(),(.14f+.1f*hover)*pillShown*alpha);
+            c.Text(todayLabel,{px,py,pw,ph},9.5f*scale,CalendarRed(),pillShown*alpha,WidgetTextWeight::Semibold,WidgetTextAlign::Center);
             if(calendarPill)workspaceHits.push_back({{right-46-pillWidth,card.y,pillWidth,20},CalendarTodayHit,{}});
         }
         for(int step=0;step<2;++step){
@@ -2689,7 +2708,7 @@ struct IslandWindow::Impl {
         if (Acrylic()) {
             const float paneRadius=shape.x>0?0:radius; // FinishShape applies the attached outline.
             canvas->Rounded({0,0,w,h},paneRadius,0x000000,1.f/255);
-            if(hwnd&&screenOrigin)PaintAcrylic(*canvas,hwnd,glass_scope::DynamicIsland,{0,0,w,h},paneRadius,screenOrigin,0,CanvasDpi());
+            if(style::Themed()||(hwnd&&screenOrigin))PaintAcrylic(*canvas,hwnd,glass_scope::DynamicIsland,{0,0,w,h},paneRadius,screenOrigin,0,CanvasDpi());
         } else if (shape.x>0) {
             canvas->Rounded({0,0,w,h},0,0x000000,Glass()?1.f/255:1.f);
         } else if (Glass()) {
@@ -2812,7 +2831,7 @@ struct IslandWindow::Impl {
         const DWORD style = WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | (display.topmost ? WS_EX_TOPMOST : 0);
         MONITORINFO target{sizeof(target)};
         ReadMonitor(target);
-        hwnd = CreateWindowExW(style, ClassName, L"Lume", WS_POPUP,
+        hwnd = CreateWindowExW(style, ClassName, L"Obliq", WS_POPUP,
             target.rcWork.left+(target.rcWork.right-target.rcWork.left)/2,target.rcWork.top,1,1,nullptr,nullptr,instance,this);
         if (!hwnd) return false;
         if(!window_layer::Register(hwnd,window_layer::Kind::Island,nullptr,display.topmost,display.hideFullscreen)){Stop();return false;}
@@ -3397,6 +3416,13 @@ struct IslandWindow::Impl {
             SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(self));
         }
         if (!self) return DefWindowProcW(hwnd, message, w, l);
+        if(message==widget_corner::Message()) {
+            // Another theme: its own body in place of the glass, or the glass back.
+            if(self->Acrylic())self->DetachGlass();else ForgetAcrylicWindow(hwnd);
+            self->shape.target=self->Attached()?1.f:0.f;self->shape.Snap(self->shape.target);
+            if(!self->suppressed)self->Place();
+            return 0;
+        }
         if(message==desktop_level::Message()) {
             self->CheckForeground();
             if(!self->suppressed&&!window_layer::Suppressed(hwnd)) {
@@ -3788,7 +3814,7 @@ IslandPreviewFrame IslandWindow::Preview(const IslandDisplay& display,bool expan
     if(!impl_->preview) {
         impl_->preview=std::make_unique<Impl>(impl_->instance,Act{});
         auto& sample=impl_->preview->view.media;
-        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Lume";
+        sample.available=true;sample.playing=true;sample.title=L"Forest";sample.artist=L"Obliq";
         sample.position=35;sample.duration=180;sample.energy=.35f;
         sample.spectrum={.3f,.45f,.7f,.5f,.8f,.6f,.4f,.55f,.7f,.45f,.6f,.35f,.5f,.8f,.65f,.4f};
         wchar_t executable[32768]{};

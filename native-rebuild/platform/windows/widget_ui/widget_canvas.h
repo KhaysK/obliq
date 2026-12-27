@@ -55,6 +55,12 @@ public:
     void DashedRounded(WidgetRect,float radius,std::uint32_t rgb,float alpha=1,float thickness=1);
     // The ellipse inscribed in the rect.
     void Ellipse(WidgetRect,std::uint32_t rgb,float alpha=1);
+    // The outline of a rounded rectangle, inside the rect, running from one
+    // colour to the other along its diagonal.
+    void Frame(WidgetRect,float radius,std::uint32_t from,std::uint32_t to,float alpha=1,float thickness=1);
+    // True: colours and corners are drawn as given, whatever theme is on
+    // (theme_paint itself, colours the user picked). Until Begin.
+    void Raw(bool on);
     // Clockwise degrees from twelve o'clock; a 360-degree sweep draws a ring.
     void AnnularSector(float centerX,float centerY,float innerRadius,float outerRadius,
                        float startDegrees,float sweepDegrees,std::uint32_t rgb,float alpha=1);

@@ -22,6 +22,10 @@ void PaintAcrylic(WidgetCanvas& canvas, HWND window, std::uint32_t scope,
     unsigned dpiOverride = 0, unsigned rasterLimit = 0);
 void ForgetAcrylicWindow(HWND window);
 void InvalidateAcrylicWallpaper();
+// The picture Windows shows on the main screen (a live wallpaper leaves its still
+// there), and the colour it gives; empty and zero when unknown.
+std::wstring WallpaperPath();
+std::uint32_t WallpaperColour(const std::wstring& path);
 
 // Offscreen samples use their own wallpaper image independently of the desktop.
 struct AcrylicPreviewBackdrop;

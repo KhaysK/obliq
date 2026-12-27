@@ -1,3 +1,5 @@
+#include "platform/windows/widget_ui/widget_corner.h"
+#include "platform/windows/widget_ui/style.h"
 #include "core/localization/localization.h"
 #include "platform/windows/notes/notes_page_window.h"
 #include "platform/windows/lume_window_ids.h"
@@ -154,7 +156,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
     bool ready = false, closing = false, closeRequested = false;
     bool transparentHost = false, transparentView = false;
 
-    bool Acrylic() const { return Compact() && options.preferences.acrylic; }
+    bool Acrylic() const { return Compact() && (options.preferences.acrylic || (style::Themed() && !style::Light())); }
 
     void ReleaseAcrylic() {
         if (!acrylicWindow) return;
@@ -475,6 +477,7 @@ struct NotesPageWindow::State : std::enable_shared_from_this<State> {
         if (!raw)
             return DefWindowProcW(hwnd, message, wparam, lparam);
         const auto self = raw->shared_from_this();
+        if (message == widget_corner::Message()) { self->UpdateMaterial(); return 0; }
         if (message == desktop_level::Message()) {
             // Only resting sticky notes live at desktop level; never push down
             // the full page or a note being edited.

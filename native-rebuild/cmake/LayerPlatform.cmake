@@ -105,6 +105,9 @@ lume_enable_native_warnings(lume-window-surface)
 add_library(lume-widget-ui STATIC
   platform/windows/material/acrylic_background.cpp
   platform/windows/widget_ui/widget_canvas.cpp
+  platform/windows/widget_ui/theme_font.cpp
+  platform/windows/widget_ui/theme_paint.cpp
+  platform/windows/widget_ui/themes.cpp
   platform/windows/widget_ui/icon_art.cpp
   platform/windows/widget_ui/direct_write_text.cpp
   platform/windows/widget_ui/direct_write_edit.cpp

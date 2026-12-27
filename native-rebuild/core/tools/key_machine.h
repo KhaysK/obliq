@@ -3,7 +3,7 @@
 #include <cstdint>
 
 namespace lume::tools {
-enum class ToolKey { None, Search, Switch, SwitchBack, SwitchDone, SwitchKey };
+enum class ToolKey { None, Search, Switch, SwitchBack, SwitchDone, SwitchKey, Phrase };
 struct KeyVerdict {
     bool swallow = false;
     // Slip in a key that means nothing, so that letting go of Win or Alt does

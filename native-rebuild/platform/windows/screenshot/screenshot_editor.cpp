@@ -63,7 +63,7 @@ struct ScreenshotEditor::Impl {
     struct Pin {
         Impl* owner=nullptr;HWND window=nullptr;Image image;float zoom=1;POINT offset{};
         ~Pin(){if(window)DestroyWindow(window);}
-        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,Tr(L"Не удалось сохранить. Повторите или выберите другую папку"),L"Lume",MB_OK|MB_ICONWARNING);}
+        void Save(){if(!owner->Save(window,image)&&GetLastError()!=ERROR_CANCELLED)MessageBoxW(window,Tr(L"Не удалось сохранить. Повторите или выберите другую папку"),L"Obliq",MB_OK|MB_ICONWARNING);}
         static LRESULT CALLBACK Proc(HWND hwnd,UINT message,WPARAM w,LPARAM l){
             auto* self=reinterpret_cast<Pin*>(GetWindowLongPtrW(hwnd,GWLP_USERDATA));
             if(message==WM_NCCREATE){self=static_cast<Pin*>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams);self->window=hwnd;SetWindowLongPtrW(hwnd,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(self));}

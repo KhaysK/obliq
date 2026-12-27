@@ -1,3 +1,4 @@
+import { applyTheme } from "./themes.js";
 import { createBridge } from "./bridge.js";
 import { prepareInitialView } from "./startup.js";
 import {mountSettingsSelect} from './settings-frame.js';
@@ -39,7 +40,7 @@ import {mountExpandedWidgetPicker} from './expanded-widgets.js';
 import {mountTodoBoards} from './todo-board.js';
 import {mountIslandNotifications,syncIslandNotifications} from './island-notifications.js';
 import {mountIslandTools} from './island-tools.js';
-import {validGitHubName} from './tools.js';
+import {validGitHubName,validPhraseKey,validWorkspaceName} from './tools.js';
 import {mountGlassSettings} from './glass-settings.js';
 import {
   selectedWallpaper,
@@ -140,11 +141,11 @@ const componentCommands=createComponentSettingsCommands({getState:()=>state,requ
   send:(...command)=>bridge.send(...command),showNotice,resetGlass:component=>glass.reset(component),
   tools:(action,fields={})=>{
     // A name with a stray character never leaves the page: say so right here.
-    if(action==='set'&&fields.key==='github'&&fields.value&&!validGitHubName(fields.value)){
-      state={...state,toolsStatus:'error',toolsError:'github'};componentSettings.syncScopes(['tools'],state);return;
-    }
+    const wrong=action==='set'&&fields.key==='github'&&fields.value&&!validGitHubName(fields.value)?'github':
+      action==='phrase'&&(!validPhraseKey(fields.key)||!fields.text)?'phrase':action==='workspaceSave'&&!validWorkspaceName(fields.name)?'workspace':'';
+    if(wrong){state={...state,toolsStatus:'error',toolsError:wrong};componentSettings.syncScopes(['tools'],state);return false;}
     if(!bridge.tools(action,fields))dispatch({type:'unavailable',scope:'tools'});
-    else if(action==='set'||action==='claude')dispatch({type:'request',scope:'tools',key:action});
+    else if(!['search','shots','notifications','microphone','screenText','workspaceOpen'].includes(action))dispatch({type:'request',scope:'tools',key:action});
   }});
 const musicDesktopController=createMusicDesktop({
   send:(action,fields)=>bridge.musicDesktop(action,fields),
@@ -244,6 +245,7 @@ const applicationSettings = mountApplicationSettings(content, {
   },
   onAccountBusyChange: (busy) => titlebar.setAccountBusy(busy),
   onBack: () => dispatch({ type: "back" }),
+  onTheme: applyTheme,
   onLanguage: (language) => {
     setLanguage(language);
     document.documentElement.lang = language;
@@ -253,7 +255,7 @@ const applicationSettings = mountApplicationSettings(content, {
   },
 });
 function showApplicationSettings(section = "general") {
-  applicationSettingsSection = ["general", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
+  applicationSettingsSection = ["general", "themes", "performance", "user", "diagnostics", "support", "about"].includes(section) ? section : "general";
   if (state.view === "applicationSettings") applicationSettings.show(applicationSettingsSection);
   else dispatch({ type: "navigate", view: "applicationSettings" });
 }
@@ -938,7 +940,7 @@ const unsubscribe = bridge.subscribe((message) => {
     : [issue.module||'',issue.kind||'',issue.expected||'',issue.actual||'',issue.error||''].join('|')):'';
   if(issue&&!showedMismatchNotice&&!announcedDiagnosticFaults.has(issueKey)) {
     announcedDiagnosticFaults.add(issueKey);
-    showNotice(t('Обнаружен сбой, подробности сохранены. Откройте «Диагностика».','Uyut detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
+    showNotice(t('Обнаружен сбой, подробности сохранены. Откройте «Диагностика».','Obliq detected a component fault and saved diagnostic details. Open Diagnostics & maintenance to review them.'));
   }
   if(message.type==='diagnostics-state'&&diagnosticsRecorder.native().events.length===0&&
       diagnosticsRecorder.native().mismatches.length===0)announcedDiagnosticFaults.clear();

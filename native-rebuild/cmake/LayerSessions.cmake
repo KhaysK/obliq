@@ -136,6 +136,10 @@ lume_enable_native_warnings(lume-taskbar-session)
 # Search, Alt+Tab, screenshots, sign-in codes, limits: windows and watchers.
 add_library(lume-tools-windows STATIC
   platform/windows/tools/ai_limits_files.cpp
+  platform/windows/tools/agent_files.cpp
+  platform/windows/tools/microphones.cpp
+  platform/windows/tools/screen_text.cpp
+  platform/windows/tools/workspace_windows.cpp
   platform/windows/tools/color_picker.cpp
   platform/windows/tools/notification_reader.cpp
   platform/windows/tools/privacy_watch.cpp
@@ -146,7 +150,7 @@ add_library(lume-tools-windows STATIC
   platform/windows/tools/tool_keys.cpp)
 target_include_directories(lume-tools-windows PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(lume-tools-windows PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_link_libraries(lume-tools-windows PUBLIC lume-tools-flyout lume-core lume-organizer-view lume-widget-ui lume-widget-material lume-platform-windows
+target_link_libraries(lume-tools-windows PUBLIC lume-tools-flyout lume-core lume-organizer-view lume-widget-ui lume-widget-material lume-platform-windows lume-screenshot
   PRIVATE lume-window-surface user32 gdi32 shell32 ole32 uuid propsys dwmapi advapi32 windowscodecs runtimeobject)
 lume_enable_native_warnings(lume-tools-windows)
 add_library(lume-activity-session STATIC apps/shell/activity_session.cpp)
@@ -186,7 +190,7 @@ target_compile_definitions(lume-today-todo-session PRIVATE UNICODE _UNICODE WIN3
 target_link_libraries(lume-today-todo-session PUBLIC lume-native-calendar lume-widget-window lume-platform-windows)
 lume_enable_native_warnings(lume-today-todo-session)
 
-add_library(lume-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
+add_library(lume-desktop-application STATIC apps/shell/desktop_application.cpp apps/shell/theme_session.cpp platform/windows/widget_ui/screen_frame.cpp apps/shell/glass_settings_session.cpp apps/shell/diagnostic_operations.cpp apps/shell/island_adapter.cpp apps/shell/music_session.cpp apps/shell/music_background_session.cpp platform/windows/application_tray.cpp
   platform/windows/shell_activation.cpp platform/windows/music_system_fonts.cpp apps/shell/music_font_asset_session.cpp)
 
 add_library(lume-desktop-service-lifecycle STATIC apps/shell/desktop_service_lifecycle.cpp)

@@ -1,3 +1,4 @@
+import {usualThemes,wholeThemes} from './themes.js';
 import {titlebarBackIcon} from './dom.js';
 import {syncSettingsControlBusy,syncSettingsPending} from './settings-frame.js';
 import {mountAccount,LUME_LOGO,REFRESH_ICON} from './account.js';
@@ -8,13 +9,13 @@ import {mountInterfaceScaleControl} from './interface-scale-control.js';
 
 export {validApplicationSettingsState as isApplicationSettingsSnapshot};
 
-const sections=['general','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
+const sections=['general','themes','performance','user',...(DIAGNOSTICS_ENABLED?['diagnostics']:[]),'support','about'];
 const defaultPerformanceSettings={fullscreenBehavior:'pause',focusBehavior:'ignore',batteryBehavior:'ignore',
   powerSaverBehavior:'pause',remoteDesktopBehavior:'pause',restartAfterLockScreen:false,
   displayPausePolicy:'per-display',algorithm:'grid'};
 const text={
   ru:{
-    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Отчёт об ошибке',about:'О программе',agreement:'Соглашение',
+    settings:'Настройки',categories:'Разделы настроек',back:'Назад',general:'Общие',themes:'Темы',themesDescription:'Тема меняет сразу всё: Dock, остров, виджеты, быстрые настройки и это окно.',themeUsual:'Обычная',themeUsualNote:'Стекло и ваши собственные настройки',performance:'Производительность',user:'Аккаунт',autostart:'Автозапуск',updateReminders:'Напоминать об обновлениях',diagnostics:'Диагностика',support:'Отчёт об ошибке',about:'О программе',agreement:'Соглашение',
     supportDescription:'Если виджет не появляется, пропал эффект стекла, барахлит панель задач, тормозят обои или программа падает, создайте отчёт. По нему можно найти причину.',
     supportPrivacy:'В отчёте есть сведения о системе и видеокарте, состояние функций, журналы и записи о сбоях. Паролей, данных входа и местоположения в нём нет. Он сохраняется на рабочем столе, и только вы решаете, кому его отправить.',
     supportCreate:'Создать отчёт',supportLogs:'Открыть папку журналов',supportWorking:'Создаём отчёт…',
@@ -22,7 +23,7 @@ const text={
     supportChecks:'Проверка при запуске',supportChecking:'Проверяем…',supportCheckOk:'В порядке',supportCheckProblem:'Проблема',supportCheckUnknown:'Неизвестно',supportFix:'Совет: ',
     supportHelp:'Решения смотрите здесь:',supportDocument:'Справка автора программы (на китайском)',
     supportDone:'Сохранено на рабочем столе: {file}.',supportFailed:'Не удалось создать отчёт: {error}',supportUnavailable:'Сейчас создать отчёт нельзя.',
-    language:'Язык',languageDescription:'Язык программы.',
+    brandName:'Облик',copyrightOwn:'Облик © 2026 KhaysK',legal:'Лицензии',legalText:'«Облик» распространяется по лицензии GNU AGPL-3.0, без каких-либо гарантий. Его можно менять и передавать другим на тех же условиях.\n\nСделан на основе Lume, © 2026 LumeDesktop.\n\nТекст лицензии и список чужих частей: файлы LICENSE и THIRD-PARTY.md в папке программы.',language:'Язык',languageDescription:'Язык программы.',
     interfaceScale:'Размер интерфейса',interfaceScaleRatio:'Масштаб',
     interfaceScaleDescription:'Меняет размер окна настроек, текста и кнопок. По умолчанию 75%.',
     pauseWhenFullscreen:'Когда другая программа на весь экран',pauseWhenFocused:'Когда активна другая программа',pauseOnBattery:'При работе от батареи',
@@ -44,10 +45,10 @@ const text={
     wallpaperFolder:'Папка для обоев',wallpaperFolderDescription:'После перезапуска новые обои будут скачиваться сюда. Старые останутся на месте.',
     changeFolder:'Изменить…',
     autostartDescription:'Запускать программу при входе в Windows.',version:'Версия',checkUpdate:'Проверить обновления',
-    downloadUpdate:'Скачать и установить',installUpdate:'Установить',loading:'Загружаем настройки...',saving:'Сохраняем...',
-    checking:'Проверяем обновления...',current:'Установлена последняя версия',available:'Есть обновление',
+    downloadUpdate:'Обновить',installUpdate:'Установить',loading:'Загружаем настройки...',saving:'Сохраняем...',
+    checking:'Проверяем обновления...',current:'Установлена последняя версия',available:'Есть новая версия:',
     incompatible:'Это обновление не подходит к вашей версии.',downloading:'Скачиваем обновление',
-    ready:'Обновление скачано, можно устанавливать',installing:'Запускаем установку...',error:'Не удалось обновить. Попробуйте ещё раз.',
+    ready:'Обновление скачано, можно устанавливать',installing:'Ставим. Программа закроется и откроется сама...',error:'Не удалось обновить. Попробуйте ещё раз.',
     save:'Не удалось сохранить. Вернули прежние настройки.',network:'Нет сети. Попробуйте ещё раз.',
     startupError:'Не удалось изменить автозапуск. Попробуйте ещё раз.',unavailable:'Нет связи с программой. Настройки не сохранены.',
     unsupported:'Сейчас это недоступно.',failure:'Не получилось. Попробуйте ещё раз.',
@@ -57,7 +58,7 @@ const text={
     startupConflict:'В автозапуске уже есть запись от другой копии программы. Она не изменена.',
     updateDisabled:'В этой версии обновления не скачиваются.',
     updateInvalid:'Обновление не прошло проверку, установить его нельзя.',updateTimeout:'Проверка обновлений заняла слишком много времени. Попробуйте ещё раз.',
-    updateCancelled:'Проверка отменена.',
+    updateCancelled:'Проверка отменена.',updateClosed:'Новых версий пока негде взять: страница программы закрыта для всех, кроме владельца.',updateFolder:'В папку с программой нельзя записывать. Перенесите её, например, в C:\\Obliq.',
     diagnosticDescription:'Программа сама записывает ошибки. При желании добавьте описание, потом скопируйте или сохраните сводку.',
     diagnosticPrivacy:'Записи хранятся только на этом компьютере и никуда не отправляются. Они не доказывают, что всё нарисовано на экране верно.',
     diagnosticSummary:'Описание проблемы (необязательно)',diagnosticSummaryPlaceholder:'Что вы увидели',
@@ -72,15 +73,15 @@ const text={
     diagnosticClearFailed:'Не удалось очистить записи. Попробуйте позже.',diagnosticClearConfirm:'Очистить описание и записи?',
   },
   en:{
-    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',performance:'Performance',user:'User settings',autostart:'Startup',updateReminders:'Update reminders',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
-    supportDescription:'If a component does not show, materials stop working, the taskbar misbehaves, the wallpaper stutters or Uyut crashes, create a diagnostic report and send it to us so the cause can be found directly.',
+    settings:'Settings',categories:'Settings categories',back:'Back',general:'General',themes:'Themes',themesDescription:'A theme changes everything at once: the Dock, the island, widgets, quick settings and this window.',themeUsual:'Usual',themeUsualNote:'Glass and your own settings',performance:'Performance',user:'User settings',autostart:'Startup',updateReminders:'Update reminders',diagnostics:'Diagnostics & maintenance',support:'Report a problem',about:'About',agreement:'User agreement',
+    supportDescription:'If a component does not show, materials stop working, the taskbar misbehaves, the wallpaper stutters or Obliq crashes, create a diagnostic report and send it to us so the cause can be found directly.',
     supportPrivacy:'The report contains system and graphics information, component states, runtime logs and crash records. It never includes passwords, sign-in credentials or your location. It is saved on your desktop and you decide who receives it.',
     supportCreate:'Create diagnostic report',supportLogs:'Open log folder',supportWorking:'Creating the diagnostic report…',
     supportCopy:'Copy diagnostic info',supportCopying:'Collecting diagnostic info…',supportCopied:'Diagnostic info copied. Paste it into a comment or chat.',
     supportChecks:'Startup self-check',supportChecking:'Checking…',supportCheckOk:'OK',supportCheckProblem:'Problem',supportCheckUnknown:'Unknown',supportFix:'Suggestion: ',
     supportHelp:'For solutions, see',supportDocument:'Official bug troubleshooting guide',
     supportDone:'Saved to your desktop: {file}. Please send this file to us.',supportFailed:'Could not create the report: {error}',supportUnavailable:'The diagnostic report is not available right now.',
-    language:'Language',languageDescription:'Choose the display language for Uyut.',
+    brandName:'Obliq',copyrightOwn:'Obliq © 2026 KhaysK',legal:'Licenses',legalText:'Obliq is distributed under the GNU AGPL-3.0 license, with no warranty. You may change it and pass it on under the same terms.\n\nBased on Lume, © 2026 LumeDesktop.\n\nThe license text and the list of parts by others: the files LICENSE and THIRD-PARTY.md in the program folder.',language:'Language',languageDescription:'Choose the display language for Obliq.',
     interfaceScale:'Interface scale',interfaceScaleRatio:'Scale',
     interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
     pauseWhenFullscreen:'When another app is fullscreen',pauseWhenFocused:'When another app is in focus',pauseOnBattery:'When running on battery',
@@ -89,23 +90,23 @@ const text={
     perDisplay:'Handle each display separately',allDisplays:'Pause all displays when any display triggers',
     algorithmForeground:'Foreground app',algorithmAll:'All apps',algorithmGrid:'Grid',
     performanceDescription:'Choose how dynamic wallpapers respond to fullscreen apps, system power state and multiple displays.',
-    autostartLabel:'Start Uyut with Windows',
-    dataFolder:'User data folder',dataFolderDescription:'After changing the folder, fully quit and restart Uyut to move your settings, tasks and related data.',
-    dataFolderPending:'Once you fully quit and restart Uyut, your settings, tasks and related data will move to: {path}',
+    autostartLabel:'Start Obliq with Windows',
+    dataFolder:'User data folder',dataFolderDescription:'After changing the folder, fully quit and restart Obliq to move your settings, tasks and related data.',
+    dataFolderPending:'Once you fully quit and restart Obliq, your settings, tasks and related data will move to: {path}',
     dataFolderCancel:'Select the current folder again to cancel the move.',
     'data-directory-invalid':'Choose a valid folder other than a drive root, a parent of the current folder or a folder inside it.',
-    'data-directory-unwritable':'Uyut cannot write to this folder. Choose a folder with write access.',
-    'data-directory-unavailable':'Your configured data folder is temporarily unavailable. Uyut is using a fallback folder for this session. Check the original drive, then fully quit and restart Uyut.',
+    'data-directory-unwritable':'Obliq cannot write to this folder. Choose a folder with write access.',
+    'data-directory-unavailable':'Your configured data folder is temporarily unavailable. Obliq is using a fallback folder for this session. Check the original drive, then fully quit and restart Obliq.',
     'data-directory-conflict':'The destination already contains data with the same name. Choose an empty folder.',
     'data-directory-save':'Could not save the folder change. Please try again.',
-    'data-move':'The move failed. Uyut is still using the original folder. Please choose a folder again.',
-    wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'After you restart Uyut, new wallpapers will download here. Existing wallpapers will stay where they are.',
+    'data-move':'The move failed. Obliq is still using the original folder. Please choose a folder again.',
+    wallpaperFolder:'Wallpaper folder',wallpaperFolderDescription:'After you restart Obliq, new wallpapers will download here. Existing wallpapers will stay where they are.',
     changeFolder:'Change…',
-    autostartDescription:'Start Uyut automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
-    downloadUpdate:'Download and install',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
-    checking:'Checking for updates...',current:'You are up to date',available:'A compatible update is available',
+    autostartDescription:'Start Obliq automatically when you sign in to Windows.',version:'Version',checkUpdate:'Check for updates',
+    downloadUpdate:'Update',installUpdate:'Install now',loading:'Loading settings...',saving:'Saving...',
+    checking:'Checking for updates...',current:'You are up to date',available:'There is a new version:',
     incompatible:'This update is incompatible and cannot be installed directly.',downloading:'Downloading update',
-    ready:'Update downloaded and ready to install',installing:'Starting the installer...',error:'The update failed. Please try again.',
+    ready:'Update downloaded and ready to install',installing:'Installing. The program closes and opens again by itself...',error:'The update failed. Please try again.',
     save:'Could not save. Your previous settings have been restored.',network:'Network connection failed. Please try again.',
     startupError:'Could not save the startup setting. Please try again.',unavailable:'The host is disconnected. Settings were not saved.',
     unsupported:'This operation is currently unavailable.',failure:'The operation failed. Please try again.',
@@ -115,8 +116,8 @@ const text={
     startupConflict:'A startup entry belongs to another installation or is unrecognized. It has not been changed.',
     updateDisabled:'Downloading and installing updates is not supported in this version.',
     updateInvalid:'Update verification failed. The update cannot be installed.',updateTimeout:'The update check timed out. Please try again.',
-    updateCancelled:'Update check cancelled.',
-    diagnosticDescription:'Uyut records module health and error states automatically. Add a note only if you want, then copy or export the redacted summary.',
+    updateCancelled:'Update check cancelled.',updateClosed:'There is nowhere to get new versions yet: the page of the program is open only to its owner.',updateFolder:'The folder of the program cannot be written to. Move it to C:\\Obliq, for example.',
+    diagnosticDescription:'Obliq records module health and error states automatically. Add a note only if you want, then copy or export the redacted summary.',
     diagnosticPrivacy:'Runtime summaries are stored locally. You choose whether to share an export; nothing is uploaded automatically. Window and runtime state cannot prove every pixel is rendered correctly.',
     diagnosticSummary:'Additional description (optional)',diagnosticSummaryPlaceholder:'Add what you saw if you want to provide more context',
     diagnosticCopy:'Copy diagnostic summary',diagnosticExport:'Export diagnostic package',
@@ -139,7 +140,7 @@ const errorKeys={
   'autostart-conflict':'startupConflict',
   'startup-read':'startupError','startup-write':'startupError','startup-rollback':'startupRollback',
   network:'network','update-network':'network','update-offline':'network','update-http':'network',
-  unavailable:'unavailable',unsupported:'unsupported','update-disabled':'updateDisabled','update-unavailable':'updateDisabled','update-incompatible':'incompatible',
+  unavailable:'unavailable',unsupported:'unsupported','update-disabled':'updateDisabled','update-unavailable':'updateClosed','update-folder':'updateFolder','update-unpack':'updateInvalid','update-incompatible':'incompatible',
   'update-manifest':'updateInvalid','update-version':'updateInvalid','update-verification':'updateInvalid','update-tls':'updateInvalid',
   'update-response':'updateInvalid','update-too-large':'updateInvalid','update-redirect':'updateInvalid',
   'update-timeout':'updateTimeout','update-cancelled':'updateCancelled',
@@ -149,6 +150,7 @@ const errorKeys={
 const icon=(name,path,width=512)=>`<svg data-icon="${name}" viewBox="0 0 ${width} 512" aria-hidden="true"><path fill="currentColor" d="${path}"/></svg>`;
 const sectionIcon={
   general:icon('sliders','M32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 224zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384z'),
+  themes:icon('palette','M512 256c0 .9 0 1.800 0 2.700-.4 36.500-33.600 61.300-70.100 61.300L344 320c-26.500 0-48 21.500-48 48 0 3.400 .4 6.700 1 9.900 2.100 10.200 6.500 20 10.800 29.900 6.100 13.800 12.100 27.500 12.100 42 0 31.800-21.600 60.700-53.400 62-3.500 .1-7 .2-10.600 .2-141.400 0-256-114.600-256-256S114.600 0 256 0 512 114.600 512 256zM128 288a32 32 0 1 0-64 0 32 32 0 1 0 64 0zm0-96a32 32 0 1 0 0-64 32 32 0 1 0 0 64zM288 96a32 32 0 1 0-64 0 32 32 0 1 0 64 0zm96 96a32 32 0 1 0 0-64 32 32 0 1 0 0 64z'),
   performance:icon('gauge','M256 8C119 8 8 119 8 256c0 61.4 22.3 117.6 59.2 161.1 5.3 6.3 13.1 9.9 21.3 9.9h31.1c11.5 0 20.9-9.3 20.9-20.9 0-5.5-2.2-10.7-6-14.6C105.3 359.3 88 309.3 88 256c0-92.6 75.4-168 168-168s168 75.4 168 168c0 53.3-17.3 103.3-46.5 135.5-3.8 3.9-6 9.1-6 14.6 0 11.5 9.3 20.9 20.9 20.9h31.1c8.2 0 16-3.6 21.3-9.9C489.7 373.6 512 317.4 512 256 512 119 401 8 256 8zM224 288a64 64 0 1 0 64-64 64 64 0 0 0-64 64zm167.8-104.2a16 16 0 0 0-22.6 0l-46.3 46.3a80 80 0 0 1 22.6 22.6l46.3-46.3a16 16 0 0 0 0-22.6z'),
   user:icon('user-gear','M256.5 8a120 120 0 1 1 0 240 120 120 0 1 1 0-240zM226.7 304l59.4 0 1.5 0c-12.9 26.8-7.8 58.2 11.5 79.5-20.2 22.3-24.8 55.8-9.4 83.4l22.5 40.4c.9 1.6 1.9 3.2 2.9 4.7l-237 0c-16.4 0-29.7-13.3-29.7-29.7 0-98.5 79.8-178.3 178.3-178.3zm205.9-56.4c0-13.3 10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 6.1c0 18.9 24.1 32.8 40.5 23.4l5-2.9c11.6-6.7 26.5-2.6 33 9.1l22.4 40.2c6.2 11.2 2.6 25.2-8.2 32l-4.7 2.9c-16.2 10.1-16.2 39.9 0 50.1l4.6 2.9c10.8 6.8 14.5 20.8 8.3 32L607 483.8c-6.5 11.7-21.4 15.9-33 9.1l-4.9-2.9c-16.4-9.5-40.5 4.5-40.5 23.4l0 6.1c0 13.3-10.7 24-24 24l-48 0c-13.3 0-24-10.7-24-24l0-5.9c0-19-24.2-33-40.7-23.5l-4.8 2.8c-11.6 6.7-26.4 2.6-33-9.1l-22.6-40.4c-6.2-11.2-2.6-25.3 8.3-32.1l4.4-2.7c16.3-10.1 16.3-40.1 0-50.2l-4.5-2.8c-10.9-6.8-14.5-20.9-8.3-32.1l22.5-40.3c6.5-11.7 21.4-15.8 32.9-9.1l4.8 2.8c16.5 9.5 40.7-4.5 40.7-23.5l0-5.9zm99.9 136.2a52 52 0 1 0 -104 0 52 52 0 1 0 104 0z',640),
   autostart:icon('rocket','M128 320L24.5 320c-24.9 0-40.2-27.1-27.4-48.5L50 183.3C58.7 168.8 74.3 160 91.2 160l95 0c76.1-128.9 189.6-135.4 265.5-124.3 12.8 1.9 22.8 11.9 24.6 24.6 11.1 75.9 4.6 189.4-124.3 265.5l0 95c0 16.9-8.8 32.5-23.3 41.2l-88.2 52.9c-21.3 12.8-48.5-2.6-48.5-27.4L192 384c0-35.3-28.7-64-64-64l-.1 0zM400 160a48 48 0 1 0 -96 0 48 48 0 1 0 96 0z'),
@@ -169,7 +171,7 @@ const sectionIcon={
  * Load application-settings.css and connect onLanguage to titlebar.setLanguage.
  * DOM: button[data-settings-section] and [data-settings-panel] use general/performance/user/diagnostics/support/about.
  */
-export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
+export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=()=>{},onTheme=()=>{},onAccountBusyChange=()=>{},onUpdateChange=()=>{},
   diagnostics=null,getDiagnosticsContext=()=>({})}={}) {
   const doc=host.ownerDocument,root=doc.createElement('div');
   root.className='application-settings';root.dataset.applicationSettings='';
@@ -197,6 +199,9 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="wallpaper">—</code>
     <button type="button" class="application-settings__path-button" data-settings-action="chooseWallpaperDirectory" data-settings-text="changeFolder"></button></div>
     <p class="application-settings__description" data-settings-text="wallpaperFolderDescription"></p></div></div></div>
+    <div class="application-settings__panel" data-settings-panel="themes" hidden>
+    <p class="application-settings__description" data-settings-text="themesDescription"></p>
+    <div class="theme-grid" role="radiogroup">${[{id:'dark-violet'},...wholeThemes].map(({id})=>`<button type="button" class="theme-card" role="radio" data-theme-choice="${id}"><img src="assets/themes/${id}.webp" alt="" loading="lazy"><strong></strong><span></span></button>`).join('')}</div></div>
     <div class="application-settings__panel" data-settings-panel="performance" hidden>
     <div class="application-settings__diagnostics-intro"><div class="application-settings__label" data-settings-text="performance"></div>
     <p class="application-settings__description" data-settings-text="performanceDescription"></p></div>
@@ -240,17 +245,17 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <div class="application-settings__diagnostics-evidence" data-diagnostic-evidence></div>
     </div>
     <div class="application-settings__panel application-settings__about" data-settings-panel="about" hidden>
-    <div class="application-settings__brand"><div class="application-settings__logo">${LUME_LOGO}</div><div class="application-settings__brand-name">Уют / Uyut</div>
-    <div class="application-settings__version"><span data-settings-text="version"></span> 1.1.7</div>
+    <div class="application-settings__brand"><div class="application-settings__logo">${LUME_LOGO}</div><div class="application-settings__brand-name" data-settings-text="brandName"></div>
+    <div class="application-settings__version"><span data-settings-text="version"></span> <span data-app-version>1.1.7</span></div>
     <div class="application-settings__update-actions">${['checkUpdate','downloadUpdate','installUpdate'].map(action=>`<button type="button" data-settings-action="${action}">${action==='checkUpdate'?REFRESH_ICON:`<span class="application-settings__glyph" aria-hidden="true">${action==='downloadUpdate'?'&#xE896;':'&#xE74E;'}</span>`}<span data-settings-text="${action}"></span></button>`).join('')}</div>
     <div data-update-status role="status" aria-live="polite"></div><progress data-update-progress max="100" hidden></progress></div>
-    <div class="application-settings__copyright">© 2026 LumeDesktop, KhaysK · AGPL-3.0</div></div></div>
+    <div class="application-settings__copyright"><span data-settings-text="copyrightOwn"></span><details><summary class="application-settings__legal" data-settings-text="legal"></summary><p class="application-settings__legal-text" data-settings-text="legalText"></p></details></div></div></div>
     <p class="application-settings__message" data-settings-message role="status" aria-live="polite"></p></section>`;
   host.replaceChildren(root);
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
   const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
   let state={revision:-1,language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
-  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75};
+  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75,uiTheme:'dark-violet'};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
     displayLanguage='ru',pendingDiagnosticClear=null;
   const scroll=new Map();
@@ -302,6 +307,15 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       else {control.checked=effective(key);control.setAttribute('aria-checked',String(effective(key)));}
       syncSettingsControlBusy(control,busy);
     }
+    const chosen=effective('uiTheme'),shown=usualThemes.includes(chosen)?'dark-violet':chosen;
+    root.querySelectorAll('[data-theme-choice]').forEach(card=>{
+      const theme=wholeThemes.find(item=>item.id===card.dataset.themeChoice);
+      card.querySelector('strong').textContent=theme?theme[language]:t.themeUsual;
+      card.querySelector('span').textContent=theme?(language==='en'?theme.noteEn:theme.noteRu):t.themeUsualNote;
+      card.setAttribute('aria-checked',String(card.dataset.themeChoice===shown));
+      syncSettingsControlBusy(card,busy);
+    });
+    onTheme(chosen);
     const performanceSettings=effective('performanceSettings');
     root.querySelectorAll('[data-performance-setting]').forEach(control=>{
       const key=control.dataset.performanceSetting,value=performanceSettings[key];
@@ -316,6 +330,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       button.hidden=action==='downloadUpdate'?u.status!=='available':action==='installUpdate'?u.status!=='ready':false;
       syncSettingsControlBusy(button,updateBusy);
     }
+    if(state.appVersion)$('[data-app-version]').textContent=state.appVersion;
     const status=$('[data-update-status]');
     status.textContent=u.status==='idle'?'':`${t[u.status] || ''}${['available','ready'].includes(u.status)&&u.version?` ${u.version}`:''}${u.status==='downloading'?` ${u.progress}%`:''}`;
     status.setAttribute('role',u.status==='error'?'alert':'status');
@@ -469,7 +484,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     state={...message,update:{...message.update}};
     // A settled snapshot has the confirmed value; show it even after a failed rollback.
     if(!message.busy)confirmed={language:message.language,performanceSettings:{...message.performanceSettings},
-      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75};
+      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75,uiTheme:message.uiTheme??'dark-violet'};
     if(pending && !message.busy && message.revision>pending.revision)pending=null;
     localError='';sync();
     if(showFolderChange)$('[data-directory-notice]').closest('.application-settings__field').scrollIntoView?.({block:'nearest'});
@@ -480,6 +495,10 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     if(!button || !root.contains(button) || button.closest('[hidden]'))return;
     if(button.hasAttribute('data-settings-back')) {hide();onBack();return;}
     if(button.dataset.settingsSection) {render(button.dataset.settingsSection);return;}
+    if(button.dataset.themeChoice && !button.disabled && button.getAttribute('aria-disabled')!=='true') {
+      if(button.getAttribute('aria-checked')!=='true')request('uiTheme',{value:button.dataset.themeChoice});
+      return;
+    }
     if(button.dataset.settingsAction && !button.disabled && button.getAttribute('aria-disabled')!=='true')
       request(button.dataset.settingsAction);
     if(button.dataset.supportAction) {

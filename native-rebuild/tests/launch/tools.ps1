@@ -30,7 +30,7 @@ Look tools-on
 $settings = Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw; "Claude settings: $settings"
 Need 'claude status line connected' ($settings -match '--claude-statusline' -and $settings -match '"theme"')
 $in = "{""model"":{""display_name"":""Opus""},""rate_limits"":{""five_hour"":{""used_percentage"":42,""resets_at"":$soon},""seven_day"":{""used_percentage"":15,""resets_at"":$($soon + 400000)}}}"
-$line = $in | cmd /c "`"$((Resolve-Path "$Program/LumeShell.exe").Path)`" --claude-statusline"
+$line = $in | cmd /c "`"$((Resolve-Path "$Program/Obliq.exe").Path)`" --claude-statusline"
 "Status line: $line"; Need 'the earlier status line still answers' ("$line" -match 'earlier line')
 Need 'limits written down' (Test-Path "$Program/Data/Tools/claude-limits.json")
 (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
@@ -65,7 +65,7 @@ $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml('<toast><visual><bi
 '@
 powershell.exe -NoProfile -Command $toast; Start-Sleep 7; Shot ostrov-kod
 Set-ItemProperty $mic LastUsedTimeStop 133000000000000001 -Type QWord
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 4
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 4
 Look tools-island; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; Shot stol-instrumenty
 
 # The control center, from the right end of the Dock.
@@ -81,7 +81,7 @@ if ($hand::GetWindowRect($dock, [ref]$r)) {
     "Picture: $($v.L) $($v.T) $($v.R) $($v.B)"; $x = $v.L + 90; $y = $v.B - 60
     $null = $hand::SetCursorPos($x, $y); Start-Sleep -Milliseconds 300; $hand::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 150
     foreach ($step in 1..12) { $null = $hand::SetCursorPos($x + (640 - $x) * $step / 12, $y + (300 - $y) * $step / 12); $hand::mouse_event(1, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
-    Start-Sleep 1; Need 'the picture follows the mouse' (Shown 'UyutWindowCarrier'); Shot dock-peretaskivanie
+    $wait = [Diagnostics.Stopwatch]::StartNew(); while (-not (Shown 'UyutWindowCarrier') -and $wait.ElapsedMilliseconds -lt 5000) { Start-Sleep -Milliseconds 50 }; "Picture in the hand after $($wait.ElapsedMilliseconds) ms"; Start-Sleep 1; Need 'the picture follows the mouse' (Shown 'UyutWindowCarrier'); Shot dock-peretaskivanie
     $hand::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2; Shot dock-posle
     $front = New-Object Uyut.Hand+RECT; $null = $hand::GetWindowRect($hand::GetForegroundWindow(), [ref]$front); "Window after: $($front.L) $($front.T) $($front.R) $($front.B)"
     Need 'the window went where the picture was let go' ($front.L -lt 640 -and $front.R -gt 640 -and $front.T -ge 0 -and $front.T -lt 300 -and $front.B -gt 300 -and $front.B -lt 740 -and -not (Shown 'UyutWindowCarrier'))
@@ -95,10 +95,12 @@ if ($hand::GetWindowRect($dock, [ref]$r)) {
     "Clipboard: $([Windows.Forms.Clipboard]::GetText())"; Need 'colour copied' ([Windows.Forms.Clipboard]::GetText() -match '^#[0-9A-F]{6}$')
   }
 }
+. "$PSScriptRoot/more.ps1"
 $log = Get-ChildItem "$Program/Data", $env:LOCALAPPDATA -Recurse -Filter lume.log -ErrorAction SilentlyContinue | Get-Content
-$log -match 'display-gate|capsule-start' | Select-Object -Last 25
-foreach ($type in 'tools-event', 'tools-timer', 'tools-shot', 'tools-privacy', 'tools-color') { Need "the island shows $type" ([bool]($log -match "capsule-start type=$type")) }
+$log -match 'display-gate|capsule-start' | Select-Object -Last 45
+foreach ($type in 'tools-event', 'tools-timer', 'tools-shot', 'tools-privacy', 'tools-color', 'tools-agent-claude', 'tools-agent-codex', 'tools-mic', 'tools-text', 'tools-set') { Need "the island shows $type" ([bool]($log -match "capsule-start type=$type")) }
 Get-Process notepad, mspaint -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Process "$Program/LumeShell.exe" -WorkingDirectory $Program; Start-Sleep 5
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 5
 Look tools-off
 Need 'claude status line put back' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -match 'echo earlier line')
+Need 'claude hooks taken away' ((Get-Content "$env:USERPROFILE/.claude/settings.json" -Raw) -notmatch 'agent-event')

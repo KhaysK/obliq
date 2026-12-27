@@ -25,7 +25,8 @@ constexpr Order Orders[]{
     {L"Перезагрузить", L"Restart", L"restart", FoundIcon::Restart}, {L"Выключить компьютер", L"Shut down", L"shutdown", FoundIcon::Power},
     {L"Выйти из учётной записи", L"Sign out", L"signout", FoundIcon::SignOut}, {L"Снимок экрана", L"Screenshot", L"screenshot", FoundIcon::Screenshot},
     {L"Цвет с экрана (пипетка)", L"Colour picker", L"color", FoundIcon::Color}, {L"Диспетчер задач", L"Task Manager", L"tasks", FoundIcon::Tasks},
-    {L"Настройки Уюта", L"Uyut settings", L"settings", FoundIcon::Settings}};
+    {L"Выключить или включить микрофон", L"Mute or unmute the microphone", L"microphone", FoundIcon::Microphone}, {L"Скопировать текст с экрана", L"Copy text from the screen", L"text", FoundIcon::Text},
+    {L"Настройки Облика", L"Obliq settings", L"settings", FoundIcon::Settings}};
 std::wstring AppIcon(const SearchApp& app) { return app.id.rfind(L"steam:", 0) == 0 ? app.target : L"shell:AppsFolder\\" + app.id; }
 int Used(const SearchInput& in, const std::wstring& id) {
     if (!in.used) return 0;
@@ -100,7 +101,11 @@ std::vector<Found> Search(const SearchInput& in, std::size_t most) {
         const auto a = score(page.ru), b = Score(query, page.en);
         if (a || b) out.push_back({FoundKind::Settings, in.english ? page.en : page.ru, say(L"Параметры Windows", L"Windows settings"), page.address, FoundIcon::Settings, {}, std::max(a.value_or(0), b.value_or(0)) - 45});
     }
+    // A set has the first word: its name was made up to be typed.
+    if (in.sets) for (const auto& set : *in.sets) if (const auto s = score(set.name))
+        out.push_back({FoundKind::Workspace, set.name, say(L"Рабочий набор: открыть программы по местам", L"Workspace: open its apps in place"), set.id, FoundIcon::Workspace, {}, *s + 130});
     for (const auto& order : Orders) {
+        if ((order.glyph == FoundIcon::Microphone && !in.microphone) || (order.glyph == FoundIcon::Text && !in.screenText)) continue;
         const auto a = score(order.ru), b = Score(query, order.en);
         if (a || b) out.push_back({FoundKind::Command, in.english ? order.en : order.ru, say(L"Команда", L"Command"), order.id, order.glyph, {}, std::max(a.value_or(0), b.value_or(0)) - 30});
     }

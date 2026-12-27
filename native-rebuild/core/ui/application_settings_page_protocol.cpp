@@ -1,3 +1,4 @@
+#include "core/theme/names.h"
 #include "core/ui/application_settings_page_protocol.h"
 #include "vendor/nlohmann/json.hpp"
 #include <array>
@@ -56,7 +57,7 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
             } else if (command.action == ApplicationSettingsAction::UiTheme) {
                 if (!value.is_string()) return {};
                 command.uiTheme = value.get<std::string>();
-                if (command.uiTheme != "dark-violet" && command.uiTheme != "light-blue") return {};
+                if (!lume::theme::Valid(command.uiTheme)) return {};
             } else if (command.action == ApplicationSettingsAction::RemoveGame) {
                 if (!value.is_number_unsigned() || value>=16) return {};
                 command.gameIndex=value.get<unsigned>();

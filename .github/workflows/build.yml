@@ -13,6 +13,9 @@ jobs:
   windows:
     runs-on: windows-2022
     timeout-minutes: 90
+    env:
+      # Номер сборки становится последней частью версии: по нему программа узнаёт, что вышла новая.
+      UYUT_BUILD: ${{ github.run_number }}
     defaults:
       run:
         shell: cmd
@@ -28,7 +31,7 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
           cmake --preset windows-release || exit /b 1
           cmake --build --preset windows-release --target lume-minimize-animation-payload || exit /b 1
-          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-core-tests lume-desktop-icons-session-test -- -k 0 || exit /b 1
+          cmake --build --preset windows-release --target LumeLauncher LumeShell LumeSetupShutdown LumeIconHost LumeMinimizeHost lume-mpv-stream lume-ui-assets lume-taskbar-assets lume-core-tests lume-desktop-icons-session-test -- -k 0 || exit /b 1
       - name: Тесты
         working-directory: native-rebuild
         run: ctest --preset windows-release -E "desktop-icons-(session|persistence)-test"
@@ -41,15 +44,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash native-rebuild/tools/get-player.sh out/uyut-desktop/wallpaper-runtime
-          bash native-rebuild/tools/get-scenes.sh out/uyut-desktop/wallpaper-runtime/scenes
+          bash native-rebuild/tools/get-player.sh out/obliq/wallpaper-runtime
+          bash native-rebuild/tools/get-scenes.sh out/obliq/wallpaper-runtime/scenes
       - name: Папка с программой
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $r = 'build-artifacts/native-rebuild/release'; $o = 'out/uyut-desktop'
+          $r = 'build-artifacts/native-rebuild/release'; $o = 'out/obliq'
           New-Item -ItemType Directory -Force $o, "$o/wallpaper-runtime" | Out-Null
-          'LumeLauncher.exe','LumeShell.exe','LumeIconHost.exe','LumeGlass.dll','LumeGlass.NOTICE','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt','LumeMinimizeHost32.exe','LumeMinimizeHost64.exe','LumeMinimizeHook32.dll','LumeMinimizeHook64.dll','LumeMinimize.NOTICE.md','LumeMinimize.SOURCES.md' |
+          'LumeLauncher.exe','Obliq.exe','LumeIconHost.exe','LumeGlass.dll','LumeGlass.NOTICE','WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt','LumeMinimizeHost32.exe','LumeMinimizeHost64.exe','LumeMinimizeHook32.dll','LumeMinimizeHook64.dll','LumeMinimize.NOTICE.md','LumeMinimize.SOURCES.md' |
             ForEach-Object { Copy-Item "$r/$_" $o }
           foreach ($d in 'ui','taskbar-runtime','Assets') { Copy-Item "$r/$d" "$o/$d" -Recurse }
           Copy-Item "$r/ui" "$o/ui-recovery" -Recurse
@@ -58,29 +61,62 @@ jobs:
           Copy-Item wallpapers/* "$o/included-wallpapers" -Recurse -Exclude source
           Copy-Item native-rebuild/licenses "$o/licenses" -Recurse
           Copy-Item LICENSE, THIRD-PARTY.md, README.md, README.en.md, CHANGELOG.md $o
+      - name: Установщик
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { exit 1 } }
+          & $iscc /Qp "/DSource=$PWD\out\obliq" "/DHelper=$PWD\build-artifacts\native-rebuild\release\LumeSetupShutdown.exe" "/DVersion=1.1.7.$env:UYUT_BUILD" "/O$PWD" native-rebuild\packaging\installer\obliq.iss
+          exit $LASTEXITCODE
       - name: Архив в Releases
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          Compress-Archive out/uyut-desktop uyut-desktop.zip
+          Compress-Archive out/obliq obliq.zip
           # Выпуск один на все ветки: ссылка на скачивание не меняется, архив в нём заменяется.
           $tag = "sborka-russkaya-versiya"
           gh release view $tag *> $null
           if ($LASTEXITCODE -ne 0) { gh release create $tag --prerelease --target $env:GITHUB_SHA --title "Последняя сборка" --notes "Архив заменяется при каждой сборке." }
-          gh release upload $tag uyut-desktop.zip --clobber
+          gh release upload $tag obliq.zip --clobber
           exit $LASTEXITCODE
       - name: Значки на настоящем окне Windows
         continue-on-error: true
         working-directory: native-rebuild
         run: ctest --preset windows-release -R "desktop-icons-(session|persistence)-test"
       - name: Пробный запуск
+        id: launch
         timeout-minutes: 30
         continue-on-error: true
         shell: pwsh
-        run: native-rebuild/tests/launch/run.ps1 out/uyut-desktop pics
+        run: native-rebuild/tests/launch/run.ps1 out/obliq pics
+      # Без continue-on-error: если проверка не прошла, сборка неудачная и установщик не выкладывается.
+      - name: Проверка установщика
+        id: setup
+        timeout-minutes: 15
+        shell: pwsh
+        run: native-rebuild/tests/launch/install.ps1 Obliq-Setup.exe pics
+      - name: Установщик в Releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "sborka-russkaya-versiya" Obliq-Setup.exe --clobber
       - name: Снимки экрана в Releases
+        if: always() && steps.setup.outcome != 'skipped'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "sborka-russkaya-versiya" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
+      # Обновление внутри программы берёт отдельный архив и только после удачной проверки.
+      - name: Обновление для программы
+        if: steps.launch.outcome == 'success'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Copy-Item obliq.zip obliq-update.zip
+          @{ version = "1.1.7.$env:UYUT_BUILD"; runtime = 'native-win32'; channel = 'native-verification'
+             downloadUrl = "https://github.com/${{ github.repository }}/releases/download/sborka-russkaya-versiya/obliq-update.zip"
+             sha256 = (Get-FileHash obliq-update.zip -Algorithm SHA256).Hash.ToLower(); size = (Get-Item obliq-update.zip).Length } | ConvertTo-Json | Set-Content updates.json
+          gh release upload "sborka-russkaya-versiya" obliq-update.zip updates.json --clobber
+          exit $LASTEXITCODE
