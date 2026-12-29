@@ -5,6 +5,9 @@ on:
     branches: [pokaz]
 permissions:
   contents: write
+concurrency:
+  group: pokaz
+  cancel-in-progress: true
 jobs:
   semka:
     runs-on: windows-2022

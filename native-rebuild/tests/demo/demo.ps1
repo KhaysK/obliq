@@ -100,7 +100,8 @@ Widget right @(,@('send','countdown','enabled',$true))
 Start-Sleep 8; Sweep; Hide-All; Away; Start-Sleep 4; Shot '01-usual'
 "Windows:"; $h::All() | ForEach-Object { $id, $class = $_ -split ' ', 2; $r = Rect ([IntPtr][long]$id); "$class $($r.L) $($r.T) $($r.R) $($r.B)" }
 
-# 1. The desktop, the hand along the Dock.
+# 1. The desktop, the hand along the Dock. Without a graphics card a live wallpaper takes all the power, so the films have still ones.
+Open; Do-It @('wall','included-milkyway'); Start-Sleep 3; Hide-All; Away; Start-Sleep 2; Shot '01-still'
 Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock; $y = ($r.T + $r.B) / 2; $wideDock = $r.R - $r.L
 Film dock; Start-Sleep 2; Glide ($r.L + 30) $y 900; Glide ($r.R - 90) $y 2600; Glide ($r.L + $wideDock / 2) $y 1500; Start-Sleep 1; Shot '02-dock'; Glide 1500 700 700; Start-Sleep 1; Cut
 
@@ -112,14 +113,12 @@ Start-Sleep 1; Shot '03-themes-page'; Aside; Away
 # One conversation for all themes, so that they change evenly.
 $dockY = 0
 for ($n = 0; $n -lt $themes.Count; $n += 5) {
-  Film "themes-$n"
   foreach ($t in $themes[$n..([Math]::Min($n + 4, $themes.Count - 1))]) {
     Do-It @('wall',"included-$($t[1])") @('wait',900) @('run',"document.querySelector('[data-theme-choice=`"$($t[0])`"]').click();await new Promise(r=>setTimeout(r,800));return document.documentElement.dataset.wholeTheme")
     $r = Rect (Win 'LumeNativeDesktopDockBar'); Start-Sleep -Milliseconds 2500
     if ($t[0] -in 'material','caelestia','race','tokyo-night','sakura','andrea','jan') { $null = $h::SetCursorPos($r.R - 50, ($r.T + $r.B) / 2); Click; Start-Sleep -Milliseconds 2500; Shot "theme-$($t[0])"; $null = $h::SetCursorPos(960, 700); Click; Away; Start-Sleep -Milliseconds 600 }
     else { Start-Sleep 2; Shot "theme-$($t[0])" }
   }
-  Cut
 }
 Do-It @('wall','included-mountains') @('run', "document.querySelector('[data-theme-choice=`"dark-violet`"]').click();return 1")
 Start-Sleep 2; Hide-All; Sweep; Start-Sleep 2
@@ -142,7 +141,7 @@ Get-Process notepad, mspaint, chrome -ErrorAction SilentlyContinue | Stop-Proces
 # 5. The control center and Claude Code on the island.
 Hide-All; Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock
 Film center; Glide ($r.R - 50) (($r.T + $r.B) / 2) 900; Click; Start-Sleep 3; Shot '09-center'; Glide 700 500 700; Click; Start-Sleep 1; Cut
-Open; Do-It @('tools','claude',@{value=$true}); Start-Sleep 2; Hide-All; Away
+Open; Do-It @('wall','included-dunes') @('tools','claude',@{value=$true}); Start-Sleep 2; Hide-All; Away
 function Hook($json) { $json | cmd /c "`"$Program\Obliq.exe`" --agent-event claude" }
 Film claude
 Hook '{"session_id":"t1","cwd":"C:\\Work\\my-app","transcript_path":"","hook_event_name":"UserPromptSubmit","prompt":"x"}'; Start-Sleep 2
