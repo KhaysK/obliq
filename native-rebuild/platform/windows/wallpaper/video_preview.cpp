@@ -9,9 +9,11 @@ namespace {
 constexpr ULONGLONG Limit = 20000;
 struct Owned { HANDLE value = nullptr; ~Owned() { if (value) CloseHandle(value); } };
 // The start of a video is often a black or fading frame; a very short one has nothing later.
+// Started without a console the player takes itself for a media player with a window and
+// waits for more, hence the first three options.
 bool Frame(const std::filesystem::path& player, const std::filesystem::path& video, const std::filesystem::path& folder,
            const wchar_t* start, const std::atomic<bool>& stop) {
-    std::wstring command = L"\"" + player.wstring() + L"\" --no-config --no-terminal --load-scripts=no --ytdl=no --autoload-files=no --access-references=no"
+    std::wstring command = L"\"" + player.wstring() + L"\" --player-operation-mode=cplayer --idle=no --force-window=no --no-config --no-terminal --load-scripts=no --ytdl=no --autoload-files=no --access-references=no"
         L" --audio=no --sub=no --hwdec=no --frames=1 --hr-seek=no --start=" + start +
         L" --vf=scale=640:-2 --vo=image --vo-image-format=jpg --vo-image-jpeg-quality=85 \"--vo-image-outdir=" + folder.wstring() + L"\" -- \"" + video.wstring() + L"\"";
     std::vector<wchar_t> line(command.begin(), command.end()); line.push_back(0);
