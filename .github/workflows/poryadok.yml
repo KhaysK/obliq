@@ -17,11 +17,11 @@ jobs:
         run: |
           set -euo pipefail
           tag=sborka-russkaya-versiya
-          digest() { gh release view "$1" --json assets --jq ".assets[]|select(.name==\"$2\")|.digest"; }
+          has() { gh release view "$1" --json assets --jq ".assets[]|select(.name==\"$2\")|.name"; }
           version=$(gh release view --json tagName --jq .tagName)
           # Кнопка «Обновить» должна остаться рабочей, а установщик должен уже лежать в последней версии.
-          for f in updates.json obliq-update.zip; do test -n "$(digest $tag $f)"; done
-          for f in Obliq-Setup.exe obliq.zip; do test -n "$(digest "$version" $f)"; done
+          for f in updates.json obliq-update.zip; do test -n "$(has $tag $f)"; done
+          for f in Obliq-Setup.exe obliq.zip; do test -n "$(has "$version" $f)"; done
           gh release view $tag --json assets --jq '.assets[].name' > names.txt
           while read -r name; do
             case "$name" in
