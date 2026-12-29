@@ -58,7 +58,7 @@
 | Обои в папке `wallpapers` | нарисованы для этого проекта программой `wallpapers/source/wallpapers.c`, AGPL-3.0 |
 | Font Awesome Free 7.1.0 | CC BY 4.0 |
 | Шрифты Allura, Quicksand | SIL OFL 1.1 |
-| Шрифты тем: Google Sans, Sofia Sans Condensed, JetBrains Mono (уменьшены и переименованы в Obliq Material, Obliq Race, Obliq Mono) | SIL OFL 1.1, тексты в `ui/assets/fonts/themes` |
+| Шрифты тем: Google Sans, Sofia Sans Condensed, Rubik, JetBrains Mono (уменьшены и переименованы в Obliq Material, Obliq Race, Obliq Race Text, Obliq Mono) | SIL OFL 1.1, тексты в `ui/assets/fonts/themes` |
 | Шрифты GeosansLight, Ruthligos, Anurati, Futurist Fixed-width и раскладки часов Welfare, Mond, Inside Dream | принадлежат своим авторам, в AGPL не входят. Перед публикацией для других проверьте их условия |
 | Название, логотип и значок Lume | принадлежат автору Lume, в AGPL не входят. В этой программе вместо них свой значок (`native-rebuild/packaging/obliq.svg`) |
 

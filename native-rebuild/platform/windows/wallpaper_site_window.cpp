@@ -19,7 +19,8 @@ namespace lume::platform::windows {
 using namespace webview_detail;
 namespace {
 constexpr wchar_t kClass[]=L"UyutWallpaperSite";
-constexpr int kBarHeight=44,kBackWidth=96;
+constexpr int kBarHeight=48,kNewsHeight=76,kBackWidth=104,kOpenWidth=230;
+enum class News { None,Added,Failed };
 
 template<class Interface,class... Args,class F> ComPtr<Interface> On(F fn) {
     wchar_t id[64]{};
@@ -67,6 +68,7 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
     Options options;
     std::vector<std::shared_ptr<Transfer>> transfers;
     std::wstring status;
+    News news=News::None;
     unsigned next=0;
     bool closing=false;
 
@@ -76,19 +78,26 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
     }
     RECT Bar()const {
         RECT area{};GetClientRect(hwnd,&area);
-        area.bottom=(std::min)(area.bottom,static_cast<LONG>(Scale(kBarHeight)));
+        area.bottom=(std::min)(area.bottom,static_cast<LONG>(Scale(news==News::None?kBarHeight:kNewsHeight)));
         return area;
     }
-    void Say(std::wstring text) {
-        if(closing||!hwnd||status==text)return;
+    RECT OpenButton()const {
+        const auto bar=Bar();
+        return {bar.right-Scale(kOpenWidth+16),bar.top+Scale(16),bar.right-Scale(16),bar.bottom-Scale(16)};
+    }
+    // News makes the bar taller and colours it: a line among others was easily missed.
+    void Say(std::wstring text,News kind=News::None) {
+        if(closing||!hwnd||(status==text&&news==kind))return;
         status=std::move(text);
+        if(std::exchange(news,kind)!=kind)Layout();
+        if(kind!=News::None&&GetForegroundWindow()!=hwnd)FlashWindow(hwnd,TRUE);
         const auto bar=Bar();
         InvalidateRect(hwnd,&bar,FALSE);
     }
     void Layout() {
         if(!controller||!hwnd)return;
         RECT area{};GetClientRect(hwnd,&area);
-        area.top=(std::min)(area.bottom,static_cast<LONG>(Scale(kBarHeight)));
+        area.top=Bar().bottom;
         controller->put_Bounds(area);
     }
     void Fail() {
@@ -126,10 +135,10 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
         if(result==COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED) {
             const auto deliver=options.downloaded;
             if(deliver)deliver(transfer->path.wstring());
-            Say(std::wstring(Tr(L"Готово. Ищите в «Моих обоях»:"))+L" "+title);
+            Say(std::wstring(Tr(L"Добавлено в «Мои обои»:"))+L" "+title,News::Added);
         } else {
             Discard(transfer->path);
-            Say(std::wstring(Tr(L"Не скачалось, попробуйте ещё раз:"))+L" "+title);
+            Say(std::wstring(Tr(L"Не скачалось, попробуйте ещё раз:"))+L" "+title,News::Failed);
         }
         if(!transfers.empty())ShowProgress();
         // The window was closed while files were on the way.
@@ -143,7 +152,7 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
         args->put_Handled(TRUE); // No bubble of the browser: the bar above shows it.
         if(name.empty()) {
             args->put_Cancel(TRUE);
-            Say(Tr(L"Это не обои: сюда скачиваются только видео и картинки."));
+            Say(Tr(L"Это не обои: сюда скачиваются только видео и картинки."),News::Failed);
             return S_OK;
         }
         const auto transfer=std::make_shared<Transfer>();
@@ -154,7 +163,7 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
         if(error||FAILED(args->put_ResultFilePath(transfer->path.c_str()))||
             FAILED(args->get_DownloadOperation(transfer->operation.Put()))||!transfer->operation) {
             args->put_Cancel(TRUE);Discard(transfer->path);
-            Say(Tr(L"Не удалось сохранить файл. Проверьте место на диске."));
+            Say(Tr(L"Не удалось сохранить файл. Проверьте место на диске."),News::Failed);
             return S_OK;
         }
         const auto weak=weak_from_this();
@@ -275,22 +284,35 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
         PAINTSTRUCT paint{};
         const auto dc=BeginPaint(hwnd,&paint);
         const auto bar=Bar();
-        const auto background=CreateSolidBrush(RGB(21,24,29));
+        const auto background=CreateSolidBrush(news==News::Added?RGB(24,110,62):news==News::Failed?RGB(140,42,42):RGB(21,24,29));
         FillRect(dc,&bar,background);
         DeleteObject(background);
-        const auto font=CreateFontW(-Scale(14),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,
+        const auto font=CreateFontW(-Scale(news==News::None?15:19),0,0,0,FW_SEMIBOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,
             CLIP_DEFAULT_PRECIS,CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
         const auto previous=SelectObject(dc,font);
         SetBkMode(dc,TRANSPARENT);
-        SetTextColor(dc,RGB(142,197,255));
+        SetTextColor(dc,news==News::None?RGB(142,197,255):RGB(255,255,255));
         RECT back{bar.left+Scale(16),bar.top,bar.left+Scale(kBackWidth),bar.bottom};
         DrawTextW(dc,Tr(L"← Назад"),-1,&back,DT_SINGLELINE|DT_VCENTER|DT_LEFT|DT_NOPREFIX);
-        SetTextColor(dc,RGB(236,240,246));
-        RECT text{bar.left+Scale(kBackWidth+8),bar.top,bar.right-Scale(16),bar.bottom};
+        if(news==News::Added&&options.openLibrary) {
+            auto button=OpenButton();
+            const auto fill=CreateSolidBrush(RGB(255,255,255));
+            const auto oldBrush=SelectObject(dc,fill),oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
+            RoundRect(dc,button.left,button.top,button.right,button.bottom,Scale(16),Scale(16));
+            SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(fill);
+            SetTextColor(dc,RGB(16,84,46));
+            DrawTextW(dc,Tr(L"Открыть «Мои обои»"),-1,&button,DT_SINGLELINE|DT_VCENTER|DT_CENTER|DT_NOPREFIX);
+        }
+        SetTextColor(dc,RGB(255,255,255));
+        RECT text{bar.left+Scale(kBackWidth+8),bar.top,bar.right-Scale(news==News::Added?kOpenWidth+32:16),bar.bottom};
         DrawTextW(dc,status.c_str(),-1,&text,DT_SINGLELINE|DT_VCENTER|DT_LEFT|DT_END_ELLIPSIS|DT_NOPREFIX);
         SelectObject(dc,previous);
         DeleteObject(font);
         EndPaint(hwnd,&paint);
+    }
+    bool OverOpen(POINT point)const {
+        const auto button=OpenButton();
+        return news==News::Added&&options.openLibrary&&PtInRect(&button,point);
     }
     bool OverBack(POINT point)const {
         const auto bar=Bar();
@@ -326,12 +348,13 @@ struct WallpaperSiteWindow::State:std::enable_shared_from_this<State> {
             return 0;
         }
         case WM_LBUTTONUP:
+            if(self->OverOpen({GET_X_LPARAM(lparam),GET_Y_LPARAM(lparam)})){const auto open=self->options.openLibrary;open();return 0;}
             if(self->view&&self->OverBack({GET_X_LPARAM(lparam),GET_Y_LPARAM(lparam)}))self->view->GoBack();
             return 0;
         case WM_SETCURSOR: {
             POINT point{};
             if(LOWORD(lparam)==HTCLIENT&&GetCursorPos(&point)&&ScreenToClient(hwnd,&point)) {
-                SetCursor(LoadCursorW(nullptr,self->OverBack(point)?IDC_HAND:IDC_ARROW));
+                SetCursor(LoadCursorW(nullptr,self->OverBack(point)||self->OverOpen(point)?IDC_HAND:IDC_ARROW));
                 return TRUE;
             }
             break;

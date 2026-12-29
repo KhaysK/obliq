@@ -73,7 +73,7 @@ if ($env:CI) {
   Look scene-pause
   Get-Process frame-tools -ErrorAction SilentlyContinue | Format-Table Id, CPU, PrivateMemorySize64, WorkingSet64
 }
-Look site
+Look site; Shot sait-gotovo
 (New-Object -ComObject Shell.Application).MinimizeAll()
 (New-Object -ComObject Shell.Application).MinimizeAll()
 Start-Sleep 5

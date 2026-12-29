@@ -17,8 +17,8 @@ double CalculateOriginalZoom(int widthDip, int heightDip) noexcept;
 // 1152x648 (zoom 0.75), or the largest 16:9 that fits.
 PageBounds CalculateManagerWindowBounds(PageBounds workArea) noexcept;
 // Scale the existing layout around its top-left, preserving its logical canvas.
-PageBounds ScaleManagerWindowBounds(PageBounds baseline, int percent) noexcept;
-double CalculateManagerZoom(int baselineWidthDip, int baselineHeightDip, int percent) noexcept;
+double CalculateManagerZoom(int widthDip, int heightDip, int percent) noexcept;
+constexpr int MinimumInterfaceScale = 70, UsualInterfaceScale = 100, MaximumInterfaceScale = 150;
 
 // Restore a saved physical-pixel rectangle relative to the current work area.
 PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedWorkAreaPixels,

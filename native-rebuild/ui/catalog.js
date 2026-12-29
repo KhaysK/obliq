@@ -4,13 +4,13 @@ export const modules = [
   {
     id: "taskbar",
     title: "Панель задач",
-    description: "Прозрачная панель задач",
+    description: "Делает панель задач Windows прозрачной",
     toggle: true,
   },
   {
     id: "icons",
     title: "Скрытие значков",
-    description: "Двойной щелчок прячет значки",
+    description: "Двойной щелчок по рабочему столу прячет значки",
     toggle: true,
   },
   {
@@ -23,20 +23,25 @@ export const modules = [
   {
     id: "dock",
     title: "Dock",
-    description: "Меню программ и любимые приложения",
+    description: "Любимые и открытые программы внизу экрана, меню всех программ",
     toggle: true,
   },
   {
     id: "dynamicIsland",
     title: "Остров",
-    description: "Музыка: что играет и управление",
+    description: "Музыка, задачи, таймеры и уведомления сверху экрана",
     toggle: true,
   },
   {
     id: "tools",
     title: "Инструменты",
-    description: "Поиск по Win+S, Alt+Tab, снимки и коды на острове, лимиты ИИ",
+    description: "Поиск, Alt+Tab с картинками, снимки экрана, готовые фразы",
     toggle: true,
+  },
+  {
+    id: "agents",
+    title: "Claude Code и Codex",
+    description: "Остров скажет, кто закончил или ждёт ответа, и покажет лимиты",
   },
   {
     id: "radial",
@@ -48,7 +53,7 @@ export const modules = [
   {
     id: "widgets",
     title: "Виджеты",
-    description: "Часы, календарь, погода, производительность, музыка, спектр и группы значков",
+    description: "Часы, календарь, погода, музыка, Формула 1, экранное время и другие",
   },
 ];
 export const widgets = [
@@ -101,14 +106,15 @@ export const widgets = [
 
 const englishItems = {
   todayTodo:["To-do list","Manage today’s tasks on your desktop: complete, edit or delete them."],
-  tools: ["Tools", "Search with Win+S, Alt+Tab, screenshots and codes on the island, AI limits"],
-  taskbar: ["Taskbar appearance", "Transparent taskbar"],
+  tools: ["Tools", "Search, Alt+Tab with pictures, screenshots, phrases"],
+  agents: ["Claude Code and Codex", "The island tells who has finished or needs an answer, and shows the limits"],
+  taskbar: ["Taskbar appearance", "Makes the Windows taskbar transparent"],
   icons: ["Icon hiding", "Double-click the desktop to hide icons"],
   minimize: ["macOS minimize animation", "Smooth window minimizing"],
-  dock: ["Dock", "Launchpad and favorite apps"],
-  dynamicIsland: ["Dynamic Island", "Music playback information and controls"],
+  dock: ["Dock", "Favourite and open apps at the bottom of the screen, a menu of all apps"],
+  dynamicIsland: ["Dynamic Island", "Music, tasks, timers and notifications at the top of the screen"],
   radial: ["Radial menu", "Quick access to screenshot and desktop tools"],
-  widgets: ["Desktop widgets", "Clock, calendar, weather, performance, music, audio spectrum and icon groups"],
+  widgets: ["Desktop widgets", "Clock, calendar, weather, music, Formula 1, screen time and more"],
   notes: ["Notes", "Show a sticky note on your desktop; open it to write and manage Markdown notes."],
   clock: ["Clock", "Display the time on your desktop in a style you like."],
   calendar: ["Calendar", "Display a monthly calendar on your desktop with today highlighted."],

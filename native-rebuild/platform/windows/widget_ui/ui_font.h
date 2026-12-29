@@ -50,6 +50,10 @@ inline const wchar_t* Family() {
     static const auto family = Resolve(L"Segoe UI");
     return family.c_str();
 }
+inline const wchar_t* Family(float size) {
+    if (style::Small(size) && theme_font::Ready(style::Current().smallFont)) return style::Current().smallFont;
+    return Family();
+}
 inline std::unique_ptr<Gdiplus::Font> GdiPlus(const wchar_t* preferred, float size,
                                             int style = Gdiplus::FontStyleRegular) {
     for (const auto name : {preferred, Family()}) {

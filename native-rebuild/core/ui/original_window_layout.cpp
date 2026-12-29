@@ -81,17 +81,15 @@ double CalculateOriginalZoom(int widthDip, int heightDip) noexcept {
     return std::clamp(std::min(widthDip / 1536.0, heightDip / 864.0), 0.5, 2.0);
 }
 
-PageBounds ScaleManagerWindowBounds(PageBounds baseline, int percent) noexcept {
-    const double ratio = std::clamp(percent, 50, 75) / 75.0;
-    baseline.width = std::max(1, static_cast<int>(JsRound(baseline.width * ratio)));
-    baseline.height = std::max(1, static_cast<int>(JsRound(baseline.height * ratio)));
-    return baseline;
-}
-
-double CalculateManagerZoom(int baselineWidthDip, int baselineHeightDip, int percent) noexcept {
-    // Clamp before applying the ratio so small screens can scale below the
-    // historical 0.5 floor without changing their existing logical layout.
-    return CalculateOriginalZoom(baselineWidthDip, baselineHeightDip) * std::clamp(percent, 50, 75) / 75.0;
+double CalculateManagerZoom(int widthDip, int heightDip, int percent) noexcept {
+    // The page was drawn for a window of 1536 DIP and shrunk to a smaller one,
+    // which left letters of 9 DIP on a laptop. Letters now keep their own size,
+    // grow on a large screen, and the page arranges itself in what is left.
+    // The user's percentage comes on top, as long as the page still has room.
+    if (widthDip <= 0 || heightDip <= 0) return 1.0;
+    const double usual = std::max(1.0, CalculateOriginalZoom(widthDip, heightDip));
+    const double room = std::max(0.5, std::min(widthDip / 720.0, heightDip / 400.0));
+    return std::min(room, usual * std::clamp(percent, MinimumInterfaceScale, MaximumInterfaceScale) / 100.0);
 }
 
 PageBounds RestoreOriginalWindowBounds(PageBounds savedPixels, PageBounds savedWorkAreaPixels,

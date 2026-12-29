@@ -19,7 +19,7 @@ public:
     void Press(UINT key);           // Any other key while it is open.
     void Accept();                  // Alt was let go.
 private:
-    struct Entry { OpenWindow window; std::wstring program; HTHUMBNAIL picture = nullptr; SIZE size{}; };
+    struct Entry { OpenWindow window; std::wstring program; HTHUMBNAIL picture = nullptr; SIZE size{}; bool none = false; };
     SIZE Measure(SIZE room) override;
     bool TakesFocus() const override { return false; }
     std::wstring Title() const override;

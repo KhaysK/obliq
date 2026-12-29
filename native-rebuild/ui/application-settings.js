@@ -24,8 +24,8 @@ const text={
     supportHelp:'Решения смотрите здесь:',supportDocument:'Справка автора программы (на китайском)',
     supportDone:'Сохранено на рабочем столе: {file}.',supportFailed:'Не удалось создать отчёт: {error}',supportUnavailable:'Сейчас создать отчёт нельзя.',
     brandName:'Облик',copyrightOwn:'Облик © 2026 KhaysK',legal:'Лицензии',legalText:'«Облик» распространяется по лицензии GNU AGPL-3.0, без каких-либо гарантий. Его можно менять и передавать другим на тех же условиях.\n\nСделан на основе Lume, © 2026 LumeDesktop.\n\nТекст лицензии и список чужих частей: файлы LICENSE и THIRD-PARTY.md в папке программы.',language:'Язык',languageDescription:'Язык программы.',
-    interfaceScale:'Размер интерфейса',interfaceScaleRatio:'Масштаб',
-    interfaceScaleDescription:'Меняет размер окна настроек, текста и кнопок. По умолчанию 75%.',
+    interfaceScale:'Размер текста и кнопок',interfaceScaleRatio:'Размер',
+    interfaceScaleDescription:'Увеличьте, если текст в этом окне трудно читать. Обычный размер: 100%.',
     pauseWhenFullscreen:'Когда другая программа на весь экран',pauseWhenFocused:'Когда активна другая программа',pauseOnBattery:'При работе от батареи',
     pauseInPowerSaver:'При включённой экономии энергии',pauseInRemoteDesktop:'При удалённом рабочем столе',resumeAfterLock:'Возобновлять обои после разблокировки',
     displayPausePolicy:'Где ставить на паузу',pauseAlgorithm:'Как определять',pause:'Пауза',ignore:'Продолжать',
@@ -82,8 +82,8 @@ const text={
     supportHelp:'For solutions, see',supportDocument:'Official bug troubleshooting guide',
     supportDone:'Saved to your desktop: {file}. Please send this file to us.',supportFailed:'Could not create the report: {error}',supportUnavailable:'The diagnostic report is not available right now.',
     brandName:'Obliq',copyrightOwn:'Obliq © 2026 KhaysK',legal:'Licenses',legalText:'Obliq is distributed under the GNU AGPL-3.0 license, with no warranty. You may change it and pass it on under the same terms.\n\nBased on Lume, © 2026 LumeDesktop.\n\nThe license text and the list of parts by others: the files LICENSE and THIRD-PARTY.md in the program folder.',language:'Language',languageDescription:'Choose the display language for Obliq.',
-    interfaceScale:'Interface scale',interfaceScaleRatio:'Scale',
-    interfaceScaleDescription:'Scale the manager window, text and controls together. Default: 75%.',
+    interfaceScale:'Size of text and buttons',interfaceScaleRatio:'Size',
+    interfaceScaleDescription:'Make it larger if the text in this window is hard to read. The usual size is 100%.',
     pauseWhenFullscreen:'When another app is fullscreen',pauseWhenFocused:'When another app is in focus',pauseOnBattery:'When running on battery',
     pauseInPowerSaver:'When Windows Energy Saver is on',pauseInRemoteDesktop:'When using Remote Desktop',resumeAfterLock:'Resume wallpaper after unlocking',
     displayPausePolicy:'Pause scope',pauseAlgorithm:'Pause algorithm',pause:'Pause wallpaper',ignore:'Keep playing',
@@ -180,15 +180,17 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     <nav class="settings-side-nav__links">${sections.map(section=>`<button type="button" data-settings-section="${section}">${sectionIcon[section]}<span class="settings-side-nav__label" data-settings-text="${section}"></span></button>`).join('')}</nav></aside>
     <section class="application-settings__content"><h2 data-settings-heading></h2>
     <div class="application-settings__body"><div class="application-settings__panel" data-settings-panel="general">
-    <div class="application-settings__fields"><label class="application-settings__field"><span class="application-settings__label" data-settings-text="language"></span>
+    <div class="application-settings__fields">
+    <div class="application-settings__field" data-interface-scale-control>
+    <div class="application-settings__label" data-settings-text="interfaceScale"></div>
+    <p class="application-settings__description" data-settings-text="interfaceScaleDescription"></p>
+    ${settingsRange('application-interface-scale','Масштаб',100,70,150,'%',true,'app-settings','interfaceScale')}</div>
+    <label class="application-settings__field"><span class="application-settings__label" data-settings-text="language"></span>
     <select data-setting="language"><option value="ru">Русский</option><option value="en">English</option></select></label>
     <div class="application-settings__field"><label class="application-settings__switch-row"><span class="application-settings__label" data-settings-text="autostartLabel"></span>
     <input type="checkbox" role="switch" data-setting="autostart"></label></div>
     <div class="application-settings__field"><label class="application-settings__switch-row"><span class="application-settings__label" data-settings-text="updateReminders"></span>
     <input type="checkbox" role="switch" data-setting="updateReminders"></label></div>
-    <div class="application-settings__field" data-interface-scale-control>
-    <div class="application-settings__label" data-settings-text="interfaceScale"></div>
-    ${settingsRange('application-interface-scale','Масштаб',75,50,75,'%',true,'app-settings','interfaceScale')}</div>
     <div class="application-settings__field"><div class="application-settings__label" data-settings-text="dataFolder"></div>
     <div class="application-settings__path-row"><code class="application-settings__path" data-settings-path="data">—</code>
     <button type="button" class="application-settings__path-button" data-settings-action="chooseDataDirectory" data-settings-text="changeFolder"></button></div>
@@ -255,7 +257,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
   const $=selector=>root.querySelector(selector),panels=[...root.querySelectorAll('[data-settings-panel]')];
   const account=mountAccount($('[data-account-host]'),{bridge,onBusyChange:onAccountBusyChange});
   let state={revision:-1,language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,busy:false,error:'',update:{status:'idle',version:'',progress:0}};
-  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:75,uiTheme:'dark-violet'};
+  let confirmed={language:'ru',performanceSettings:{...defaultPerformanceSettings},autostart:true,updateReminders:true,interfaceScale:100,uiTheme:'dark-violet'};
   let section='general',pending=null,localError='',localNotice='',disposed=false,requested=false,
     displayLanguage='ru',pendingDiagnosticClear=null;
   const scroll=new Map();
@@ -331,8 +333,9 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
       syncSettingsControlBusy(button,updateBusy);
     }
     if(state.appVersion)$('[data-app-version]').textContent=state.appVersion;
-    const status=$('[data-update-status]');
-    status.textContent=u.status==='idle'?'':`${t[u.status] || ''}${['available','ready'].includes(u.status)&&u.version?` ${u.version}`:''}${u.status==='downloading'?` ${u.progress}%`:''}`;
+    const status=$('[data-update-status]'),checking=u.status==='checking'||pending?.action==='checkUpdate';
+    status.dataset.state=checking?'checking':u.status;
+    status.textContent=checking?t.checking:u.status==='idle'?'':`${t[u.status] || ''}${['available','ready'].includes(u.status)&&u.version?` ${u.version}`:''}${u.status==='downloading'?` ${u.progress}%`:''}`;
     status.setAttribute('role',u.status==='error'?'alert':'status');
     $('[data-update-progress]').hidden=u.status!=='downloading';
     $('[data-update-progress]').value=u.progress;
@@ -340,7 +343,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     const error=localError || state.error,message=$('[data-settings-message]');
     const code=error.toLowerCase().replaceAll('_','-');
     const errorKey=errorKeys[code] || 'failure';
-    message.textContent=localNotice || (error?t[errorKey]:state.revision<0?t.loading:pending?.action==='checkUpdate'?t.checking:'');
+    message.textContent=localNotice || (error?t[errorKey]:state.revision<0?t.loading:'');
     message.hidden=!message.textContent;message.classList.toggle('error',!!error && !localNotice);
     message.setAttribute('role',error?'alert':'status');
     account.setLanguage(language);
@@ -484,7 +487,7 @@ export function mountApplicationSettings(host,{bridge,onBack=()=>{},onLanguage=(
     state={...message,update:{...message.update}};
     // A settled snapshot has the confirmed value; show it even after a failed rollback.
     if(!message.busy)confirmed={language:message.language,performanceSettings:{...message.performanceSettings},
-      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??75,uiTheme:message.uiTheme??'dark-violet'};
+      autostart:message.autostart,updateReminders:message.updateReminders??true,interfaceScale:message.interfaceScale??100,uiTheme:message.uiTheme??'dark-violet'};
     if(pending && !message.busy && message.revision>pending.revision)pending=null;
     localError='';sync();
     if(showFolderChange)$('[data-directory-notice]').closest('.application-settings__field').scrollIntoView?.({block:'nearest'});

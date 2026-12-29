@@ -199,8 +199,7 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
     RECT windowed{};
     RECT windowedWorkArea{};
     int windowedDpi = 96;
-    int interfaceScale = 75, referenceWidth = 0, referenceHeight = 0, referenceDpi = 96;
-    bool resizingInterface = false;
+    int interfaceScale = ui::UsualInterfaceScale;
     unsigned verificationRasterDpi = 0;
     std::wstring error;
     std::filesystem::path uiDirectory;
@@ -305,42 +304,16 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
         Post(fullscreen ? L"{\"version\":1,\"type\":\"window\",\"fullscreen\":true}" : L"{\"version\":1,\"type\":\"window\",\"fullscreen\":false}");
     }
     double Zoom() const {
-        if (!fullscreen && referenceWidth > 0 && referenceHeight > 0)
-            return ui::CalculateManagerZoom(MulDiv(referenceWidth,96,referenceDpi),
-                MulDiv(referenceHeight,96,referenceDpi),interfaceScale);
         RECT client{}; GetClientRect(hwnd,&client);
         const double dpi = static_cast<double>(verificationRasterDpi ? verificationRasterDpi : GetDpiForWindow(hwnd))/96.0;
-        return ui::CalculateOriginalZoom(static_cast<int>(std::lround(client.right/dpi)),
-            static_cast<int>(std::lround(client.bottom/dpi)));
+        return ui::CalculateManagerZoom(static_cast<int>(std::lround(client.right/dpi)),
+            static_cast<int>(std::lround(client.bottom/dpi)),interfaceScale);
     }
-    void RememberScaleReference(int width,int height,int dpi) {
-        referenceWidth=MulDiv(width,75,interfaceScale);
-        referenceHeight=MulDiv(height,75,interfaceScale);
-        referenceDpi=dpi>0?dpi:96;
-    }
+    // The window keeps its size: only what is inside grows or shrinks.
     bool SetScale(int percent) {
-        if (percent<50 || percent>75 || closing) return false;
-        if (percent==interfaceScale) return true;
-        if (fullscreen) {
-            const auto restored=ui::ScaleManagerWindowBounds({windowed.left,windowed.top,
-                MulDiv(referenceWidth,windowedDpi,referenceDpi),
-                MulDiv(referenceHeight,windowedDpi,referenceDpi)},percent);
-            windowed={restored.x,restored.y,restored.x+restored.width,restored.y+restored.height};
-            interfaceScale=percent;
-            return true;
-        }
-        const int dpi=verificationRasterDpi?static_cast<int>(verificationRasterDpi):static_cast<int>(GetDpiForWindow(hwnd));
-        const auto bounds=ui::ScaleManagerWindowBounds({0,0,
-            MulDiv(referenceWidth,dpi,referenceDpi),MulDiv(referenceHeight,dpi,referenceDpi)},percent);
-        const int previous=interfaceScale;
-        interfaceScale=percent;
-        resizingInterface=true;
-        const bool applied=SetWindowPos(hwnd,nullptr,0,0,bounds.width,bounds.height,
-            SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_NOOWNERZORDER)!=FALSE;
-        resizingInterface=false;
-        if (!applied) interfaceScale=previous;
-        Layout();
-        return applied;
+        if (percent<ui::MinimumInterfaceScale || percent>ui::MaximumInterfaceScale || closing) return false;
+        if (percent!=interfaceScale) { interfaceScale=percent; Layout(); }
+        return true;
     }
     void Layout() {
         if (!hwnd || closing || IsIconic(hwnd)) return;
@@ -428,7 +401,6 @@ struct WebViewPageWindow::State : std::enable_shared_from_this<State> {
             const int currentDpi=verificationRasterDpi?static_cast<int>(verificationRasterDpi):static_cast<int>(GetDpiForWindow(hwnd));
             const auto restored = ui::RestoreOriginalWindowBounds(asBounds(windowed), asBounds(windowedWorkArea),
                 asBounds(monitor.rcWork),windowedDpi,currentDpi);
-            RememberScaleReference(restored.width,restored.height,currentDpi);
             SetWindowPos(hwnd, nullptr, restored.x, restored.y, restored.width, restored.height, SWP_NOZORDER | SWP_NOOWNERZORDER);
         }
         Layout(); NotifyWindow();
@@ -750,7 +722,6 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
     if (!state) return DefWindowProcW(hwnd, message, wparam, lparam);
     switch (message) {
     case WM_SIZE:
-        if (state->resizingInterface) { state->Layout(); return 0; }
         state->UpdateVisibility(wparam==SIZE_MINIMIZED);
         if(wparam==SIZE_MINIMIZED&&state->idleHandler)SetTimer(hwnd,kIdleTimeout,60000,nullptr);
         else KillTimer(hwnd,kIdleTimeout);
@@ -759,7 +730,6 @@ LRESULT CALLBACK WebViewPageWindow::WindowProc(HWND hwnd, UINT message, WPARAM w
         auto* rect = reinterpret_cast<RECT*>(lparam);
         if (state->fullscreen) state->FitFullscreenMonitor();
         else {
-            state->RememberScaleReference(rect->right-rect->left,rect->bottom-rect->top,HIWORD(wparam));
             SetWindowPos(hwnd,nullptr,rect->left,rect->top,rect->right-rect->left,rect->bottom-rect->top,SWP_NOZORDER|SWP_NOACTIVATE);
         }
         state->Layout(); return 0;
@@ -911,13 +881,9 @@ int WebViewPageWindow::Run(HINSTANCE instance,CommandHandler handler,bool verifi
         bounds.width=width;bounds.height=height;
     }
     state_->interfaceScale=interfaceScale_;
-    state_->referenceWidth=static_cast<int>(std::lround(bounds.width*scale));
-    state_->referenceHeight=static_cast<int>(std::lround(bounds.height*scale));
-    state_->referenceDpi=static_cast<int>(openDpi);
-    const auto scaled=ui::ScaleManagerWindowBounds({0,0,state_->referenceWidth,state_->referenceHeight},interfaceScale_);
     HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClassName, lume::Tr(L"Облик"), WS_POPUP | WS_SYSMENU | WS_MINIMIZEBOX,
         area.left + static_cast<int>(std::lround(bounds.x*scale)), area.top + static_cast<int>(std::lround(bounds.y*scale)),
-        scaled.width,scaled.height,nullptr,nullptr,instance,state_.get());
+        static_cast<int>(std::lround(bounds.width*scale)),static_cast<int>(std::lround(bounds.height*scale)),nullptr,nullptr,instance,state_.get());
     if (!hwnd) { state_.reset(); CoUninitialize(); return 1; }
     state_->Layout();
     state_->Initialize();
@@ -969,7 +935,7 @@ void WebViewPageWindow::ConfigureVisibility(VisibilityHandler handler) {
     visibilityHandler_=std::move(handler);
 }
 bool WebViewPageWindow::SetInterfaceScale(int percent) {
-    if (percent<50 || percent>75) return false;
+    if (percent<ui::MinimumInterfaceScale || percent>ui::MaximumInterfaceScale) return false;
     if (state_ && state_->hwnd && !state_->SetScale(percent)) return false;
     interfaceScale_=percent;
     return true;

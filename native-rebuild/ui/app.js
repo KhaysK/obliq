@@ -717,6 +717,7 @@ content.addEventListener("click", (event) => {
   else if (button.dataset.open) {
     const id = button.dataset.open;
     if(id==="music")openMusicDesktopSettings();
+    else if(id==="agents"){tab="agents";dispatch({type:"navigate",view:"tools"});}
     else if(id==="notes"){if(!bridge.notes("openWindow"))showNotice(t('Заметки недоступны',"Notes are unavailable"));}
     else if (["widgets", "clock", "calendar", "performance", "pomodoro", "countdown", "moments", "spectrum", "todayTodo", "weather","organizer","icons","tools","taskbar","minimize","radial","dock","dynamicIsland"].includes(id)) {
       if(id==="dynamicIsland")tab="home";
@@ -979,6 +980,7 @@ const unsubscribe = bridge.subscribe((message) => {
       if(message.section==="desktop")openMusicDesktopSettings();
       return;
     }
+    if(message.page==='wallpaperLocal') {dispatch({type:'navigate',view:'wallpaperLocal'});return;}
     const isIsland=message.page==='dynamicIsland';
     const showIslandNotifications=isIsland&&message.section==='notifications';
     const showIslandStyle=isIsland&&message.section&&!showIslandNotifications;

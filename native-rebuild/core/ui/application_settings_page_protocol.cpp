@@ -83,7 +83,7 @@ std::optional<ApplicationSettingsPageCommand> ParseApplicationSettingsPageJson(s
                 if (!application_settings::IsValidPerformanceSettings(settings)) return {};
             } else if (command.action == ApplicationSettingsAction::InterfaceScale ||
                        command.action == ApplicationSettingsAction::PreviewInterfaceScale) {
-                if (!value.is_number_integer() || value < 50 || value > 75) return {};
+                if (!value.is_number_integer() || value < 70 || value > 150) return {};
                 command.scalePercent = value.get<int>();
             } else {
                 if (!value.is_boolean()) return {};

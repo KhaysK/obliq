@@ -1133,7 +1133,8 @@ struct DesktopApplication::State {
             pictures?L"https://wallhaven.cc/toplist":L"https://motionbgs.com/",pictures?L"wallhaven.cc":L"motionbgs.com",
             pictures?Tr(L"Откройте картинку, нажмите на неё правой кнопкой и сохраните. Она сама попадёт в «Мои обои».")
                     :Tr(L"Выберите обои и скачайте их кнопкой на сайте. Они сами попадут в «Мои обои»."),
-            wallpaper.SiteDownloads(),[this](std::wstring path){if(!exiting)wallpaper.AddSiteDownload(path);}});
+            wallpaper.SiteDownloads(),[this](std::wstring path){if(!exiting)wallpaper.AddSiteDownload(path);},
+            [this]{if(!exiting)Open(ManagerPage::MyWallpapers);}});
     }
     void Wake(){if(thread)PostThreadMessageW(thread,lume::window_ids::ShellWakeMessage,0,0);}
     void RecordDiagnosticMessage(std::string_view bytes) {diagnosticOperations.Record(bytes);}
@@ -1355,7 +1356,7 @@ struct DesktopApplication::State {
             Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"applicationSettings\",\"section\":\"")+
                 section+L"\"}");return;
         }
-        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":page==ManagerPage::Tools?L"tools":L"clock";
+        const wchar_t* name=page==ManagerPage::TodayTodo?L"todayTodo":page==ManagerPage::Calendar?L"calendar":page==ManagerPage::Performance?L"performance":page==ManagerPage::Pomodoro?L"pomodoro":page==ManagerPage::Countdown?L"countdown":page==ManagerPage::Moments?L"moments":page==ManagerPage::Spectrum?L"spectrum":page==ManagerPage::Weather?L"weather":page==ManagerPage::Organizer?L"organizer":page==ManagerPage::Icons?L"icons":page==ManagerPage::Taskbar?L"taskbar":page==ManagerPage::MinimizeAnimation?L"minimize":page==ManagerPage::Music?L"music":page==ManagerPage::Dock?L"dock":page==ManagerPage::Tools?L"tools":page==ManagerPage::MyWallpapers?L"wallpaperLocal":L"clock";
         Post(std::wstring(L"{\"version\":1,\"type\":\"navigate\",\"page\":\"")+name+L"\"}");
     }
     void SetGamePreferences(const application_settings::Preferences& prefs) {

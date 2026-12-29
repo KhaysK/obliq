@@ -449,7 +449,8 @@ void Library::SetNowPlaying(const std::string& folder) noexcept {
         LibraryEntry entry;
         entry.item.id = "now-playing";
         entry.item.kind = MediaKind::Image;
-        fs::copy_file(source / "previews" / "now-playing.jpg", fs::u8path(root_) / "now-playing.preview.jpg",
+        fs::create_directories(fs::u8path(root_) / "media", error);
+        fs::copy_file(source / "previews" / "now-playing.jpg", fs::u8path(root_) / "media" / "now-playing.preview.jpg",
                       fs::copy_options::overwrite_existing, error);
         entry.localPath = manifest.u8string();
         entry.imported = true;

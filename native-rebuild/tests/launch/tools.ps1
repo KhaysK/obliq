@@ -8,6 +8,10 @@ $k = Add-Type -PassThru -Name Hand -Namespace Uyut -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out RECT r);
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
+[DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr w, ref POINT p);
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr w, out RECT r);
+public struct POINT { public int X, Y; }
 public struct RECT { public int L, T, R, B; }
 '@
 $hand = $k | Where-Object Name -eq 'Hand'
@@ -18,6 +22,14 @@ function Shown($class) { $w = $hand::FindWindowW($class, [NullString]::Value); $
 function Need($what, $ok) { "$(if ($ok) { 'ok  ' } else { 'FAIL' }) $what"; if (-not $ok) { $script:bad += $what } }
 function Click($x, $y) { $null = $hand::SetCursorPos($x, $y); Start-Sleep -Milliseconds 400; $hand::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; $hand::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
 function Keys($text) { [Windows.Forms.SendKeys]::SendWait($text); Start-Sleep 1 }
+
+# The green bar of the window with the site: its button opens My wallpapers.
+$site = $hand::FindWindowW('UyutWallpaperSite', [NullString]::Value)
+if ($site -ne [IntPtr]::Zero) {
+  (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2; $null = $hand::ShowWindow($site, 9); Start-Sleep 2
+  $r = New-Object Uyut.Hand+RECT; $o = New-Object Uyut.Hand+POINT; $null = $hand::GetClientRect($site, [ref]$r); $null = $hand::ClientToScreen($site, [ref]$o)
+  Click ($o.X + $r.R - 130) ($o.Y + 38); Start-Sleep 4; Shot sait-knopka; Look my-wallpapers
+}
 
 # What Codex and Claude Code would leave behind.
 $day = Get-Date -Format 'yyyy/MM/dd'; $soon = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 7000
@@ -46,7 +58,10 @@ Need 'event is in the calendar' ([bool](Get-ChildItem "$Program/Data/todo-data" 
 
 # Alt+Tab.
 Start-Process notepad; Start-Process mspaint -ErrorAction SilentlyContinue; Start-Process "$env:SystemRoot/explorer.exe" "$env:SystemRoot"; Start-Sleep 5
-$before = $hand::GetForegroundWindow()
+# With the window of the program itself in front as well, and with one window put away.
+Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 5
+Down 0x12; Press 0x09; Start-Sleep 2; Need 'Alt+Tab is ours over our own window' (Shown 'UyutSwitcher'); Shot alt-tab-svoe; Press 0x1B; Up 0x12; Start-Sleep 1
+Click 500 300; $before = $hand::GetForegroundWindow()
 Down 0x12; Press 0x09; Start-Sleep 2; Need 'Alt+Tab is ours' (Shown 'UyutSwitcher'); Shot alt-tab; Press 0x09; Start-Sleep 1; Shot alt-tab-2
 Press 0x4E; Press 0x4F; Start-Sleep 1; Shot alt-tab-poisk; Up 0x12; Start-Sleep 1
 Need 'Alt+Tab closes with Alt' (-not (Shown 'UyutSwitcher')); Need 'Alt+Tab changes the window' ($hand::GetForegroundWindow() -ne $before); Shot alt-tab-posle

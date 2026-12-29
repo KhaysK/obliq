@@ -47,6 +47,9 @@ struct Style {
     bool pills = true;
     bool capitals = false;
     float fontScale = 1;
+    // A racing face is for headings; words smaller than this take the plain one.
+    const wchar_t* smallFont = nullptr;
+    float smallBelow = 0;
     // A frame around every screen, this wide; the island then grows out of it.
     float screenEdge = 0;
     // Further colours of the theme, for tiles and stripes.
@@ -59,6 +62,9 @@ inline std::atomic<std::uint32_t>& Count() { static std::atomic<std::uint32_t> v
 }
 inline const Style& Current() { return *detail::Slot().load(std::memory_order_acquire); }
 inline bool Themed() { return Current().themed; }
+inline bool Small(float size) { const auto& s = Current(); return s.themed && s.smallFont && size < s.smallBelow; }
+inline float FontScale(float size) { return Small(size) ? 1.f : Current().fontScale; }
+inline bool Capitals(float size) { return Current().capitals && !Small(size); }
 // Dark words on a light panel.
 inline bool Light() { const auto c = Current().panel; return ((c >> 16) & 255) * 299 + ((c >> 8) & 255) * 587 + (c & 255) * 114 > 128000; }
 // Changes with every new style: windows that keep a drawing compare it.

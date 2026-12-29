@@ -112,10 +112,29 @@ struct ToolKeys::Impl {
             MSG queue{}; PeekMessageW(&queue, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
             thread = GetCurrentThreadId(); current = this;
             SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
-            const auto hook = SetWindowsHookExW(WH_KEYBOARD_LL, Hook, GetModuleHandleW(nullptr), 0);
+            auto hook = SetWindowsHookExW(WH_KEYBOARD_LL, Hook, GetModuleHandleW(nullptr), 0);
             if (!hook) diag::Log("tools", "keys-hook-failed code=" + std::to_string(GetLastError()));
             if (ready) SetEvent(ready);
-            if (hook) { while (GetMessageW(&queue, nullptr, 0, 0) > 0) if (!queue.hwnd && queue.message == TypeIt) TypePhrase(queue.wParam); UnhookWindowsHookEx(hook); }
+            // Windows drops a hook without a word when one answer came too late, for example
+            // while the computer was waking up, and Alt+Tab is then its own again. There is no
+            // way to ask, so the hook is set anew from time to time.
+            const auto again = SetTimer(nullptr, 0, 5000, nullptr); bool lost = false;
+            while (GetMessageW(&queue, nullptr, 0, 0) > 0) {
+                if (queue.hwnd) continue;
+                if (queue.message == TypeIt) TypePhrase(queue.wParam);
+                else if (queue.message == WM_TIMER && queue.wParam == again) {
+                    if (switching && !Down(VK_MENU)) { switching = false; Tell(lume::tools::ToolKey::SwitchDone); }
+                    bool held = false; for (int key = 1; key < 255 && !held; ++key) held = Down(key);
+                    if (held || switching) continue;
+                    machine = {}; phraseKey = 0;   // Nothing is down, whatever was missed.
+                    const auto fresh = SetWindowsHookExW(WH_KEYBOARD_LL, Hook, GetModuleHandleW(nullptr), 0);
+                    if (!fresh) continue;
+                    if (hook && !UnhookWindowsHookEx(hook) && !lost) { lost = true; diag::Log("tools", "keys-hook-was-lost"); }
+                    hook = fresh;
+                }
+            }
+            if (again) KillTimer(nullptr, again);
+            if (hook) UnhookWindowsHookEx(hook);
             current = nullptr;
         });
         if (ready) { WaitForSingleObject(ready, 2000); CloseHandle(ready); }

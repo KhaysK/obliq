@@ -248,7 +248,7 @@ svg {
     0 12px 34px rgba(0, 0, 0, 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
   backdrop-filter: blur(18px) saturate(1.1);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 820;
 }
 .card-action:hover {
@@ -307,7 +307,7 @@ svg {
   top: 50%;
   transform: translateY(-50%);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.7);
   pointer-events: none;
 }
@@ -631,7 +631,7 @@ svg {
   display: flex;
   justify-content: space-between;
   color: rgba(255,255,255,.38);
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 .setting-number {
@@ -663,7 +663,7 @@ select {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 7px;
   background: rgba(255, 255, 255, 0.06);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 720;
 }
 .wallpaper-select {
@@ -698,7 +698,7 @@ select {
   background: rgba(255, 255, 255, 0.06);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 720;
   text-align: left;
 }
@@ -740,7 +740,7 @@ select {
   color: rgba(255, 255, 255, 0.64);
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
   text-align: left;
 }
@@ -779,10 +779,10 @@ select {
 .dock-shortcut-clear {display:grid;place-items:center;flex:0 0 18px;width:18px;height:18px;padding:0;border:0;border-radius:50%;background:#969ba2;color:#282b30;font-size:15px;line-height:1;}
 .dock-shortcut-clear:hover:not(:disabled) {background:#c4c8ce;}
 .dock-shortcut-clear:disabled {opacity:.45;}
-.dock-shortcut-error {flex-basis:100%;color:#ff7875;font-size:12px;line-height:1.4;text-align:end;}
+.dock-shortcut-error {flex-basis:100%;color:#ff7875;font-size:13px;line-height:1.4;text-align:end;}
 .status,
 .availability {
-  font-size: 12px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.48);
 }
 .status.error {
@@ -961,7 +961,7 @@ select {
   width: max-content;
   border-radius: 999px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   background: rgba(12, 20, 28, 0.65);
 }
@@ -993,7 +993,7 @@ select {
   display: block;
   margin-top: 3px;
   color: rgba(226, 238, 255, 0.62);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
 }
 .wallpaper-card .wallpaper-steam-label {
@@ -1082,7 +1082,7 @@ select {
 .wallpaper-inline-notice {
   margin-right: auto;
   color: rgba(255, 255, 255, 0.5);
-  font-size: 12px;
+  font-size: 13px;
 }
 .wallpaper-search-results {
   height: 100%;
@@ -1160,7 +1160,7 @@ select {
   background: transparent;
   color: rgba(255, 255, 255, 0.65);
   font-family: "Segoe MDL2 Assets";
-  font-size: 12px;
+  font-size: 13px;
   cursor: pointer;
 }
 .lume-modal__close:hover { background: rgba(255, 255, 255, 0.09); color: white; }
@@ -1327,9 +1327,9 @@ select {
   overflow: hidden;
 }
 .wallpaper-detail-meta div { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; border: 0; }
-.wallpaper-detail-meta span { color: rgba(255, 255, 255, 0.62); font-size: 9px; }
+.wallpaper-detail-meta span { color: rgba(255, 255, 255, 0.62); font-size: 12px; }
 .wallpaper-detail-meta span svg { width: 10px; }
-.wallpaper-detail-meta strong { color: rgba(255, 255, 255, 0.78); font-size: 9px; font-weight: 500; }
+.wallpaper-detail-meta strong { color: rgba(255, 255, 255, 0.78); font-size: 12px; font-weight: 500; }
 .wallpaper-apply {
   width: 110px;
   height: 34px;
@@ -1337,7 +1337,7 @@ select {
   border-radius: 999px;
   color: #17191c;
   background: rgba(248, 248, 248, 0.98);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 .wallpaper-apply:hover:not(:disabled) { background: #fff; }
@@ -1367,7 +1367,7 @@ select {
   border-radius: 999px;
   color: rgba(255, 255, 255, 0.88);
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
 }
 .wallpaper-detail-target-menu button:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
@@ -1400,7 +1400,7 @@ select {
 .wallpaper-detail-target-menu[hidden] { display: none; }
 .wallpaper-info-thumbnail { position: relative; width: 100%; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: #151719; }
 .wallpaper-info-thumbnail img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.wallpaper-info-thumbnail > span { font-size: 12px; color: #a6aaae; }
+.wallpaper-info-thumbnail > span { font-size: 13px; color: #a6aaae; }
 .wallpaper-info-overlay {
   position: absolute;
   right: 0;
@@ -1430,8 +1430,8 @@ select {
 }
 .wallpaper-info-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; padding-bottom: 2px; }
 .wallpaper-info-meta > div { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; white-space: nowrap; }
-.wallpaper-info-meta span { display: inline-flex; color: #a5abb1; font-size: 11px; }
-.wallpaper-info-meta strong { color: #d4d7da; font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.wallpaper-info-meta span { display: inline-flex; color: #a5abb1; font-size: 12px; }
+.wallpaper-info-meta strong { color: #d4d7da; font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .wallpaper-preview-button {
   position: absolute;
   z-index: 3;
@@ -1458,7 +1458,7 @@ select {
   max-width: calc(100% - 80px);
   transform: translateX(-50%);
   color: rgba(255, 219, 203, 0.94);
-  font-size: 12px;
+  font-size: 13px;
   text-shadow: 0 1px 8px #000;
 }
 @media (max-width: 899px) {
@@ -1533,7 +1533,7 @@ select {
   .module-tab {
     padding-inline: 12px;
     min-width: 0;
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 /* Autofill is off in the host; never let a filled field take the browser's colours. */
@@ -1567,9 +1567,17 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
   aspect-ratio: auto;
   height: max(146px, (100cqw - (var(--card-columns) - 1) * var(--card-gap)) / var(--card-columns) * 9 / 16);
 }
+.CardGrid > .Card { height: max(172px, (100cqw - (var(--card-columns) - 1) * var(--card-gap)) / var(--card-columns) * 9 / 16); }
 .CardGrid > :not(.Card),
 .wallpaper-grid > :not(.Card):not(.wallpaper-card) {
   grid-column: 1 / -1;
+}
+/* A large text size leaves less room: fewer cards, narrower tabs. */
+@media (max-width: 920px) {
+  .CardGrid,
+  .wallpaper-grid { --card-columns: 3; }
+  .module-tab { min-width: 0; padding-inline: 6px; font-size: 13px; }
+  .ModuleToolbar .wallpaper-select-trigger { white-space: nowrap; }
 }
 @media (max-width: 639px) {
   .CardGrid,
@@ -1577,3 +1585,5 @@ input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus
     --card-columns: 2;
   }
 }
+.settings-details.tools-intro { margin-bottom: 26px; }
+.settings-details.tools-intro p { margin: 0; font-size: 15px; }

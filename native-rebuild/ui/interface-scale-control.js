@@ -1,16 +1,18 @@
 // The slider itself moves when the whole window scales. Keep the drag track in
 // physical client pixels so resizing cannot feed back into the pointer value.
+export const scaleRange={min:70,max:150,usual:100};
+const span=scaleRange.max-scaleRange.min;
 export function mountInterfaceScaleControl(field,{onPreview,onCommit}) {
   const view=field.ownerDocument.defaultView;
   const slider=field.querySelector('[data-setting-slider]');
   const number=field.querySelector('[data-setting-number]');
   const output=field.querySelector('output');
-  let confirmed=75,shown=75,disabled=true,drag=null,frame=0,lastPreview=null,disposed=false;
-  const valid=value=>Number.isInteger(value)&&value>=50&&value<=75;
+  let confirmed=scaleRange.usual,shown=scaleRange.usual,disabled=true,drag=null,frame=0,lastPreview=null,disposed=false;
+  const valid=value=>Number.isInteger(value)&&value>=scaleRange.min&&value<=scaleRange.max;
   function paint() {
     slider.value=String(shown);number.value=String(shown);output.textContent=`${shown}%`;
     slider.setAttribute('aria-valuetext',`${shown}%`);
-    slider.style.setProperty('--range-progress',`${(shown-50)*4}%`);
+    slider.style.setProperty('--range-progress',`${(shown-scaleRange.min)/span*100}%`);
   }
   function flush() {
     if(frame)view.cancelAnimationFrame(frame);
@@ -37,15 +39,15 @@ export function mountInterfaceScaleControl(field,{onPreview,onCommit}) {
     release();flush();
     if(shown!==confirmed && onCommit(shown)===false)cancel();
   }
-  const pointerValue=event=>Math.max(50,Math.min(75,Math.round(50+
-    (event.clientX*(view.devicePixelRatio||1)-drag.left-drag.grab)/drag.width*25)));
+  const pointerValue=event=>Math.max(scaleRange.min,Math.min(scaleRange.max,Math.round(scaleRange.min+
+    (event.clientX*(view.devicePixelRatio||1)-drag.left-drag.grab)/drag.width*span)));
   function down(event) {
     if(event.target!==slider||event.button!==0)return;
     if(disabled){event.preventDefault();return;}
     event.preventDefault();slider.focus({preventScroll:true});
     const rect=slider.getBoundingClientRect(),dpi=view.devicePixelRatio||1;
     const left=(rect.left+8)*dpi,width=Math.max(1,(rect.width-16)*dpi);
-    const x=event.clientX*dpi,thumb=left+width*(shown-50)/25;
+    const x=event.clientX*dpi,thumb=left+width*(shown-scaleRange.min)/span;
     drag={id:event.pointerId,left,width,grab:Math.abs(x-thumb)<=12*dpi?x-thumb:0};
     slider.setPointerCapture(event.pointerId);preview(pointerValue(event));
   }
@@ -87,7 +89,7 @@ export function mountInterfaceScaleControl(field,{onPreview,onCommit}) {
   for(const [type,handler] of Object.entries(events))field.addEventListener(type,handler);
   return {
     sync(value,busy,label) {
-      confirmed=valid(value)?value:75;disabled=busy;
+      confirmed=valid(value)?value:scaleRange.usual;disabled=busy;
       if(busy&&drag)release();
       if(!drag){shown=confirmed;paint();if(!frame)lastPreview=confirmed;}
       for(const control of [slider,number]){

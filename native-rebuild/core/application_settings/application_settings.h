@@ -56,7 +56,7 @@ struct Preferences {
     // library root for future downloads (read at start-up).
     std::string wallpaperDirectory;
     // 75 preserves the current manager layout; smaller values scale it as a whole.
-    int interfaceScale = 75;
+    int interfaceScale = 100;  // Percent, 70 to 150.
     std::vector<std::string> gamePrograms;
     std::string uiTheme = "dark-violet";
     bool updateReminders = true;
