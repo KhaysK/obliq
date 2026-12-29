@@ -10,7 +10,6 @@ sum=f624b4a0cac1efeb67090083489faa1d7d183e0e1d5f67565ec21516652be137
 if ! gh release download komponenty --pattern "$file" --dir player --clobber; then
   curl -fsSL -o "player/$file" "https://github.com/aliumutidiz/frame-rust/releases/download/v3.3.0/$file"
   echo "$sum  player/$file" | sha256sum -c -
-  gh release upload komponenty "player/$file" --clobber
 fi
 echo "$sum  player/$file" | sha256sum -c -
 7z x -y -oplayer/scenes "player/$file" > /dev/null
