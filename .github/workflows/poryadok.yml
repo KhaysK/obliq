@@ -1,0 +1,37 @@
+name: Навести порядок в релизах
+# Запускает владелец, один раз. Убирает со служебной страницы снимки проверок и старые файлы
+# и прячет две страницы для разработки в черновики. Версии (v1.1.7.x) не трогает.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  poryadok:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Служебная страница
+        run: |
+          set -euo pipefail
+          tag=sborka-russkaya-versiya
+          digest() { gh release view "$1" --json assets --jq ".assets[]|select(.name==\"$2\")|.digest"; }
+          version=$(gh release view --json tagName --jq .tagName)
+          # Кнопка «Обновить» должна остаться рабочей, а установщик должен уже лежать в последней версии.
+          for f in updates.json obliq-update.zip; do test -n "$(digest $tag $f)"; done
+          for f in Obliq-Setup.exe obliq.zip; do test -n "$(digest "$version" $f)"; done
+          gh release view $tag --json assets --jq '.assets[].name' > names.txt
+          while read -r name; do
+            case "$name" in
+              *.png|uyut-desktop.zip|Obliq-Setup.exe|obliq.zip) echo "Убираю $name"; gh release delete-asset $tag "$name" --yes < /dev/null ;;
+              *) echo "Оставляю $name" ;;
+            esac
+          done < names.txt
+          gh release edit $tag --prerelease --title 'Служебное: для кнопки «Обновить»' \
+            --notes "Скачивать отсюда ничего не нужно: эти файлы читает сама программа, когда вы нажимаете «Обновить». Установщик лежит в [последней версии](https://github.com/$GH_REPO/releases/latest)."
+      - name: Страницы для разработки в черновики
+        run: |
+          gh release edit proverka --draft --title 'Черновик: проверка сборок'
+          gh release edit komponenty --draft
