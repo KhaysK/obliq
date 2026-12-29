@@ -9,9 +9,6 @@ sum=f91b579ecbbf620c7dcd4de100e5a79589fb5ea224e9d2e95c78c792d5eea63a
 if ! gh release download komponenty --pattern "$file" --dir player --clobber; then
   curl -fsSL -o "player/$file" "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/$file"
   echo "$sum  player/$file" | sha256sum -c -
-  gh release view komponenty > /dev/null 2>&1 || gh release create komponenty --prerelease --target "$GITHUB_SHA" \
-    --title "Готовые части для сборки" --notes "mpv для Windows, сборка shinchiro 20261210. Исходный код: https://github.com/mpv-player/mpv"
-  gh release upload komponenty "player/$file" --clobber
 fi
 echo "$sum  player/$file" | sha256sum -c -
 7z x -y -oplayer/mpv "player/$file" > /dev/null

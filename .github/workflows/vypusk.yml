@@ -1,47 +1,61 @@
 name: Выпуск новой версии
-# Берёт последнюю проверенную сборку из черновика «proverka» и делает из неё релиз:
-# установщик и архив, больше ничего. Запускается вручную, когда версия готова.
+# Запускает владелец. Берёт последнюю проверенную сборку и делает из неё релиз: установщик и
+# архив, больше ничего. Потом обновляет файлы для кнопки «Обновить» и убирает старые страницы.
 on:
   workflow_dispatch:
-    inputs:
-      otkuda: { description: 'Из какого выпуска брать файлы', default: 'proverka' }
-      kommit: { description: 'Коммит, если его нет в updates.json', default: '' }
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: vypusk
 jobs:
   vypusk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      OTKUDA: ${{ inputs.otkuda }}
-      KOMMIT: ${{ inputs.kommit }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Файлы проверенной сборки
         run: |
-          set -e
-          mkdir files && cd files
-          # updates.json появляется только после удачной проверки.
-          gh release download "$OTKUDA" --pattern Obliq-Setup.exe --pattern obliq.zip --pattern updates.json
-          test "$(jq -r .sha256 updates.json)" = "$(sha256sum obliq.zip | cut -d' ' -f1)" || { echo "Архив не от той сборки, что прошла проверку"; exit 1; }
-          echo "VERSION=$(jq -r .version updates.json)" >> "$GITHUB_ENV"
-          commit=$(jq -r '.commit // empty' updates.json); echo "COMMIT=${KOMMIT:-${commit:-$GITHUB_SHA}}" >> "$GITHUB_ENV"
+          set -euo pipefail
+          run=$(gh run list --workflow build.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Сборка $run"; gh run download "$run" --name gotovo --dir files; ls -l files
+          test "$(jq -r .sha256 files/updates.json)" = "$(sha256sum files/obliq.zip | cut -d' ' -f1)"
+          echo "VERSION=$(jq -r .version files/updates.json)" >> "$GITHUB_ENV"
+          echo "COMMIT=$(jq -r .commit files/updates.json)" >> "$GITHUB_ENV"
       - name: Релиз
         run: |
-          set -e
+          set -euo pipefail
+          if gh release view "v$VERSION" > /dev/null 2>&1; then echo "Версия $VERSION уже выпущена"; exit 0; fi
           git show "$COMMIT:CHANGELOG.md" | awk '/^## /{n++; next} n==1' > notes.md
           { echo; echo '---'; echo '**Что скачать:** `Obliq-Setup.exe`, это установщик. `obliq.zip` нужен, только если хотите запускать без установки.'; } >> notes.md
           gh release create "v$VERSION" files/Obliq-Setup.exe files/obliq.zip --target "$COMMIT" --latest --title "Облик $VERSION" --notes-file notes.md
       - name: Кнопка «Обновить» в программе
         run: |
-          set -e
+          set -euo pipefail
           # Установленные программы смотрят только сюда, поэтому адрес не меняется.
           tag=sborka-russkaya-versiya
           cp files/obliq.zip files/obliq-update.zip
           gh release upload "$tag" files/obliq-update.zip --clobber
           gh release upload "$tag" files/updates.json --clobber
+      - name: Порядок на странице релизов
+        run: |
+          set -euo pipefail
+          tag=sborka-russkaya-versiya
+          gh release view "$tag" --json assets --jq '.assets[].name' > names.txt
+          while read -r name; do
+            case "$name" in
+              updates.json|obliq-update.zip) ;;
+              *) echo "Убираю $name"; gh release delete-asset "$tag" "$name" --yes < /dev/null ;;
+            esac
+          done < names.txt
+          gh release edit "$tag" --prerelease --title 'Служебное: для кнопки «Обновить»' \
+            --notes "Скачивать отсюда ничего не нужно: эти файлы читает сама программа, когда вы нажимаете «Обновить». Установщик лежит в [последней версии](https://github.com/$GH_REPO/releases/latest)."
+          # Страницы для разработки: первая больше не нужна никому, вторую берут сборки.
+          for old in proverka komponenty; do
+            if gh release view "$old" > /dev/null 2>&1; then gh release edit "$old" --draft; fi
+          done
