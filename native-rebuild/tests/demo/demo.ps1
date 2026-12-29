@@ -43,6 +43,10 @@ function Shot($name) {
 function Do-It { $args | ForEach-Object { ConvertTo-Json $_ -Compress -Depth 6 } | node "$PSScriptRoot/demo.mjs" }
 function Hide-All { (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep -Milliseconds 900 }
 function Open { Start-Process "$Program/Obliq.exe" -WorkingDirectory $Program; Start-Sleep 5 }
+# The settings window stays open, only beyond the edge of the screen: put away, it closes itself.
+function Aside { $w = Win 'LumeOriginalPageWindow'; if ($w -eq [IntPtr]::Zero) { $w = Win 'LumeNativeRebuildWindow' }; $null = $h::SetWindowPos($w, [IntPtr]::Zero, 2600, 100, 0, 0, 0x15); Start-Sleep -Milliseconds 500 }
+# Windows of the rented computer itself.
+function Sweep { Get-Process | Where-Object { $_.Name -match '^(SystemProperties|SystemSettings|ServerManager|rundll32)' } | Stop-Process -Force -ErrorAction SilentlyContinue }
 function Away { $null = $h::SetCursorPos(1919, 620); $h::mouse_event(1, 0, 0, 0, $z) }
 $script:cam = $null
 function Film($name) {
@@ -58,6 +62,7 @@ $adv = 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Explorer/Advanced'
 Set-ItemProperty $adv HideIcons 1; Set-ItemProperty $adv ShowTaskViewButton 0
 Set-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Themes/Personalize' EnableTransparency 1 -ErrorAction SilentlyContinue
 Stop-Process -Name explorer -Force; Start-Sleep 6; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 5 }
+Sweep
 foreach ($line in $h::All()) { $id, $class = $line -split ' ', 2; if ($class -match 'ConsoleWindowClass|CASCADIA') { $null = $h::ShowWindow([IntPtr][long]$id, 0) } }
 $p = Start-Process "$Program/Obliq.exe" -PassThru -WorkingDirectory $Program; Start-Sleep 25
 Do-It @('run', "document.querySelector('[data-titlebar-settings]').click();await new Promise(r=>setTimeout(r,1200));const s=document.querySelector('[data-setting=`"language`"]');s.value='$Lang';s.dispatchEvent(new Event('change',{bubbles:true}));return s.value")
@@ -89,51 +94,53 @@ $script:left = 90; $script:right = 90
 Widget left @(,@('send','weather','enabled',$true)); Do-It @('send','weather','city',$city)
 Widget left @(,@('send','calendar','enabled',$true))
 Widget middle @(,@('send','clock','enabled',$true))
-Widget right @(,@('send','performance','enabled',$true))
 Widget right @(,@('tools','set',@{key='formulaWidget';value=$true}))
-Widget right @(,@('tools','set',@{key='screenTime';value=$true}))
-Start-Sleep 8; Hide-All; Away; Start-Sleep 4; Shot '01-usual'
+Widget right @(,@('send','pomodoro','enabled',$true))
+Widget right @(,@('send','countdown','enabled',$true))
+Start-Sleep 8; Sweep; Hide-All; Away; Start-Sleep 4; Shot '01-usual'
 "Windows:"; $h::All() | ForEach-Object { $id, $class = $_ -split ' ', 2; $r = Rect ([IntPtr][long]$id); "$class $($r.L) $($r.T) $($r.R) $($r.B)" }
 
 # 1. The desktop, the hand along the Dock.
-$dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock; $y = ($r.T + $r.B) / 2; $wideDock = $r.R - $r.L
+Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock; $y = ($r.T + $r.B) / 2; $wideDock = $r.R - $r.L
 Film dock; Start-Sleep 2; Glide ($r.L + 30) $y 900; Glide ($r.R - 90) $y 2600; Glide ($r.L + $wideDock / 2) $y 1500; Start-Sleep 1; Shot '02-dock'; Glide 1500 700 700; Start-Sleep 1; Cut
 
 # 2. Themes, one after another, with wallpapers that suit them.
 $themes = @(@('material','mountains'),@('caelestia','silk'),@('race','waves-dark'),@('tokyo-night','milkyway'),@('sakura','waves-light'),@('andrea','dunes'),@('jan','silk'),@('synth-wave','sea'),@('decay-green','aurora'),@('gruvbox','forest'),@('mocha','mist'),@('edge-runner','milkyway'),@('graphite','snow'),@('z0mbi3','waves-dark'),@('h4ck3r','aurora'))
-$n = 0
-while ($n -lt $themes.Count) {
-  Open
-  Do-It @('run', "document.querySelector('[data-titlebar-settings]').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('button[data-settings-section=`"themes`"]').click();return 1")
-  if ($n -eq 0) { Start-Sleep 1; Shot '03-themes-page' }
-  Hide-All; Away; Film "themes-$n"
-  foreach ($t in $themes[$n..([Math]::Min($n + 3, $themes.Count - 1))]) {
-    Do-It @('wall',"included-$($t[1])") @('wait',700) @('run',"document.querySelector('[data-theme-choice=`"$($t[0])`"]').click();return document.documentElement.dataset.wholeTheme")
-    Start-Sleep -Milliseconds 4500; Shot "theme-$($t[0])"
+Sweep; Open
+Do-It @('run', "document.querySelector('[data-titlebar-settings]').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('button[data-settings-section=`"themes`"]').click();return 1")
+Start-Sleep 1; Shot '03-themes-page'; Aside; Away
+# One conversation for all themes, so that they change evenly.
+$dockY = 0
+for ($n = 0; $n -lt $themes.Count; $n += 5) {
+  Film "themes-$n"
+  foreach ($t in $themes[$n..([Math]::Min($n + 4, $themes.Count - 1))]) {
+    Do-It @('wall',"included-$($t[1])") @('wait',900) @('run',"document.querySelector('[data-theme-choice=`"$($t[0])`"]').click();await new Promise(r=>setTimeout(r,800));return document.documentElement.dataset.wholeTheme")
+    $r = Rect (Win 'LumeNativeDesktopDockBar'); Start-Sleep -Milliseconds 2500
+    if ($t[0] -in 'material','caelestia','race','tokyo-night','sakura','andrea','jan') { $null = $h::SetCursorPos($r.R - 50, ($r.T + $r.B) / 2); Click; Start-Sleep -Milliseconds 2500; Shot "theme-$($t[0])"; $null = $h::SetCursorPos(960, 700); Click; Away; Start-Sleep -Milliseconds 600 }
+    else { Start-Sleep 2; Shot "theme-$($t[0])" }
   }
-  Cut; $n += 4
+  Cut
 }
-Open
-Do-It @('wall','included-mist') @('run', "document.querySelector('[data-titlebar-settings]').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('button[data-settings-section=`"themes`"]').click();await new Promise(r=>setTimeout(r,700));document.querySelector('[data-theme-choice=`"dark-violet`"]').click();return 1")
-Start-Sleep 2; Hide-All; Start-Sleep 2
+Do-It @('wall','included-mountains') @('run', "document.querySelector('[data-theme-choice=`"dark-violet`"]').click();return 1")
+Start-Sleep 2; Hide-All; Sweep; Start-Sleep 2
 
 # 3. Search: a sum, then a timer on the island.
 $timer = if ($Lang -eq 'ru') { 'таймер 5с чай' } else { 'timer 5s tea' }
-Film search; Press 0x5B 0x53; Start-Sleep 2; Type '15% of 8400'; Start-Sleep 2; Shot '04-search'; Press 0x1B; Start-Sleep 1
+Film search; Press 0x5B 0x53; Start-Sleep 2; Type '15% of 8400'; Start-Sleep 2; Shot '04-search'; Press 0x1B; Start-Sleep 1; if (-not $h::IsWindowVisible((Win 'UyutSearch'))) { Press 0x5B 0x53; Start-Sleep 1 }
 Type $timer; Start-Sleep 1; Shot '05-timer'; Press 0x0D; Start-Sleep 7; Shot '06-island'; Start-Sleep 2; Cut
 if ($h::IsWindowVisible((Win 'UyutSearch'))) { Press 0x1B; Press 0x1B }
 
 # 4. Alt+Tab with real windows.
 $note = "$env:TEMP/Ideas.txt"; Set-Content $note $(if ($Lang -eq 'ru') { "Планы на неделю`r`n`r`n- Собрать тему под новые обои`r`n- Позвонить в сервис`r`n- Купить кофе" } else { "Plans for the week`r`n`r`n- A theme for the new wallpaper`r`n- Call the garage`r`n- Buy coffee" }) -Encoding utf8
 Start-Process notepad $note; Start-Process mspaint "`"$Program\included-wallpapers\mountains.jpg`""; Start-Process explorer "$Program\included-wallpapers\previews"
-Start-Process "$env:ProgramFiles/Google/Chrome/Application/chrome.exe" "--no-first-run --no-default-browser-check --user-data-dir=$env:TEMP/ch --window-size=1200,800 https://github.com/KhaysK/obliq"
-Start-Sleep 9; Open
+Start-Process "$env:ProgramFiles/Google/Chrome/Application/chrome.exe" "--no-first-run --no-default-browser-check --user-data-dir=$env:TEMP/ch --window-size=1200,800 https://en.wikipedia.org/wiki/Aurora"
+Start-Sleep 9; Sweep
 Film alttab; Down 0x12; Press 0x09; Start-Sleep 2; Press 0x09; Start-Sleep 1; Press 0x09; Start-Sleep 1; Shot '07-alttab'; Press 0x50; Press 0x41; Start-Sleep 2; Shot '08-alttab-search'; Up 0x12; Start-Sleep 2; Cut
 Get-Process notepad, mspaint, chrome -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
 (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { try { $_.Quit() } catch { } }
 
 # 5. The control center and Claude Code on the island.
-Hide-All; $r = Rect $dock
+Hide-All; Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock
 Film center; Glide ($r.R - 50) (($r.T + $r.B) / 2) 900; Click; Start-Sleep 3; Shot '09-center'; Glide 700 500 700; Click; Start-Sleep 1; Cut
 Open; Do-It @('tools','claude',@{value=$true}); Start-Sleep 2; Hide-All; Away
 function Hook($json) { $json | cmd /c "`"$Program\Obliq.exe`" --agent-event claude" }

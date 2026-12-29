@@ -5,17 +5,52 @@ on:
     branches: [pokaz]
 permissions:
   contents: write
-  actions: read
 jobs:
+  semka:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ru]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Программа и ffmpeg
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern obliq.zip
+          mkdir -p out && 7z x -y -oout obliq.zip > /dev/null; ls out/obliq
+          gh release download latest -R BtbN/FFmpeg-Builds --pattern 'ffmpeg-master-latest-win64-gpl.zip'
+          7z x -y -off ffmpeg-master-latest-win64-gpl.zip > /dev/null
+          cygpath -w "$PWD/ff/ffmpeg-master-latest-win64-gpl/bin" >> "$GITHUB_PATH"
+      - name: Съёмка
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          native-rebuild/tests/demo/demo.ps1 out/obliq film ${{ matrix.lang }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.lang }}
+          path: film
+          compression-level: 0
   # Сжимает запись и кладёт её в отдельную ветку без истории: каждая съёмка заменяет прошлую.
   zapis:
+    needs: semka
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with: { path: repo, fetch-depth: 1 }
       - uses: actions/download-artifact@v4
-        with: { path: film, run-id: '52441497949', github-token: '${{ github.token }}' }
+        with: { path: film }
       - name: Сжать и отдать
         run: |
           which ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; }
