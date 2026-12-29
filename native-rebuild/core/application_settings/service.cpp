@@ -301,14 +301,7 @@ void Service::FinishCheck(const ManifestResult& result) {
     state_.busy = false;
     state_.update = result.update;
     operationError_ = result.error;
-    // The upstream feed offers the original app; installing it would replace
-    // this edition, so a found update is reported but never installable.
-    if (result.update.status == "available") {
-        state_.update.status = "incompatible";
-        operationError_ = "update-disabled";
-    }
-    compatibleUpdate_ = (result.update.status == "available" && result.error.empty()) ||
-                        (result.update.status == "incompatible" && result.error == "update-disabled");
+    compatibleUpdate_ = result.update.status == "available" && result.error.empty();
     RefreshError();
     ++state_.revision;
 }
