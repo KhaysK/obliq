@@ -185,10 +185,10 @@ if (step === 'site') {
   let own = '';
   for (let i = 0; i < 30 && !own; ++i) {
     await pause(1000); await count();
-    own = await run(`const i=[...document.querySelectorAll('[data-wallpaper-source="local"]')].find(e=>/My own film/.test(e.innerText))?.querySelector('img');return i?.complete&&i.naturalWidth?i.naturalWidth+'x'+i.naturalHeight:''`);
+    own = await run(`const c=[...document.querySelectorAll('[data-wallpaper-source="local"]')].find(e=>/My own film/.test(e.innerText));c?.scrollIntoView();await new Promise(r=>setTimeout(r,700));const i=c?.querySelector('img');if(${i}===29)return c?(i?'img '+i.src+' '+i.complete+' '+i.naturalWidth:'no img'):'no card';return i?.complete&&i.naturalWidth?i.naturalWidth+'x'+i.naturalHeight:''`);
   }
   console.log('Own video, picture:', own); await picture('svoe-video.png');
-  if (!own) throw new Error('A downloaded video has no picture in the library');
+  if (!/^\d+x\d+$/.test(own)) throw new Error('A downloaded video has no picture in the library');
   // The site sometimes asks this rented computer to prove that it is a person. That says nothing about the program.
   if (/just a moment/i.test(await ask('document.title'))) { console.log('The site did not let the check in'); site.close(); socket.onclose = null; process.exit(0); }
   // Leaving the site is refused, a wallpaper of the site opens.
