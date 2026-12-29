@@ -8,7 +8,7 @@ A program that decorates the Windows desktop: live wallpapers, a dock, an island
 
 ## Install
 
-1. Open the [latest build](https://github.com/KhaysK/obliq/releases/tag/sborka-russkaya-versiya) and download `Obliq-Setup.exe`.
+1. Open the [latest version](https://github.com/KhaysK/obliq/releases/latest) and download `Obliq-Setup.exe`.
 2. Run it, choose the folder and the options. No administrator rights are needed. Windows may warn about an unknown publisher, because the program has no paid signature: press "More info", then "Run anyway".
 
 Remove the program in Windows Settings, under Apps. Your settings and wallpapers stay unless you ask to remove them.
