@@ -2,17 +2,18 @@
 @font-face { font-family: "Obliq Material"; src: url("assets/fonts/themes/material.ttf"); font-weight: 100 599; }
 @font-face { font-family: "Obliq Material"; src: url("assets/fonts/themes/material-bold.ttf"); font-weight: 600 900; }
 @font-face { font-family: "Obliq Race"; src: url("assets/fonts/themes/race.ttf"); font-weight: 100 900; }
+@font-face { font-family: "Obliq Race Text"; src: url("assets/fonts/themes/race-text.ttf"); font-weight: 100 599; }
+@font-face { font-family: "Obliq Race Text"; src: url("assets/fonts/themes/race-text-bold.ttf"); font-weight: 600 900; }
 @font-face { font-family: "Obliq Mono"; src: url("assets/fonts/themes/mono.ttf"); font-weight: 100 599; }
 @font-face { font-family: "Obliq Mono"; src: url("assets/fonts/themes/mono-bold.ttf"); font-weight: 600 900; }
 :root[data-whole-theme] body, :root[data-whole-theme] button, :root[data-whole-theme] input, :root[data-whole-theme] select, :root[data-whole-theme] textarea { font-family: var(--theme-face), "Segoe UI", sans-serif; }
-:root[data-whole-theme="race"] body, :root[data-whole-theme="race"] button { text-transform: uppercase; }
-:root[data-whole-theme="race"] input, :root[data-whole-theme="race"] textarea, :root[data-whole-theme="race"] code { text-transform: none; }
+:root[data-whole-theme="race"] :is(h1, h2, .preview-title, .application-settings__brand-name) { font-family: "Obliq Race", var(--theme-face), sans-serif; letter-spacing: .01em; text-transform: uppercase; }
 .theme-grid { display: grid; margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
 .theme-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 12px; border: 2px solid transparent; border-radius: 14px; background: rgba(255, 255, 255, .05); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .theme-card:hover { background: rgba(255, 255, 255, .1); }
 .theme-card:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .theme-card[aria-checked="true"] { border-color: #7c5cff; }
 .theme-card img { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; }
-.theme-card strong { padding: 2px 4px 0; font-size: 13px; font-weight: 600; }
-.theme-card span { padding: 0 4px; font-size: 11px; line-height: 1.35; opacity: .65; }
+.theme-card strong { padding: 2px 4px 0; font-size: 16px; font-weight: 600; }
+.theme-card span { padding: 0 4px; font-size: 14px; line-height: 1.35; opacity: .78; }
 .theme-card:disabled { cursor: default; }

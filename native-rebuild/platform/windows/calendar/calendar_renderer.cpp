@@ -54,14 +54,14 @@ public:
     }
     float Measure(const std::wstring& text,float size,DWRITE_FONT_WEIGHT weight=DWRITE_FONT_WEIGHT_SEMI_BOLD) {
         Com<IDWriteTextFormat> format; Com<IDWriteTextLayout> layout; DWRITE_TEXT_METRICS metrics{};
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put()))) return 0;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(size),theme_font::Collection(write,ui_font::Family(size)),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::FontScale(size),L"ru-RU",format.put()))) return 0;
         if(FAILED(write->CreateTextLayout(text.c_str(),static_cast<UINT32>(text.size()),format.get(),2000,300,layout.put()))||FAILED(layout->GetMetrics(&metrics))) return 0;
         return metrics.widthIncludingTrailingWhitespace;
     }
     float Paragraph(const std::wstring& text,CalendarRect r,float size,D2D1_COLOR_F color,bool draw=true,bool strike=false,bool wrap=true) {
         if(r.width<=0)return 0;
         Com<IDWriteTextFormat> format;Com<IDWriteTextLayout> layout;DWRITE_TEXT_METRICS metrics{};
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put())))return 0;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(size),theme_font::Collection(write,ui_font::Family(size)),DWRITE_FONT_WEIGHT_NORMAL,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::FontScale(size),L"ru-RU",format.put())))return 0;
         format->SetWordWrapping(wrap?DWRITE_WORD_WRAPPING_EMERGENCY_BREAK:DWRITE_WORD_WRAPPING_NO_WRAP);
         const float line=!wrap?14.0f:size==13?17.0f:size==10?14.0f:size*1.5f;
         format->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM,line,size*1.13f);
@@ -75,7 +75,7 @@ public:
     void Text(const std::wstring& text,CalendarRect r,float size,D2D1_COLOR_F color,DWRITE_FONT_WEIGHT weight=DWRITE_FONT_WEIGHT_NORMAL,bool center=true,bool ellipsis=false) {
         if(!ready||r.width<=0||r.height<=0) return;
         Com<IDWriteTextFormat> format;
-        if(FAILED(write->CreateTextFormat(ui_font::Family(),theme_font::Collection(write,ui_font::Family()),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::Current().fontScale,L"ru-RU",format.put()))) return;
+        if(FAILED(write->CreateTextFormat(ui_font::Family(size),theme_font::Collection(write,ui_font::Family(size)),weight,DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,size*style::FontScale(size),L"ru-RU",format.put()))) return;
         format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP); format->SetTextAlignment(center?DWRITE_TEXT_ALIGNMENT_CENTER:DWRITE_TEXT_ALIGNMENT_LEADING);
         Com<IDWriteInlineObject> sign;
         if(ellipsis&&SUCCEEDED(write->CreateEllipsisTrimmingSign(format.get(),sign.put()))){

@@ -9,7 +9,7 @@
 namespace lume::platform::windows::theme_font {
 namespace {
 struct Face { const wchar_t* family; const wchar_t* files[2]; };
-constexpr Face kFaces[]{{L"Obliq Race", {L"race.ttf", nullptr}}, {L"Obliq Material", {L"material.ttf", L"material-bold.ttf"}}, {L"Obliq Mono", {L"mono.ttf", L"mono-bold.ttf"}}};
+constexpr Face kFaces[]{{L"Obliq Race", {L"race.ttf", nullptr}}, {L"Obliq Race Text", {L"race-text.ttf", L"race-text-bold.ttf"}}, {L"Obliq Material", {L"material.ttf", L"material-bold.ttf"}}, {L"Obliq Mono", {L"mono.ttf", L"mono-bold.ttf"}}};
 std::filesystem::path Folder() {
     wchar_t module[32768]{};
     const DWORD length = GetModuleFileNameW(nullptr, module, 32768);

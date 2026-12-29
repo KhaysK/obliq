@@ -472,7 +472,7 @@ std::vector<Entry> PageItems(const std::vector<Entry>& items, int page) {
 std::vector<Item> DockItems(const std::vector<std::string>& pinned, const std::vector<std::string>& targets,
                             const std::vector<RunningApp>& running, const TextKey& pathKey,
                             bool lumeVisible, int lumePosition, std::string_view lumePath, bool systemTray, bool showRunning, bool runningPreview) {
-    std::vector<Item> items{{Kind::Launchpad, {}, "\xe5\x90\xaf\xe5\x8a\xa8\xe5\x8f\xb0", false}};
+    std::vector<Item> items{{Kind::Launchpad, {}, Tr("Меню программ"), false}};
     const auto lumeSlot = std::clamp(lumePosition, 0, static_cast<int>(pinned.size()));
     const auto addLume = [&] {
         if (lumeVisible) items.push_back({Kind::Lume, std::string(lumePath), "Obliq", false, static_cast<std::size_t>(lumeSlot)});

@@ -72,8 +72,8 @@ void SwitcherWindow::Draw(float width, float) {
             const float w = static_cast<float>(entry.size.cx) * fit, h = static_cast<float>(entry.size.cy) * fit;
             picture = {room.x + (room.width - w) / 2, room.y + (room.height - h) / 2, w, h};
         }
-        if (!entry.picture || entry.window.minimized) {
-            // A minimized window has no picture to show; its program stands in.
+        if (!entry.picture) {
+            // No picture to show; its program stands in.
             Canvas().Rounded(room, s.control, s.ink, s.row);
             if (icon) Canvas().ImageBitmap(icon, {room.x + room.width / 2 - 20, room.y + room.height / 2 - 20, 40, 40}, .9f);
         } else shown_.emplace_back(order_[i], picture);
@@ -87,9 +87,13 @@ void SwitcherWindow::Pictures() {
     const auto first = selected_ / page_ * page_;
     for (std::size_t i = first; i < order_.size() && i < first + page_; ++i) {
         auto& entry = entries_[order_[i]];
-        if (entry.picture || entry.window.minimized) continue;
+        if (entry.picture || entry.none) continue;
         if (FAILED(DwmRegisterThumbnail(Handle(), entry.window.handle, &entry.picture))) { entry.picture = nullptr; continue; }
-        DwmQueryThumbnailSourceSize(entry.picture, &entry.size); sizes = true;
+        sizes = true;
+        // Windows keeps the last picture of a minimized window, as its own Alt+Tab shows.
+        if (FAILED(DwmQueryThumbnailSourceSize(entry.picture, &entry.size)) || entry.size.cx <= 0 || entry.size.cy <= 0 || (entry.window.minimized && entry.size.cy < 60)) {
+            DwmUnregisterThumbnail(entry.picture); entry.picture = nullptr; entry.size = {}; entry.none = true;
+        }
     }
     if (sizes) Refresh();
     for (std::size_t i = 0; i < entries_.size(); ++i) {

@@ -61,7 +61,7 @@ private:
     VisibilityHandler visibilityHandler_;
     std::function<void()> idleHandler_;
     UINT wakeMessage_ = 0;
-    int interfaceScale_ = 75;
+    int interfaceScale_ = 100;
     std::function<void()> wakeHandler_;
     static LRESULT CALLBACK WindowProc(HWND, UINT, WPARAM, LPARAM);
 };

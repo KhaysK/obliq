@@ -24,7 +24,7 @@
 #include <string>
 
 namespace lume::shell {
-enum class ManagerPage { Home,Clock,Calendar,Performance,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments,About,Tools };
+enum class ManagerPage { Home,Clock,Calendar,Performance,Weather,Organizer,Icons,Taskbar,MinimizeAnimation,ApplicationSettings,Account,Music,MusicDesktop,Radial,Dock,TodayTodo,DynamicIsland,Spectrum,Pomodoro,Countdown,Moments,About,Tools,MyWallpapers };
 struct DesktopApplicationOptions {
     // Explicit paths are required. Production resolves them in RunDesktopApplication;
     // same-process verification supplies paths below its own build-artifacts folder.

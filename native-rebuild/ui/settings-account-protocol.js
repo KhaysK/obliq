@@ -32,7 +32,7 @@ export function validApplicationSettingsCommand(action, fields) {
     return exact(fields, ["value"]) && validPerformanceSettings(fields.value);
   if (action==="removeGame") return exact(fields,["value"]) && integer(fields.value) && fields.value<16;
   if (["interfaceScale","previewInterfaceScale"].includes(action))
-    return exact(fields,["value"]) && Number.isInteger(fields.value) && fields.value>=50 && fields.value<=75;
+    return exact(fields,["value"]) && Number.isInteger(fields.value) && fields.value>=70 && fields.value<=150;
   if (action === "language")
     return exact(fields, ["value"]) && ["ru", "en"].includes(fields.value);
   if (action === "uiTheme")
@@ -87,7 +87,7 @@ export function validApplicationSettingsState(message) {
   const shapes=[settingsKeys,withPaths,keys,pathKeys];
   const validShapes=hasTheme?shapes.map(shape=>[...shape,"uiTheme"]):shapes;
   if (!validShapes.some(shape=>exact(message,shape))) return false;
-  if (withScale && (!Number.isInteger(message.interfaceScale)||message.interfaceScale<50||message.interfaceScale>75))return false;
+  if (withScale && (!Number.isInteger(message.interfaceScale)||message.interfaceScale<70||message.interfaceScale>150))return false;
   for (const key of ["dataDirectory","wallpaperDirectory","pendingDataDirectory"])
     if (Object.hasOwn(message,key) && !text(message[key],32767)) return false;
   if (Object.hasOwn(message,"dataDirectoryError") && !errorCode(message.dataDirectoryError)) return false;

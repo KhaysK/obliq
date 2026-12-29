@@ -9,6 +9,7 @@
 #include "core/wallpaper/playback_preferences.h"
 #include "platform/windows/local_settings_file_store.h"
 #include "platform/windows/mpv_process_controller.h"
+#include "platform/windows/wallpaper/video_preview.h"
 #include "platform/windows/diagnostics/runtime_log.h"
 #include "platform/windows/wallpaper/download.h"
 #include "platform/windows/wallpaper/media_server.h"
@@ -269,7 +270,7 @@ struct WallpaperSession::Impl {
     HINSTANCE instance;WallpaperSessionOptions options;Notify notify;
     HWND window=nullptr;HANDLE wake=nullptr,actorFinished=nullptr;
     HPOWERNOTIFY power=nullptr,energySaverPower=nullptr;
-    std::thread actor,network,catalogWorker;
+    std::thread actor,network,catalogWorker,previewWorker;
     std::atomic<bool> stopping{false},cancel{false},work{false},locked{false},suspended{false},displayOff{false},
         energySaver{false},unlockedPending{false},rejected{false};
     std::atomic<bool> cancelCatalog{false};
@@ -311,6 +312,7 @@ struct WallpaperSession::Impl {
     lume::wallpaper::PlaybackPreferences preferences;
     lume::wallpaper::Library library;
     std::vector<std::string> siteDownloads;
+    std::set<std::string> previewTried;  // Once a run: a file the player cannot open stays without a picture.
     lume::wallpaper::SteamWorkshop steam;  // its items are in library
     lume::wallpaper::CatalogCache catalogCache;
     std::vector<lume::wallpaper::CatalogItem> catalog;
@@ -813,7 +815,7 @@ struct WallpaperSession::Impl {
             const auto title=included?(localization::English()?included->titleEn:included->titleRu):
                 entry.imported?entry.item.title:ShownTitle(entry.item.title,known==numbers.end()?local.size()+1:known->second);
             Json record={{"id",entry.item.id},{"title",title},{"kind",Kind(entry.item.kind)},
-                {"thumbnail",included?"https://lume-wallpaper.local/"+entry.item.id+".preview.jpg":entry.item.thumbnailUrl},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
+                {"thumbnail",included||(entry.imported&&fs::is_regular_file(PreviewPath(entry.item.id),ec))?"https://lume-wallpaper.local/"+entry.item.id+".preview.jpg":entry.item.thumbnailUrl},{"url",Url(entry)},{"bytes",entry.item.sizeBytes},
                 {"official",!entry.imported},{"width",entry.item.width},{"height",entry.item.height},
                 {"missing",!fs::is_regular_file(fs::u8path(entry.localPath),ec)}};
             if(!entry.item.heroThumbnailUrl.empty())record["heroThumbnail"]=entry.item.heroThumbnailUrl;
@@ -1227,6 +1229,26 @@ struct WallpaperSession::Impl {
         std::vector<std::string> arrived(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
         siteDownloads.erase(siteDownloads.begin(),siteDownloads.begin()+static_cast<std::ptrdiff_t>(count));
         ImportFiles(std::move(arrived),operationCancellation);
+    }
+    fs::path PreviewPath(const std::string& id)const{return fs::u8path(options.root)/"media"/fs::u8path(id+".preview.jpg");}
+    // The user's own videos get a picture for "My wallpapers", one at a time.
+    void MakePreviews() {
+        if(!playerAvailable||previewWorker.joinable())return;
+        for(const auto& entry:library.Items()) {
+            std::error_code ec;
+            if(!entry.imported||entry.protectedMedia||entry.item.kind!=lume::wallpaper::MediaKind::Video||
+                previewTried.count(entry.item.id)||fs::is_regular_file(PreviewPath(entry.item.id),ec))continue;
+            previewTried.insert(entry.item.id);
+            previewWorker=std::thread([this,video=fs::u8path(entry.localPath),target=PreviewPath(entry.item.id)] {
+                const bool made=platform::windows::wallpaper::MakeVideoPreview(options.executable,video,target,stopping);
+                if(!made)diag::Log("wallpaper","preview-failed");
+                Complete([this,made] {
+                    if(previewWorker.joinable())previewWorker.join();
+                    if(made){libraryDirty=true;Publish();}
+                });
+            });
+            return;
+        }
     }
     void ImportFiles(std::vector<std::string> imported,std::uint64_t requestCancellation) {
         if (imported.empty()) return;
@@ -1691,6 +1713,7 @@ struct WallpaperSession::Impl {
         cancel=true;cancelCatalog=true;
         if(network.joinable())network.join();
         if(catalogWorker.joinable())catalogWorker.join();
+        if(previewWorker.joinable())previewWorker.join();
     }
     void RunActor() {
         const auto historyDirectory=!options.verification?diag::Directory():
@@ -1762,6 +1785,7 @@ struct WallpaperSession::Impl {
             if(!stopping) {
                 AdvanceDownloads();
                 AddSiteDownloads();
+                MakePreviews();
                 Poll();
                 if(frameSweepAt&&GetTickCount64()>=frameSweepAt)SweepFrames();
             }

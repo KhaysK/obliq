@@ -72,7 +72,7 @@ test('tools: the state of the program is checked, commands follow the switches',
   assert.deepEqual(sent,[['set',{key:'search',value:false}],['claude',{value:true}]]);
   for(const [action,fields] of sent)assert.equal(validToolsCommand(action,fields),true);
   assert.equal(validToolsCommand('set',{key:'github',value:'a/b'}),false);assert.equal(validToolsCommand('set',{key:'evil',value:true}),false);
-  const tabs=['settings','phrases','workspaces','details'].map(tab=>toolsPage(state,tab));
+  const tabs=['settings','agents','phrases','workspaces','details'].map(tab=>toolsPage(state,tab));
   for(const page of tabs)assert.match(page,/data-settings-scope="tools"/);
   for(const key of toolKeys)assert.match(tabs.join(''),new RegExp(`tools-set-${key}"`));
   // Phrases, workspaces and wallpapers by the clock.

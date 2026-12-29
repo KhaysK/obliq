@@ -126,16 +126,23 @@ export function toolsPage(state,tab='settings') {
   const workspacesBody=()=>group(['workspaces'],'',
       `<div class="setting-row"><label for="tools-work-name">${t('Новый набор','New workspace')}<small class="tools-hint">${t('Расставьте окна как удобно, дайте название и нажмите «Запомнить»','Put your windows where you like them, give a name and press “Remember”')}</small></label><span class="tools-pair"><input id="tools-work-name" class="tools-text" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="${t('Работа','Work')}" ${off?'disabled':''}>${button('tools-work-save',t('Запомнить','Remember'),off)}</span></div>`)+
     `<div data-tools-workspaces data-lists="${h(lists)}">${workspaceList(state,off)}</div>`;
+  // The island itself has to be on for any of this to be seen.
+  const islandOff=`<p data-tools-island${p.island?' hidden':''}>${t('Остров сейчас выключен. Включите его в разделе «Оформление».','The Island is off. Turn it on under “Desktop styles”.')}</p>`;
+  const missing=p.claude==='missing'&&p.codex==='missing';
+  const agentsBody=()=>`<div class="settings-details tools-intro"><p>${t('Остров сверху экрана показывает, кто из них сейчас работает, а кто закончил или задал вопрос. Нажмите на сообщение, и откроется нужное окно.','The island at the top of the screen shows which of them is working, and which has finished or asked something. Click the message to open its window.')}</p></div>`+
+    group(['agents','limits'],t('Что показывать','What to show'),islandOff)+
+    `<div data-tools-connect${missing?' hidden':''}>${settingsGroup(
+      `<div class="setting-row" data-tools-claude${p.claude==='missing'?' hidden':''}><label>${t('Claude Code','Claude Code')}<small class="tools-hint">${t('Подключение нужно, чтобы он сообщал лимиты и свою работу','Connect it to show its limits and work')}</small></label>${button('tools-claude',claudeLabel(p),off||!(p.on.limits||p.on.agents))}</div>`+
+      `<div class="setting-row" data-tools-codex${p.codex==='missing'?' hidden':''}><label>Codex<small class="tools-hint" data-tools-codex-hint>${h(codexHint(p))}</small></label>${button('tools-codex',codexLabel(p),off||!p.on.agents)}</div>`,t('Подключение','Connection'))}</div>`+
+    `<p data-tools-noagents${missing?'':' hidden'}>${t('На этом компьютере не найдены ни Claude Code, ни Codex. Установите одну из программ, запустите её один раз, и здесь появится кнопка подключения.','Neither Claude Code nor Codex was found on this computer. Install one of them, start it once, and a button to connect it appears here.')}</p>`;
   const body=tab==='settings'?
     group(['search','switcher','screenText','micKey'],t('Клавиши','Keys'),
       `<div class="setting-row"><label for="tools-micKey">${t('Клавиша микрофона','Microphone key')}</label>${settingsSelect('tools-micKey',t('Клавиша микрофона','Microphone key'),p.micKeyChoice,micOptions(),off||!p.on.micKey)}</div>`+
       `<p data-tools-taken${p.micKeyTaken||p.textKeyTaken?'':' hidden'}>${h(taken(p))}</p>`+
       `<div class="setting-row"><label for="tools-engine">${t('Искать в интернете через','Search the web with')}</label>${settingsSelect('tools-engine',t('Искать в интернете через','Search the web with'),p.engine,engines(),off)}</div>`)+
-    group(['screenshots','codes','privacy','agents','limits'],t('Остров','Island'),
-      `<div class="setting-row" data-tools-claude${p.claude==='missing'?' hidden':''}><label>${t('Claude Code','Claude Code')}<small class="tools-hint">${t('Подключение нужно, чтобы он сообщал лимиты и свою работу','Connect it to show its limits and work')}</small></label>${button('tools-claude',claudeLabel(p),off||!(p.on.limits||p.on.agents))}</div>`+
-      `<div class="setting-row" data-tools-codex${p.codex==='missing'?' hidden':''}><label>Codex<small class="tools-hint" data-tools-codex-hint>${h(codexHint(p))}</small></label>${button('tools-codex',codexLabel(p),off||!p.on.agents)}</div>`+
+    group(['screenshots','codes','privacy'],t('Остров','Island'),
       `<p data-tools-denied${p.notifications==='denied'&&p.on.codes?'':' hidden'}>${t('Windows не даёт читать уведомления, поэтому коды не видны.','Windows does not let us read notifications, so codes stay hidden.')} ${button('tools-notifications',t('Открыть настройку Windows','Open the Windows setting'),false)}</p>`+
-      `<p data-tools-island${p.island?' hidden':''}>${t('Остров сейчас выключен. Включите его в разделе «Оформление».','The Island is off. Turn it on under “Desktop styles”.')}</p>`)+
+      islandOff)+
     group(['mixer','powerMode','colorPicker'],t('Центр управления','Control center'))+
     group(['dockDrag','dockTint'],'Dock')+
     group(['wallpaperClock'],t('Обои','Wallpaper'),`<div data-tools-clock>${clockRow(state,false,off||!p.on.wallpaperClock)}${clockRow(state,true,off||!p.on.wallpaperClock)}</div>`)+
@@ -159,8 +166,8 @@ export function toolsPage(state,tab='settings') {
      <p>${t('Уведомления и лимиты читаются на этом компьютере и никуда не отправляются. Из уведомлений берётся только код. Для готовых фраз программа следит за нажатиями и помнит только начало сокращения, а в файл попадают лишь сами фразы. Из сессий Claude Code и Codex берутся папка проекта и первая строка ответа.','Notifications and limits are read on this computer and never sent anywhere. Only the code is taken from a notification. For phrases the program watches the keys and remembers only the beginning of a shortcut; only the phrases themselves are saved. From the sessions of Claude Code and Codex it takes the project folder and the first line of an answer.')}</p>
      <p>${t('Данные Формулы 1: открытый проект jolpica-f1, лицензия CC BY-NC-SA 4.0. Это неофициальный виджет.','Formula 1 data: the open project jolpica-f1, licence CC BY-NC-SA 4.0. This widget is not official.')}</p>
      <p>${t('Часть логики взята из открытой программы Smooth.','Part of the logic comes from the open program Smooth.')}</p></div>`;
-  return settingsFrame({title:t('Инструменты','Tools'),tab,body:tab==='phrases'?phrasesBody():tab==='workspaces'?workspacesBody():body,
-    navigationPages:[['settings',t('Настройки','Settings')],['phrases',t('Фразы','Phrases'),'todo'],['workspaces',t('Наборы','Workspaces'),'tools'],['details',t('Подробнее','Details')]],scope:'tools',status:toolsStatus(state),error:state.toolsStatus==='error',backLabel:t('Назад к оформлению','Back to desktop styles')});
+  return settingsFrame({title:t('Инструменты','Tools'),...(tab==='agents'?{pageTitle:t('Claude Code и Codex','Claude Code and Codex')}:{}),tab,body:tab==='agents'?agentsBody():tab==='phrases'?phrasesBody():tab==='workspaces'?workspacesBody():body,
+    navigationPages:[['settings',t('Настройки','Settings')],['agents',t('Claude и Codex','Claude and Codex'),'notifications'],['phrases',t('Фразы','Phrases'),'todo'],['workspaces',t('Наборы','Workspaces'),'tools'],['details',t('Подробнее','Details')]],scope:'tools',status:toolsStatus(state),error:state.toolsStatus==='error',backLabel:t('Назад к оформлению','Back to desktop styles')});
 }
 export function syncToolsControls(root,state) {
   const p=state.tools,busy=state.toolsStatus!=='idle'&&state.toolsStatus!=='error',off=busy||!p.enabled;
@@ -199,7 +206,7 @@ export function syncToolsControls(root,state) {
   }
   for(const action of ['tools-phrase-save','tools-work-save']){const control=root.querySelector(`[data-action="${action}"]`);if(control)control.disabled=off;}
   const hide=(name,hidden)=>{const element=root.querySelector(`[data-tools-${name}]`);if(element)element.hidden=hidden;};
-  hide('claude',p.claude==='missing');hide('denied',!(p.notifications==='denied'&&p.on.codes));hide('island',p.island);
+  hide('claude',p.claude==='missing');hide('codex',p.codex==='missing');hide('connect',p.claude==='missing'&&p.codex==='missing');hide('noagents',!(p.claude==='missing'&&p.codex==='missing'));hide('denied',!(p.notifications==='denied'&&p.on.codes));hide('island',p.island);
   const name=root.querySelector('[data-tools-github]');
   if(name){name.disabled=busy;if(name!==root.ownerDocument?.activeElement&&state.toolsError!=='github')name.value=p.github;}
   const status=root.querySelector('[data-settings-scope="tools"] .status');

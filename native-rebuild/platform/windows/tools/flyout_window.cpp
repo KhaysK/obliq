@@ -63,7 +63,9 @@ bool FlyoutWindow::Open(Look look, POINT point) {
         if (!window_) return false;
         window_layer::Register(window_, window_layer::Kind::ExplicitTool);
     }
-    look_ = style::Themed() ? Look::Acrylic : look; near_ = point; fallback_ = false; hover_ = pressed_ = Nothing; shown_ = true;
+    // Lists of words over whatever is open: clear glass lets the words below through,
+    // so these windows are frosted wherever the rest is glass.
+    look_ = style::Themed() ? Look::Acrylic : look == Look::Liquid ? Look::Frosted : look; near_ = point; fallback_ = false; hover_ = pressed_ = Nothing; shown_ = true;
     SetWindowTextW(window_, Title().c_str());
     ConfigureRoundedWindow(window_, style::Current().window * static_cast<float>(Dpi()) / 96.f, true);
     GetCursorPos(&pointer_);
@@ -98,7 +100,7 @@ bool FlyoutWindow::Render() {
     struct Done { bool& flag; ~Done() { flag = false; } } done{drawing_};
     if (!canvas_->Begin(width, height, dpi)) return false;
     if (look_ == Look::Acrylic) PaintAcrylic(*canvas_, window_, glass_scope::Dock, {0, 0, width, height}, s.window);
-    else canvas_->Rounded({0, 0, width, height}, s.window, Glass() ? 0x000000 : s.panel, Glass() ? .004f : 1.f);
+    else canvas_->Rounded({0, 0, width, height}, s.window, s.panel, Glass() ? .78f : 1.f);
     hits_.clear();
     Draw(width, height);
     WidgetBitmap bitmap;

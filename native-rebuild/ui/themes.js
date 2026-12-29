@@ -1,7 +1,7 @@
 // Whole themes of the interface. The program draws its own windows from the same
 // values (platform/windows/widget_ui/themes.cpp); here they colour this window.
 export const usualThemes=['dark-violet','light-blue'];
-const faces={material:'"Obliq Material"',race:'"Obliq Race"',mono:'"Obliq Mono"'};
+const faces={material:'"Obliq Material"',race:'"Obliq Race Text"',mono:'"Obliq Mono"'};
 // id, Russian name, English name, Russian and English note, panel, card, text, accent, text on the accent, corner, face
 const rows=[
   ['material','Material','Material','Цвета берутся из ваших обоев','Takes its colours from your wallpaper','#141313','#201f20','#e6e1e1','#cbc4cb','#322f34',17,'material'],

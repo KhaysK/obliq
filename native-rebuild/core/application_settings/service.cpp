@@ -208,7 +208,7 @@ bool Service::SetBalancedMode(bool enabled) {
 }
 bool Service::SetInterfaceScale(int percent) {
     if (!Ready()) return false;
-    if (percent < 50 || percent > 75) { Fail("interface-scale-invalid"); return false; }
+    if (percent < 70 || percent > 150) { Fail("interface-scale-invalid"); return false; }
     auto next = state_.preferences;
     next.interfaceScale = percent;
     return Save(next);

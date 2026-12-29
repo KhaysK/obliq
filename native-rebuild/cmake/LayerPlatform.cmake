@@ -15,6 +15,7 @@ add_library(lume-platform-windows STATIC
   platform/windows/webview2_runtime.cpp
   platform/windows/display_monitors.cpp
   platform/windows/mpv_process_controller.cpp
+  platform/windows/wallpaper/video_preview.cpp
   platform/windows/diagnostics/runtime_log.cpp
   platform/windows/wallpaper/media_server.cpp
   platform/windows/wallpaper/system_wallpaper.cpp

@@ -1,7 +1,7 @@
 // Looks at the running program from outside: reads its pages through the
 // WebView2 debugging port and switches things on, as a user would.
 // Usage: node look.mjs <step> [picture folder]
-import {writeFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
 const [step, folder = '.'] = process.argv.slice(2);
@@ -179,6 +179,16 @@ if (step === 'site') {
   await pause(8000);
   console.log('Site:', await ask('location.href+" | "+document.title'));
   await shot('sait.png');
+  // A download the page itself makes: the file lands in the library with a picture, whatever the site thinks of us.
+  const film = readFileSync(new URL('./small.mp4', import.meta.url)).toString('base64');
+  await ask(`(()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob('${film}'),c=>c.charCodeAt(0))],{type:'video/mp4'}));a.download='My own film.mp4';document.documentElement.append(a);a.click()})()`);
+  let own = '';
+  for (let i = 0; i < 30 && !own; ++i) {
+    await pause(1000); await count();
+    own = await run(`const i=[...document.querySelectorAll('[data-wallpaper-source="local"]')].find(e=>/My own film/.test(e.innerText))?.querySelector('img');return i?.complete&&i.naturalWidth?i.naturalWidth+'x'+i.naturalHeight:''`);
+  }
+  console.log('Own video, picture:', own); await picture('svoe-video.png');
+  if (!own) throw new Error('A downloaded video has no picture in the library');
   // The site sometimes asks this rented computer to prove that it is a person. That says nothing about the program.
   if (/just a moment/i.test(await ask('document.title'))) { console.log('The site did not let the check in'); site.close(); socket.onclose = null; process.exit(0); }
   // Leaving the site is refused, a wallpaper of the site opens.
@@ -195,6 +205,10 @@ if (step === 'site') {
   console.log('Added:', after.filter(title => !before.includes(title)).join(', '));
   if (stayed !== 'motionbgs.com') throw new Error('The window left the site');
   if (after.length <= before.length) throw new Error('The downloaded wallpaper is not in the library');
+}
+if (step === 'my-wallpapers') {
+  const view = await run(`return document.querySelector('.module-tab.active')?.dataset.view||''`);
+  if (view !== 'wallpaperLocal') throw new Error(`The button opened ${view || 'nothing'}`);
 }
 if (step === 'widgets') {
   for (const scope of ['dynamicIsland', 'dock', 'clock', 'calendar', 'weather', 'todayTodo', 'performance', 'countdown', 'pomodoro'])

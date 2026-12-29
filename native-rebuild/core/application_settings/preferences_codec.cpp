@@ -27,8 +27,9 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         // Version 3 adds interfaceScale, version 4 adds the interface theme,
         // version 5 adds update reminders, version 6 adds performance settings, and
         // version 7 is ours: from it on the reminders are about our own updates.
+        // Until version 8 the scale went from 50 to 75, and 75 was the usual size.
         if (json["version"] != 1 && json["version"] != 2 && json["version"] != 3 &&
-            json["version"] != 4 && json["version"] != 5 && json["version"] != 6 && json["version"] != 7)
+            json["version"] != 4 && json["version"] != 5 && json["version"] != 6 && json["version"] != 7 && json["version"] != 8)
             return {{}, "preferences-version"};
         const bool current = json["version"] >= 6;
         const bool hasDirectory = json.contains("wallpaperDirectory");
@@ -108,9 +109,10 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
         }
         if (hasScale) {
             const auto& percent = json["interfaceScale"];
-            if (!percent.is_number_integer() || percent < 50 || percent > 75)
+            const bool old = json["version"] < 8;
+            if (!percent.is_number_integer() || percent < (old ? 50 : 70) || percent > (old ? 75 : 150))
                 return {{}, "preferences-invalid"};
-            preferences.interfaceScale = percent.get<int>();
+            preferences.interfaceScale = old ? std::max(70, percent.get<int>() * 100 / 75) : percent.get<int>();
         }
         if (hasGames) {
             if (!hasScale || !json["gamePrograms"].is_array() || json["gamePrograms"].size()>16)
@@ -128,7 +130,7 @@ DecodedPreferences DecodePreferences(std::string_view bytes) noexcept {
 }
 std::string EncodePreferences(const Preferences& preferences) {
     const auto& performance = preferences.performanceSettings;
-    auto json=nlohmann::json{{"version", 7}, {"language", preferences.language == "en" ? "english" : "ru"},
+    auto json=nlohmann::json{{"version", 8}, {"language", preferences.language == "en" ? "english" : "ru"},
         {"autostart", preferences.autostart},
         {"wallpaperDirectory", preferences.wallpaperDirectory}, {"interfaceScale", preferences.interfaceScale},
         {"uiTheme", preferences.uiTheme}, {"updateReminders", preferences.updateReminders},

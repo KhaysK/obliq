@@ -98,10 +98,10 @@ struct WidgetCanvas::State {
             if(formats.size()>=48)formats.clear();
             auto format=std::make_unique<Com<IDWriteTextFormat>>();
             // Lining figures keep every day/count digit on the same baseline.
-            const auto face=serif?L"Times New Roman":ui_font::Family();
+            const auto face=serif?L"Times New Roman":ui_font::Family(size);
             const auto collection=serif?nullptr:theme_font::Collection(factories->write.value,face);
             if(FAILED(factories->write->CreateTextFormat(face,collection,static_cast<DWRITE_FONT_WEIGHT>(weight),
-                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,serif?size:size*style::Current().fontScale,L"ru-RU",format->Put())))return nullptr;
+                DWRITE_FONT_STYLE_NORMAL,DWRITE_FONT_STRETCH_NORMAL,serif?size:size*style::FontScale(size),L"ru-RU",format->Put())))return nullptr;
             (*format)->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
             (*format)->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
             (*format)->SetTextAlignment(align==WidgetTextAlign::Center?DWRITE_TEXT_ALIGNMENT_CENTER:align==WidgetTextAlign::Right?DWRITE_TEXT_ALIGNMENT_TRAILING:DWRITE_TEXT_ALIGNMENT_LEADING);
@@ -111,7 +111,7 @@ struct WidgetCanvas::State {
     }
     const WrappedLayout* Wrapped(const std::wstring& given,float wrapWidth,float maxHeight,float size,
                                  WidgetTextWeight weight,WidgetTextAlign align){
-        const auto& text=style::Current().capitals?measured=Capitals(given):given;
+        const auto& text=style::Capitals(size)?measured=Capitals(given):given;
         const WrappedKey key{text,wrapWidth,maxHeight,size,weight,align};
         if(const auto found=wrappedLayouts.find(key);found!=wrappedLayouts.end())return found->second.get();
         const auto format=Format(size,weight,align,text);if(!format)return nullptr;
@@ -183,7 +183,7 @@ void WidgetCanvas::Text(const std::wstring& text,WidgetRect r,float size,std::ui
     Text(text,r,size,rgb,alpha,semibold?WidgetTextWeight::Semibold:WidgetTextWeight::Normal,align);
 }
 void WidgetCanvas::Text(const std::wstring& given,WidgetRect r,float size,std::uint32_t rgb,float alpha,WidgetTextWeight weight,WidgetTextAlign align){
-    auto& s=*state_;const auto& text=style::Current().capitals?s.words=Capitals(given):given;if(!s.drawing||text.empty()||r.width<=0||r.height<=0||!std::isfinite(size)||size<=0)return;
+    auto& s=*state_;const auto& text=style::Capitals(size)?s.words=Capitals(given):given;if(!s.drawing||text.empty()||r.width<=0||r.height<=0||!std::isfinite(size)||size<=0)return;
     const auto format=s.Format(size,weight,align,text);if(!format)return;
     const auto draw=[&](WidgetRect bounds){s.target->DrawText(text.data(),static_cast<UINT32>(text.size()),format,Rect(bounds),s.brush.value,D2D1_DRAW_TEXT_OPTIONS_CLIP);};
     // Keep glyph edges crisp at small sizes; the transparent surface already
@@ -224,7 +224,7 @@ float WidgetCanvas::MeasureText(const std::wstring& text,float size,bool semibol
     return MeasureText(text,size,semibold?WidgetTextWeight::Semibold:WidgetTextWeight::Normal);
 }
 float WidgetCanvas::MeasureText(const std::wstring& given,float size,WidgetTextWeight weight){
-    auto& s=*state_;const auto& text=style::Current().capitals?s.measured=Capitals(given):given;if(!s.drawing||text.empty()||!std::isfinite(size)||size<=0)return 0;
+    auto& s=*state_;const auto& text=style::Capitals(size)?s.measured=Capitals(given):given;if(!s.drawing||text.empty()||!std::isfinite(size)||size<=0)return 0;
     const auto key=State::MetricKey{text,size,weight,WidgetTextAlign::Left,ui_font::IsWide(text)};
     if(const auto found=s.metrics.find(key);found!=s.metrics.end())return found->second;
     const auto format=s.Format(size,weight,WidgetTextAlign::Left,text);if(!format)return 0;

@@ -16,7 +16,7 @@ struct ApplicationSettingsPageCommand {
     bool flag = false;
     // Only set by the host for SetWallpaperDirectory; never parsed from the page.
     std::string directory{};
-    int scalePercent = 75;
+    int scalePercent = 100;
     unsigned gameIndex = 0;
     std::string uiTheme{};
     application_settings::Preferences::PerformanceSettings performanceSettings;

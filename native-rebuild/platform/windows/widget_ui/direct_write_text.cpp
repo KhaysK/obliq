@@ -62,11 +62,11 @@ ComPtr<IDWriteTextLayout> Layout(const std::wstring& text, float width, float he
     if (!factories.write || !std::isfinite(style.size) || style.size <= 0 ||
         text.size() > std::numeric_limits<UINT32>::max()) return layout;
     ComPtr<IDWriteTextFormat> format;
-    const wchar_t* family = style.family && *style.family ? style.family : ui_font::Family();
+    const wchar_t* family = style.family && *style.family ? style.family : ui_font::Family(style.size);
     if (FAILED(factories.write->CreateTextFormat(family, theme_font::Collection(factories.write.Get(), family),
             static_cast<DWRITE_FONT_WEIGHT>(std::clamp(style.weight, 1, 999)),
             style.italic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL,
-            DWRITE_FONT_STRETCH_NORMAL, (family == style.family ? style.size : style.size * lume::platform::windows::style::Current().fontScale), L"", format.GetAddressOf()))) return layout;
+            DWRITE_FONT_STRETCH_NORMAL, (family == style.family ? style.size : style.size * lume::platform::windows::style::FontScale(style.size)), L"", format.GetAddressOf()))) return layout;
     format->SetTextAlignment((style.flags & DT_CENTER) ? DWRITE_TEXT_ALIGNMENT_CENTER :
                             (style.flags & DT_RIGHT) ? DWRITE_TEXT_ALIGNMENT_TRAILING : DWRITE_TEXT_ALIGNMENT_LEADING);
     format->SetParagraphAlignment((style.flags & DT_VCENTER) ? DWRITE_PARAGRAPH_ALIGNMENT_CENTER :

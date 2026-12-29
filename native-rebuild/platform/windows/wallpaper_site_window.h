@@ -18,6 +18,7 @@ public:
         std::wstring hint;      // what to press, shown above the page
         std::filesystem::path downloads;
         std::function<void(std::wstring path)> downloaded; // UI thread
+        std::function<void()> openLibrary; // UI thread
     };
     WallpaperSiteWindow();
     ~WallpaperSiteWindow();

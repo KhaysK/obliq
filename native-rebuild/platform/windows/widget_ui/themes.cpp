@@ -34,7 +34,7 @@ Style Race() {
     s.text = s.ink = 0xe8edf7; s.accent = s.focus = 0xdb0a40; s.onAccent = 0xffffff;
     s.good = s.camera = 0x5fd08a; s.danger = 0xff5a5f; s.warning = s.microphone = 0xffc906;
     s.secondary = .8f; s.faint = .6f;
-    s.window = s.tile = s.item = s.control = 0; s.pills = false; s.capitals = true; s.fontScale = 1.14f;
+    s.window = s.tile = s.item = s.control = 0; s.pills = false; s.capitals = true; s.fontScale = 1.14f; s.smallFont = L"Obliq Race Text"; s.smallBelow = 19;
     s.panels = style::Panels::Race; s.meters = style::Meters::Segments; s.tiles = style::Tiles::Blocks;
     const std::uint32_t extra[6]{0xffc906, 0x3671c6, 0x8faef5, 0xc6d6f7, 0xa9b4cc, 0xff5a5f};
     std::copy(extra, extra + 6, s.extra);
