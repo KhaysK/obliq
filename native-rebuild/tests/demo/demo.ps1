@@ -36,7 +36,7 @@ function Glide($x, $y, $ms = 600) {
     $null = $h::SetCursorPos($p.X + ($x - $p.X) * $e, $p.Y + ($y - $p.Y) * $e); $h::mouse_event(1, 0, 0, 0, $z); Start-Sleep -Milliseconds 12 } while ($q -lt 1)
 }
 function Click { $h::mouse_event(2, 0, 0, 0, $z); Start-Sleep -Milliseconds 80; $h::mouse_event(4, 0, 0, 0, $z) }
-function Type($text) { foreach ($c in $text.ToCharArray()) { [Windows.Forms.SendKeys]::SendWait($(if ('%+^~(){}[]'.Contains($c)) { "{$c}" } else { "$c" })); Start-Sleep -Milliseconds 90 } }
+function Enter-Text($text) { foreach ($c in $text.ToCharArray()) { [Windows.Forms.SendKeys]::SendWait($(if ('%+^~(){}[]'.Contains($c)) { "{$c}" } else { "$c" })); Start-Sleep -Milliseconds 90 } }
 function Shot($name) {
   $i = [Drawing.Bitmap]::new(1920, 1080); [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$Out/$name.png"); $i.Dispose()
 }
@@ -106,7 +106,7 @@ Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock; $y = ($r.T + $r.
 Film dock; Start-Sleep 2; Glide ($r.L + 30) $y 900; Glide ($r.R - 90) $y 2600; Glide ($r.L + $wideDock / 2) $y 1500; Start-Sleep 1; Shot '02-dock'; Glide 1500 700 700; Start-Sleep 1; Cut
 
 # 2. Themes, one after another, with wallpapers that suit them.
-$themes = @(@('material','mountains'),@('caelestia','silk'),@('race','waves-dark'),@('tokyo-night','milkyway'),@('sakura','waves-light'),@('andrea','dunes'),@('jan','silk'),@('synth-wave','sea'),@('decay-green','aurora'),@('gruvbox','forest'),@('mocha','mist'),@('edge-runner','milkyway'),@('graphite','snow'),@('z0mbi3','waves-dark'),@('h4ck3r','aurora'))
+$themes = @(@('material','mountains'),@('caelestia','silk'),@('race','waves-dark'),@('tokyo-night','milkyway'),@('sakura','waves-light'),@('andrea','dunes'),@('jan','aurora'),@('synth-wave','sea'),@('decay-green','forest'),@('gruvbox','dunes'),@('mocha','mist'),@('edge-runner','milkyway'),@('graphite','snow'),@('z0mbi3','silk'),@('h4ck3r','aurora'))
 Sweep; Open
 Do-It @('run', "document.querySelector('[data-titlebar-settings]').click();await new Promise(r=>setTimeout(r,1000));document.querySelector('button[data-settings-section=`"themes`"]').click();return 1")
 Start-Sleep 1; Shot '03-themes-page'; Aside; Away
@@ -115,18 +115,16 @@ $dockY = 0
 for ($n = 0; $n -lt $themes.Count; $n += 5) {
   foreach ($t in $themes[$n..([Math]::Min($n + 4, $themes.Count - 1))]) {
     Do-It @('wall',"included-$($t[1])") @('wait',900) @('run',"document.querySelector('[data-theme-choice=`"$($t[0])`"]').click();await new Promise(r=>setTimeout(r,800));return document.documentElement.dataset.wholeTheme")
-    $r = Rect (Win 'LumeNativeDesktopDockBar'); Start-Sleep -Milliseconds 2500
-    if ($t[0] -in 'material','caelestia','race','tokyo-night','sakura','andrea','jan') { $null = $h::SetCursorPos($r.R - 50, ($r.T + $r.B) / 2); Click; Start-Sleep -Milliseconds 2500; Shot "theme-$($t[0])"; $null = $h::SetCursorPos(960, 700); Click; Away; Start-Sleep -Milliseconds 600 }
-    else { Start-Sleep 2; Shot "theme-$($t[0])" }
+    Start-Sleep 4; Shot "theme-$($t[0])"
   }
 }
-Do-It @('wall','included-mountains') @('run', "document.querySelector('[data-theme-choice=`"dark-violet`"]').click();return 1")
+Do-It @('wall','included-milkyway') @('run', "document.querySelector('[data-theme-choice=`"dark-violet`"]').click();return 1")
 Start-Sleep 2; Hide-All; Sweep; Start-Sleep 2
 
 # 3. Search: a sum, then a timer on the island.
 $timer = if ($Lang -eq 'ru') { 'таймер 5с чай' } else { 'timer 5s tea' }
-Film search; Press 0x5B 0x53; Start-Sleep 2; Type '15% of 8400'; Start-Sleep 2; Shot '04-search'; Press 0x1B; Start-Sleep 1; if (-not $h::IsWindowVisible((Win 'UyutSearch'))) { Press 0x5B 0x53; Start-Sleep 1 }
-Type $timer; Start-Sleep 1; Shot '05-timer'; Press 0x0D; Start-Sleep 7; Shot '06-island'; Start-Sleep 2; Cut
+Film search; Press 0x5B 0x53; Start-Sleep 2; Enter-Text '15% of 8400'; Start-Sleep 2; Shot '04-search'; Press 0x1B; Start-Sleep 1; if (-not $h::IsWindowVisible((Win 'UyutSearch'))) { Press 0x5B 0x53; Start-Sleep 1 }
+Enter-Text $timer; Start-Sleep 1; Shot '05-timer'; Press 0x0D; Start-Sleep 7; Shot '06-island'; Start-Sleep 2; Cut
 if ($h::IsWindowVisible((Win 'UyutSearch'))) { Press 0x1B; Press 0x1B }
 
 # 4. Alt+Tab with real windows.
@@ -141,15 +139,15 @@ Get-Process notepad, mspaint, chrome -ErrorAction SilentlyContinue | Stop-Proces
 # 5. The control center and Claude Code on the island.
 Hide-All; Sweep; $dock = Win 'LumeNativeDesktopDockBar'; $r = Rect $dock
 Film center; Glide ($r.R - 50) (($r.T + $r.B) / 2) 900; Click; Start-Sleep 3; Shot '09-center'; Glide 700 500 700; Click; Start-Sleep 1; Cut
-Open; Do-It @('wall','included-dunes') @('tools','claude',@{value=$true}); Start-Sleep 2; Hide-All; Away
+Open; Do-It @('wall','included-milkyway') @('tools','claude',@{value=$true}); Start-Sleep 2; Hide-All; Away
 function Hook($json) { $json | cmd /c "`"$Program\Obliq.exe`" --agent-event claude" }
 Film claude
 Hook '{"session_id":"t1","cwd":"C:\\Work\\my-app","transcript_path":"","hook_event_name":"UserPromptSubmit","prompt":"x"}'; Start-Sleep 2
 Hook '{"session_id":"t1","cwd":"C:\\Work\\my-app","hook_event_name":"Notification","notification_type":"permission_prompt","message":"Claude needs your permission to use Bash"}'; Start-Sleep 2; Shot '10-claude'; Start-Sleep 3
 Hook '{"session_id":"t1","cwd":"C:\\Work\\my-app","hook_event_name":"Stop","last_assistant_message":"Done: all tests pass."}'; Start-Sleep 2; Shot '11-claude-done'; Start-Sleep 2; Cut
 
-# 6. The program's own window.
-Open; Do-It @('run', "document.querySelector('[data-view=`"wallpaperLocal`"]')?.click();return 1"); Start-Sleep 4; Shot '12-wallpapers'
+# 6. The program's own window, back on the screen.
+Open; $null = $h::SetWindowPos((Win 'LumeOriginalPageWindow'), [IntPtr]::Zero, 0, 0, 0, 0, 0x15); $null = $h::SetWindowPos((Win 'LumeNativeRebuildWindow'), [IntPtr]::Zero, 290, 130, 0, 0, 0x15); Start-Sleep 1; Do-It @('run', "document.querySelector('[data-view=`"wallpaperLocal`"]')?.click();return 1"); Start-Sleep 4; Shot '12-wallpapers'
 Do-It @('run', "document.querySelector('[data-view=`"desktopBeauty`"]')?.click();return 1"); Start-Sleep 2; Shot '13-styles'
 Get-ChildItem $Out | Format-Table Name, Length
 Get-ChildItem "$Program/Data/logs", $env:LOCALAPPDATA -Recurse -Filter lume.log -ErrorAction SilentlyContinue | Get-Content -Tail 30
