@@ -91,7 +91,7 @@ int main() {
     Write(base / "Included" / "now-playing" / "music.json", "{}");
     Write(base / "Included" / "previews" / "now-playing.jpg", "small");
     library.SetNowPlaying((base / "Included").u8string());
-    CHECK(library.ResolvePlayablePath("now-playing").ok && fs::exists(root / "now-playing.preview.jpg"));
+    CHECK(library.ResolvePlayablePath("now-playing").ok && fs::exists(root / "media" / "now-playing.preview.jpg"));
     CHECK(library.Remove("now-playing").error == "WALLPAPER_COMES_WITH_PROGRAM");
     fs::remove_all(base, error);
     if (!failures) std::puts("steam workshop: ok");
