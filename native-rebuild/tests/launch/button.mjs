@@ -31,7 +31,7 @@ await run(`${button('downloadUpdate')}.click()`);
 let last = '';
 for (let i = 0; i < 600; ++i) {
   const now = await status();
-  if (now !== last) { last = now; if (/Ставим|Installing/.test(now)) installing = true; if (i % 10 === 0 || installing) console.log(now); }
+  if (now !== last) { last = now; if (/Ставим|Installing|Скачиваем|Downloading/.test(now)) installing = true; console.log(now); }
   if (i === 6) await picture('obnovlenie-idet');
   if (/Не удалось|Could not|failed/i.test(now)) { console.error('Failed:', now); process.exit(1); }
   await pause(500);
