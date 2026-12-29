@@ -1,0 +1,42 @@
+name: Съёмка для показа
+# Снимает последнюю выпущенную версию на чистом столе Full HD. Релизы не трогает: всё лежит в самом запуске.
+on:
+  push:
+    branches: [pokaz]
+permissions:
+  contents: read
+jobs:
+  semka:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, ru]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Программа и ffmpeg
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern obliq.zip
+          mkdir -p out && 7z x -y -oout obliq.zip > /dev/null; ls out/obliq
+          gh release download latest -R BtbN/FFmpeg-Builds --pattern 'ffmpeg-master-latest-win64-gpl.zip'
+          7z x -y -off ffmpeg-master-latest-win64-gpl.zip > /dev/null
+          cygpath -w "$PWD/ff/ffmpeg-master-latest-win64-gpl/bin" >> "$GITHUB_PATH"
+      - name: Съёмка
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Sleep 3
+          native-rebuild/tests/demo/demo.ps1 out/obliq film ${{ matrix.lang }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: film-${{ matrix.lang }}
+          path: film
+          compression-level: 0
