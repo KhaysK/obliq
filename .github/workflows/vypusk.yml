@@ -1,0 +1,47 @@
+name: Выпуск новой версии
+# Берёт последнюю проверенную сборку из черновика «proverka» и делает из неё релиз:
+# установщик и архив, больше ничего. Запускается вручную, когда версия готова.
+on:
+  workflow_dispatch:
+    inputs:
+      otkuda: { description: 'Из какого выпуска брать файлы', default: 'proverka' }
+      kommit: { description: 'Коммит, если его нет в updates.json', default: '' }
+permissions:
+  contents: write
+concurrency:
+  group: vypusk
+jobs:
+  vypusk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OTKUDA: ${{ inputs.otkuda }}
+      KOMMIT: ${{ inputs.kommit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Файлы проверенной сборки
+        run: |
+          set -e
+          mkdir files && cd files
+          # updates.json появляется только после удачной проверки.
+          gh release download "$OTKUDA" --pattern Obliq-Setup.exe --pattern obliq.zip --pattern updates.json
+          test "$(jq -r .sha256 updates.json)" = "$(sha256sum obliq.zip | cut -d' ' -f1)" || { echo "Архив не от той сборки, что прошла проверку"; exit 1; }
+          echo "VERSION=$(jq -r .version updates.json)" >> "$GITHUB_ENV"
+          commit=$(jq -r '.commit // empty' updates.json); echo "COMMIT=${KOMMIT:-${commit:-$GITHUB_SHA}}" >> "$GITHUB_ENV"
+      - name: Релиз
+        run: |
+          set -e
+          git show "$COMMIT:CHANGELOG.md" | awk '/^## /{n++; next} n==1' > notes.md
+          { echo; echo '---'; echo '**Что скачать:** `Obliq-Setup.exe`, это установщик. `obliq.zip` нужен, только если хотите запускать без установки.'; } >> notes.md
+          gh release create "v$VERSION" files/Obliq-Setup.exe files/obliq.zip --target "$COMMIT" --latest --title "Облик $VERSION" --notes-file notes.md
+      - name: Кнопка «Обновить» в программе
+        run: |
+          set -e
+          # Установленные программы смотрят только сюда, поэтому адрес не меняется.
+          tag=sborka-russkaya-versiya
+          cp files/obliq.zip files/obliq-update.zip
+          gh release upload "$tag" files/obliq-update.zip --clobber
+          gh release upload "$tag" files/updates.json --clobber

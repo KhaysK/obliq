@@ -23,8 +23,8 @@ jobs:
       - name: Готовый архив
         shell: bash
         run: |
-          gh release download "sborka-russkaya-versiya" --pattern obliq.zip
-          gh release download "sborka-russkaya-versiya" --pattern Obliq-Setup.exe
+          gh release download "proverka" --pattern obliq.zip
+          gh release download "proverka" --pattern Obliq-Setup.exe
           mkdir -p out && 7z x -y -oout obliq.zip > /dev/null
           bash native-rebuild/tools/get-player.sh out/obliq/wallpaper-runtime
       - name: Пробный запуск
@@ -34,7 +34,7 @@ jobs:
         timeout-minutes: 15
         shell: pwsh
         run: native-rebuild/tests/launch/install.ps1 Obliq-Setup.exe pics
-      - name: Снимки экрана в Releases
+      - name: Снимки экрана в черновик
         if: always()
         shell: pwsh
-        run: gh release upload "sborka-russkaya-versiya" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
+        run: gh release upload "proverka" (Get-ChildItem pics/*.png | ForEach-Object FullName) --clobber
