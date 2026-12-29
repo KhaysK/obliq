@@ -2,7 +2,7 @@ name: Сборка программы
 on:
   push:
     branches: [main, russkaya-versiya]
-    paths-ignore: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml', '.github/workflows/vypusk.yml', '*.md']
+    paths-ignore: ['native-rebuild/tests/launch/**', '.github/workflows/proverka.yml', '.github/workflows/vypusk.yml', '.github/workflows/poryadok.yml', '*.md']
   workflow_dispatch:
 concurrency:
   group: build-${{ github.ref_name }}
